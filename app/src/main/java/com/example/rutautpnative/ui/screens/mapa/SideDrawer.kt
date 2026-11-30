@@ -60,7 +60,7 @@ fun SideDrawer(router: AppRouter, onClose: () -> Unit) {
                     }
                 }
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize().navigationBarsPadding()) {
                 // Header gradient
                 Box(
                     modifier = Modifier

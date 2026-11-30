@@ -56,7 +56,7 @@ import com.example.rutautpnative.ui.screens.RouteChangesSheet
 import com.example.rutautpnative.ui.theme.*
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
-import com.google.accompanist.permissions.rememberPermissionState
+import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -93,10 +93,17 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
     var showReportarSheet by remember { mutableStateOf(false) }
     var mostrarCambiosRuta by remember { mutableStateOf(false) }
 
-    // Permiso de ubicacion (pedir solo cuando el usuario toca el boton, como
-    // en iOS: no se pide al abrir la pantalla).
-    val permisoUbicacion = rememberPermissionState(android.Manifest.permission.ACCESS_FINE_LOCATION)
-    val autorizadoGPS = permisoUbicacion.status.isGranted
+    // Android permite conceder solo la ubicación aproximada.
+    val permisosUbicacion = rememberMultiplePermissionsState(
+        listOf(
+            android.Manifest.permission.ACCESS_FINE_LOCATION,
+            android.Manifest.permission.ACCESS_COARSE_LOCATION
+        ),
+        onPermissionsResult = { LocationService.refrescarEstadoAutorizacion() }
+    )
+    val autorizadoGPS = permisosUbicacion.permissions.any { it.status.isGranted }
+    val ubicacionUsuario = vm.userRealCoordinate?.takeIf { autorizadoGPS }
+    val mostrarMicros = ubicacionUsuario != null
 
     // Chips de destino: sede (si es la referencia) + fijos + lugares guardados
     // — el refrescarDestinos del iOS. Reaccionan a Guardado Y a la sede.
@@ -366,7 +373,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
 
             // Marcador usuario: GPS REAL (nulo hasta el primer fix; antes era
             // una posicion fija de demostracion).
-            vm.userRealCoordinate?.let { pos ->
+            ubicacionUsuario?.let { pos ->
                 MarkerComposable(
                     state = MarkerState(position = pos),
                     title = L.t("Mi ubicación", "My location")
@@ -378,7 +385,11 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
             // Buses animados sobre shapes GTFS REALES. Tope de 8 marcadores
             // en el mapa por rendimiento; con viaje activo la flota se retira
             // y manda el recorrido DECLARADO (TransitMapCanvas iOS idem).
-            val visibles = if (viajeActivo) emptyList() else com.example.rutautpnative.data.tracking.MapVehiclePreferences.visibles(vm.busesAnimados, vm.busSeleccionado?.id) { it.id }
+            val visibles = if (mostrarMicros && !viajeActivo) {
+                com.example.rutautpnative.data.tracking.MapVehiclePreferences.visibles(
+                    vm.busesAnimados, vm.busSeleccionado?.id
+                ) { it.id }
+            } else emptyList()
             visibles.forEach { bus ->
                 val seleccionado = vm.busSeleccionado?.id == bus.id
                 MarkerComposable(
@@ -525,7 +536,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                 MapaHeader(
                     onMenuClick = { mostrarDrawer = true },
                     titulo = if (TransporteApp.busesUTPActivos) L.t("Buses UTP", "UTP buses") else null,
-                    fuenteReal = vm.fuenteFlota == FuenteFlota.REAL,
+                    fuenteReal = mostrarMicros && vm.fuenteFlota == FuenteFlota.REAL,
                     datosRecientes = vm.hayPosicionesRealesRecientes
                 )
 
@@ -690,7 +701,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                                 .clip(CircleShape)
                                 .background(AppSurface)
                                 .clickable {
-                                    if (!autorizadoGPS) permisoUbicacion.launchPermissionRequest()
+                                    if (!autorizadoGPS) permisosUbicacion.launchMultiplePermissionRequest()
                                     else vm.recenterOnUser()
                                 },
                             contentAlignment = Alignment.Center
@@ -715,6 +726,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                     fallo = vm.errorCatalogo,
                     onReintentar = vm::reintentarCatalogo,
                     buses = vm.busesAnimados,
+                    mostrarMicros = mostrarMicros,
                     fuenteReal = vm.fuenteFlota == FuenteFlota.REAL,
                     utpPendiente = TransporteApp.rutasUTPPendientes,
                     colapsado = vm.panelColapsado,
@@ -812,7 +824,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
         // POPUP DETALLE DE BUS (encima del panel inferior, como el
         // BusDetailPopup de iOS). Con viaje activo no aparece (iOS idem).
         AnimatedVisibility(
-            visible = vm.busSeleccionado != null && !viajeActivo && !modoColocarMarcador,
+            visible = mostrarMicros && vm.busSeleccionado != null && !viajeActivo && !modoColocarMarcador,
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
             modifier = Modifier
@@ -999,7 +1011,7 @@ private fun EstadoContribucion(modifier: Modifier = Modifier) {
 @Composable
 internal fun MapaHeader(onMenuClick: () -> Unit, titulo: String? = null, fuenteReal: Boolean = false, datosRecientes: Boolean = false) {
     Row(Modifier.fillMaxWidth().statusBarsPadding().background(AppSurface).padding(horizontal = 20.dp, vertical = 8.dp).heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        FilledTonalIconButton(onClick = onMenuClick, shape = CircleShape) { Icon(Icons.Filled.Menu, L.t("Abrir menú", "Open menu"), tint = AcentoInterfaz) }
+        IconButton(onClick = onMenuClick) { Icon(Icons.Filled.Menu, L.t("Abrir menú", "Open menu"), tint = AcentoInterfaz) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(titulo ?: L.t("Mapa", "Map"), style = HeadlineLg, color = OnSurface)
             if (fuenteReal) Text(if (datosRecientes) L.t("DATOS RECIENTES", "RECENT DATA") else L.t("ESPERANDO DATOS", "WAITING FOR DATA"), style = BodyXs, color = if (datosRecientes) VerdeExito else OnSurfaceVariant)
@@ -1207,19 +1219,21 @@ private fun DestinoChipItem(destino: DestinoChip, isActive: Boolean, onClick: ()
 @Composable
 internal fun BottomPanel(buses: List<BusAnimado>, fuenteReal: Boolean, utpPendiente: Boolean,
     colapsado: Boolean, onAlternarColapso: () -> Unit, onReportar: () -> Unit, onSeleccionarBus: (BusAnimado) -> Unit,
-    cargando: Boolean = false, fallo: Boolean = false, onReintentar: () -> Unit = {}) {
+    cargando: Boolean = false, fallo: Boolean = false, onReintentar: () -> Unit = {}, mostrarMicros: Boolean = true) {
     Column(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, AppBackground.copy(alpha = .92f), AppBackground))).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FlowRow(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { SeniasOverlay.ejecutarTrasVerSenia("mapa.reportar", onReportar) }, colors = ButtonDefaults.buttonColors(containerColor = PrimaryFill, contentColor = OnPrimaryFill)) {
                 Icon(Icons.Filled.WarningAmber, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(8.dp)); Text(L.t("REPORTAR", "REPORT"), style = BodyXsMedium)
             }
-            FilledTonalButton(onClick = onAlternarColapso, colors = ButtonDefaults.filledTonalButtonColors(containerColor = AppSurface, contentColor = OnSurface)) {
-                Icon(Icons.Filled.DirectionsBus, if (colapsado) L.t("Mostrar transportes", "Show transport") else L.t("Ocultar transportes", "Hide transport"), modifier = Modifier.size(19.dp))
-                Spacer(Modifier.width(6.dp)); Text(L.f("{0} micros", "{0} buses", buses.size.toString()), style = BodySmMedium)
-                Icon(if (colapsado) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null)
+            if (mostrarMicros) {
+                FilledTonalButton(onClick = onAlternarColapso, colors = ButtonDefaults.filledTonalButtonColors(containerColor = AppSurface, contentColor = OnSurface)) {
+                    Icon(Icons.Filled.DirectionsBus, if (colapsado) L.t("Mostrar transportes", "Show transport") else L.t("Ocultar transportes", "Hide transport"), modifier = Modifier.size(19.dp))
+                    Spacer(Modifier.width(6.dp)); Text(L.f("{0} micros", "{0} buses", buses.size.toString()), style = BodySmMedium)
+                    Icon(if (colapsado) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null)
+                }
             }
         }
-        if (!colapsado) {
+        if (mostrarMicros && !colapsado) {
             when (estadoPanelMapa(cargando, fallo, utpPendiente, buses.isNotEmpty(), fuenteReal)) {
                 EstadoPanelMapa.CARGANDO -> androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(2) { Surface(Modifier.width(180.dp).height(112.dp), shape = RoundedCornerShape(16.dp), color = SurfaceContainerLow) {
