@@ -1,5 +1,5 @@
 {
-  "referenceIosCommit": "8145276bb6fc72a168cc78119def2727578ec0bb",
+  "referenceIosCommit": "fc8563a7e97a1e68b7a88502a82e7383ccd62636",
   "upstreamFiles": [
     {
       "path": "backend/rutautp_backend/push_config.py",
@@ -7,7 +7,7 @@
     },
     {
       "path": "backend/rutautp_backend/push_service.py",
-      "sha256": "ed3c4e03fbb7ce2a18718e2dc77c91a0a79ab6886e9774d309ee3321be264a94"
+      "sha256": "5c29e83bf6675f8ee9598c746f636eba9cd99b461f9803cf8e0a7827e632cb8c"
     }
   ],
   "status": "prepared_not_deployed",
@@ -32,22 +32,22 @@
     },
     {
       "path": "integrations/backend-push/rutautp_backend/push_service.py",
-      "sha256": "da41a91bafd04cbe61bb0291119d5014899dc3971a73a633b6569e1ad90da509",
+      "sha256": "c6e3fb9ed73dcd76846ea2db6245102593cc1f1dabbbcf071c61c0ef8faa6934",
       "hashMode": "lf"
     },
     {
       "path": "integrations/backend-push/tests/test_fcm_integration.py",
-      "sha256": "2cf7c061b60013dc03461ca39bd1f64a3f292e2dda7bbb99bf5aefda005e6571",
+      "sha256": "ccd06046d409f6c111711608120a1eba319bcb6013b4ea4a5a012c221a2e2ec9",
       "hashMode": "lf"
     },
     {
       "path": "integrations/fcm_provider.py",
-      "sha256": "40207e7c5808a245bbe72fb60350459c6cd1a84b396665e6851b4bf30d78ba47",
+      "sha256": "df966f313aad6534b0191df725bbbd7933526a2b9d1c6241eab97b9c84c2b298",
       "hashMode": "lf"
     },
     {
       "path": "parity/push-contract.json",
-      "sha256": "84604bf2f05719521e5e0a177153e07d45d8ae6537d29452e2b136187ab7a94d",
+      "sha256": "8c93c797c3f9216729ca54b65f21cc1fac8ccef876d2afc5c038f602517ab6ba",
       "hashMode": "lf"
     }
   ]
