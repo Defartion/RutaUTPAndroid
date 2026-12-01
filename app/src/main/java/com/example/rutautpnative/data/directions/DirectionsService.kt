@@ -36,7 +36,8 @@ object DirectionsService {
     private data class Key(val origen: LatLng, val destino: LatLng, val revision: Int, val idioma: String)
     private val cache = RouteCalculationCache<Key, Resultado>({ it is Resultado.Exito })
     suspend fun rutaPeatonal(origen: LatLng, destino: LatLng): Resultado = try {
-        cache.get(Key(origen, destino, ConexionInstalacionStore.revisionWeb, com.example.rutautpnative.ui.idioma.L.codigoGoogle)) { withTimeout(4_000) { pedir(origen, destino) } }
+        if (com.example.rutautpnative.data.ConectividadService.soloDatosLocales) Resultado.Error
+        else cache.get(Key(origen, destino, ConexionInstalacionStore.revisionWeb, com.example.rutautpnative.ui.idioma.L.codigoGoogle)) { withTimeout(4_000) { pedir(origen, destino) } }
     } catch (_: TimeoutCancellationException) { Resultado.Error }
       catch (e: CancellationException) { throw e }
       catch (_: Exception) { Resultado.Error }

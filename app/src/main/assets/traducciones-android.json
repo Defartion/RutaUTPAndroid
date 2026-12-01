@@ -4,9 +4,6 @@
     "Guarda los puntos que te sirvan": "Guarda los puntos que te sirven",
     "Elegir de contactos": "Elegir de Contactos",
     "Número principal": "Teléfono principal",
-    "Código UTP": "CÓDIGO UTP",
-    "Campus": "CAMPUS",
-    "Pagar": "PAGAR",
     "Abrir ajustes": "Abrir Ajustes",
     "Eliminar de guardados": "Quitar de guardados",
     "Subida más cercana": "Más cercana",
@@ -20,10 +17,8 @@
     "ESTADO DEL VIAJE": "Estado del viaje",
     "Hacia": "Hacia ",
     "Luego camina {0} m hasta tu destino": "Luego camina {0} m hasta tu destino.",
-    "vence": "Vence: ",
     "PRINCIPAL": "Principal",
     "¿Eliminar referencia?": "Eliminar referencia",
-    "Demo": "DEMO",
     "Restante: ": "Restante",
     "Por recorrer: ": "Por recorrer",
     "Paraderos: ": "PARADEROS",
@@ -41,11 +36,7 @@
     "A {0} m del lugar": "a {0} m del lugar",
     "RED": "Red",
     "ÚLTIMOS 4 DÍGITOS": "Últimos 4 dígitos",
-    "TRACKING DEMO": "DEMO DE SEGUIMIENTO",
-    "GPS OFF": "GPS DESACTIVADO",
-    "GPS ON": "GPS ACTIVO",
     "Toma el micro": "Toma el micro ",
-    "Destino: ": "DESTINO",
     "Baja en": "Baja en ",
     "Camina": "Camina ",
     "Llegada: ": "Llegada",
@@ -380,13 +371,6 @@
       "pt-BR": "Confirmados pela comunidade, válidos por 15 min",
       "de": "Von der Community bestätigt, 15 Min. gültig",
       "zh-Hans": "社区已确认，有效期 15 分钟"
-    },
-    "Reporte enviado": {
-      "en": "Report sent",
-      "fr": "Signalement envoyé",
-      "pt-BR": "Relato enviado",
-      "de": "Meldung gesendet",
-      "zh-Hans": "报告已发送"
     },
     "Gracias por colaborar con la comunidad.": {
       "en": "Thanks for contributing to the community.",
@@ -731,13 +715,6 @@
       "de": "Die Einstellungen konnten nicht gelöscht werden.",
       "zh-Hans": "无法清除设置。"
     },
-    "Borrar": {
-      "en": "Clear",
-      "fr": "Effacer",
-      "pt-BR": "Limpar",
-      "de": "Löschen",
-      "zh-Hans": "清除"
-    },
     "Número alternativo (opcional)": {
       "en": "Alternative phone (optional)",
       "fr": "Téléphone alternatif (facultatif)",
@@ -772,13 +749,6 @@
       "pt-BR": "Excluir contato?",
       "de": "Kontakt löschen?",
       "zh-Hans": "删除联系人？"
-    },
-    "Modalidad": {
-      "en": "Modality",
-      "fr": "Modalité",
-      "pt-BR": "Modalidade",
-      "de": "Studienform",
-      "zh-Hans": "学习形式"
     },
     "CONTACTO": {
       "en": "CONTACT",
@@ -850,41 +820,6 @@
       "de": "Die Kamera ist auf diesem Gerät nicht verfügbar.",
       "zh-Hans": "此设备的相机不可用。"
     },
-    "Inicio del recorrido": {
-      "en": "Route start",
-      "fr": "Début du parcours",
-      "pt-BR": "Início do percurso",
-      "de": "Streckenbeginn",
-      "zh-Hans": "路线起点"
-    },
-    "Cerrar recorrido": {
-      "en": "Close route",
-      "fr": "Fermer le parcours",
-      "pt-BR": "Fechar percurso",
-      "de": "Strecke schließen",
-      "zh-Hans": "关闭路线"
-    },
-    "Ir a mi ubicación": {
-      "en": "Go to my location",
-      "fr": "Aller à ma position",
-      "pt-BR": "Ir para minha localização",
-      "de": "Zu meinem Standort",
-      "zh-Hans": "前往我的位置"
-    },
-    "Ver recorrido completo": {
-      "en": "Show entire route",
-      "fr": "Afficher tout le parcours",
-      "pt-BR": "Mostrar percurso completo",
-      "de": "Gesamte Strecke anzeigen",
-      "zh-Hans": "显示完整路线"
-    },
-    "Tu ubicación": {
-      "en": "Your location",
-      "fr": "Votre position",
-      "pt-BR": "Sua localização",
-      "de": "Dein Standort",
-      "zh-Hans": "你的位置"
-    },
     "No pudimos obtener tu ubicación. Revisa el permiso de RutaUTP y vuelve a intentarlo.": {
       "en": "We could not get your location. Check RutaUTP's permission and try again.",
       "fr": "Impossible d'obtenir votre position. Vérifiez l'autorisation de RutaUTP et réessayez.",
@@ -898,13 +833,6 @@
       "pt-BR": "Alguns dados salvos não puderam ser lidos. Os originais foram preservados. Abra Perfil → Backups salvos.",
       "de": "Einige gespeicherte Daten sind nicht lesbar. Die Originale bleiben erhalten. Öffne Profil → Gespeicherte Sicherungen.",
       "zh-Hans": "部分已保存数据无法读取，原始数据已保留。请打开个人资料 → 已保存备份。"
-    },
-    "Líneas guardadas": {
-      "en": "Saved routes",
-      "fr": "Lignes enregistrées",
-      "pt-BR": "Linhas salvas",
-      "de": "Gespeicherte Linien",
-      "zh-Hans": "已收藏线路"
     },
     "No se pudo cargar el catálogo de rutas.": {
       "en": "Could not load the route catalog.",
@@ -1081,20 +1009,6 @@
       "de": "Verbunden",
       "zh-Hans": "已连接"
     },
-    "Conectando…": {
-      "en": "Connecting…",
-      "fr": "Connexion…",
-      "pt-BR": "Conectando…",
-      "de": "Verbindung wird hergestellt…",
-      "zh-Hans": "正在连接…"
-    },
-    "Sin conexión": {
-      "en": "Offline",
-      "fr": "Hors connexion",
-      "pt-BR": "Sem conexão",
-      "de": "Offline",
-      "zh-Hans": "离线"
-    },
     "Inactivo": {
       "en": "Inactive",
       "fr": "Inactif",
@@ -1122,20 +1036,6 @@
       "pt-BR": "Ocultar transportes",
       "de": "Verkehrsmittel ausblenden",
       "zh-Hans": "隐藏车辆"
-    },
-    "{0} micros": {
-      "en": "{0} buses",
-      "fr": "{0} bus",
-      "pt-BR": "{0} ônibus",
-      "de": "{0} Busse",
-      "zh-Hans": "{0} 辆公交车"
-    },
-    "Esperando posiciones de vehículos": {
-      "en": "Waiting for vehicle positions",
-      "fr": "En attente des positions des véhicules",
-      "pt-BR": "Aguardando posições dos veículos",
-      "de": "Warten auf Fahrzeugpositionen",
-      "zh-Hans": "等待车辆位置"
     },
     "No hay transportes para mostrar.": {
       "en": "No transport to show.",
@@ -1612,13 +1512,6 @@
       "pt-BR": "Próxima parada: ",
       "de": "Nächste Haltestelle: ",
       "zh-Hans": "下一站："
-    },
-    "Copiar": {
-      "en": "Copy",
-      "fr": "Copier",
-      "pt-BR": "Copiar",
-      "de": "Kopieren",
-      "zh-Hans": "复制"
     },
     "No se pudieron guardar los ajustes.": {
       "en": "Could not save settings.",
@@ -2684,54 +2577,306 @@
       "de": "Foto ändern",
       "zh-Hans": "更换照片"
     },
-    "Tráfico intenso": {
-      "en": "Heavy traffic",
-      "fr": "Trafic dense",
-      "pt-BR": "Trânsito intenso",
-      "de": "Dichter Verkehr",
-      "zh-Hans": "交通拥堵"
+    "Busca una dirección o lugar": {
+      "de": "Suchen Sie eine Adresse oder einen Ort",
+      "en": "Search an address or place",
+      "fr": "Rechercher une adresse ou un lieu",
+      "pt-BR": "Pesquise um endereço ou lugar",
+      "zh-Hans": "搜索地址或地点"
     },
-    "Choque en la vía": {
-      "en": "Crash on the road",
-      "fr": "Accident sur la voie",
-      "pt-BR": "Acidente na via",
-      "de": "Unfall auf der Strecke",
-      "zh-Hans": "道路事故"
+    "Buscando…": {
+      "de": "Suche…",
+      "en": "Searching…",
+      "fr": "Recherche…",
+      "pt-BR": "Procurando…",
+      "zh-Hans": "正在寻找..."
     },
-    "Reporte recibido. Ya lo confirman {0} cuentas distintas y se muestra en el mapa.": {
-      "en": "Report received. {0} different accounts now confirm it and it shows on the map.",
-      "fr": "Signalement reçu. {0} comptes différents le confirment désormais et il s’affiche sur la carte.",
-      "pt-BR": "Relato recebido. {0} contas diferentes já o confirmam e ele aparece no mapa.",
-      "de": "Meldung erhalten. {0} verschiedene Konten bestätigen sie jetzt und sie erscheint auf der Karte.",
-      "zh-Hans": "已收到报告。现已有 {0} 个不同账号确认，并已显示在地图上。"
+    "Confirma solo si lo has visto. Se necesitan dos cuentas distintas en la misma ruta, motivo y zona. Los reportes vencen a los 15 minutos. El aviso señala la incidencia; el recorrido alterno aún no está verificado.": {
+      "de": "Bestätigen Sie nur das, was Sie gesehen haben. Zwei verschiedene Konten müssen dieselbe Route, denselben Grund und dasselbe Gebiet melden. Berichte verfallen nach 15 Minuten. Die Warnung identifiziert den Vorfall; Der alternative Pfad wurde nicht überprüft.",
+      "en": "Confirm only what you've seen. Two different accounts must report the same route, reason and area. Reports expire after 15 minutes. The alert identifies the incident; the alternative path hasn't been verified.",
+      "fr": "Confirmez uniquement ce que vous avez vu. Deux comptes différents doivent signaler le même itinéraire, le même motif et la même zone. Les rapports expirent après 15 minutes. L'alerte identifie l'incident ; le chemin alternatif n'a pas été vérifié.",
+      "pt-BR": "Confirme apenas o que você viu. Duas contas diferentes devem informar a mesma rota, motivo e área. Os relatórios expiram após 15 minutos. O alerta identifica o incidente; o caminho alternativo não foi verificado.",
+      "zh-Hans": "仅确认您所看到的内容。两个不同的账户必须报告相同的路线、原因和区域。报告将在 15 分钟后过期。警报识别事件；替代路径尚未得到验证。"
     },
-    "Reporte recibido. Van {0} de {1} cuentas distintas necesarias para mostrarlo en el mapa.": {
-      "en": "Report received. {0} of the {1} different accounts needed to show it on the map.",
-      "fr": "Signalement reçu. {0} des {1} comptes différents nécessaires pour l’afficher sur la carte.",
-      "pt-BR": "Relato recebido. {0} de {1} contas diferentes necessárias para mostrá-lo no mapa.",
-      "de": "Meldung erhalten. {0} von {1} verschiedenen Konten, die für die Anzeige auf der Karte nötig sind.",
-      "zh-Hans": "已收到报告。在地图上显示需要 {1} 个不同账号确认，目前已有 {0} 个。"
+    "Copiar código ": {
+      "de": "Code kopieren ",
+      "en": "Copy code ",
+      "fr": "Copier le code ",
+      "pt-BR": "Copiar código ",
+      "zh-Hans": "复制代码 "
     },
-    "Confirma solo si lo has visto. Un cambio se muestra en el mapa cuando lo reportan {0} cuentas distintas con el mismo motivo y en la misma zona. El tráfico vence a los 30 minutos, un choque a la hora, un cierre a las 12 horas y las obras o desvíos a las 24 horas; cada reporte nuevo los renueva. La vía alterna y el tramo los indica la comunidad.": {
-      "en": "Confirm only what you've seen. A change is shown on the map once {0} different accounts report the same reason in the same area. Traffic expires after 30 minutes, a crash after one hour, a closure after 12 hours and roadworks or detours after 24 hours; each new report renews them. The alternative street and the stretch come from the community.",
-      "fr": "Ne confirmez que ce que vous avez vu. Un changement s’affiche sur la carte lorsque {0} comptes différents signalent le même motif dans la même zone. Le trafic expire après 30 minutes, un accident après une heure, une fermeture après 12 heures et les travaux ou déviations après 24 heures ; chaque nouveau signalement les renouvelle. La rue de remplacement et le tronçon sont indiqués par la communauté.",
-      "pt-BR": "Confirme apenas o que você viu. Uma mudança aparece no mapa quando {0} contas diferentes relatam o mesmo motivo na mesma área. O trânsito expira em 30 minutos, um acidente em uma hora, uma interdição em 12 horas e obras ou desvios em 24 horas; cada novo relato os renova. A via alternativa e o trecho são indicados pela comunidade.",
-      "de": "Bestätige nur, was du selbst gesehen hast. Eine Änderung erscheint auf der Karte, sobald {0} verschiedene Konten denselben Grund im selben Bereich melden. Stau läuft nach 30 Minuten ab, ein Unfall nach einer Stunde, eine Sperrung nach 12 Stunden, Bauarbeiten oder Umleitungen nach 24 Stunden; jede neue Meldung verlängert sie. Ausweichstraße und Abschnitt stammen aus der Community.",
-      "zh-Hans": "请只确认您亲眼所见的情况。当 {0} 个不同账号在同一区域报告相同原因时，变更才会显示在地图上。拥堵在 30 分钟后失效，事故在 1 小时后失效，封闭在 12 小时后失效，施工或绕行在 24 小时后失效；每次新的报告都会延长有效期。替代道路和路段由社区提供。"
+    "Cupón demo": {
+      "de": "Demo-Gutschein",
+      "en": "Demo coupon",
+      "fr": "Coupon de démonstration",
+      "pt-BR": "Cupom de demonstração",
+      "zh-Hans": "演示优惠券"
     },
-    "No se pudo usar el recorrido grabado. Quítalo y vuelve a enviar en 30 segundos.": {
-      "en": "The recorded route couldn't be used. Remove it and send again in 30 seconds.",
-      "fr": "Le trajet enregistré n'a pas pu être utilisé. Supprimez-le et renvoyez dans 30 secondes.",
-      "pt-BR": "Não foi possível usar o trajeto gravado. Remova-o e envie de novo em 30 segundos.",
-      "de": "Die aufgezeichnete Strecke konnte nicht verwendet werden. Entferne sie und sende in 30 Sekunden erneut.",
-      "zh-Hans": "无法使用已记录的路线。请删除后在 30 秒后重新发送。"
+    "Cupón vencido": {
+      "de": "Gutschein abgelaufen",
+      "en": "Coupon expired",
+      "fr": "Coupon expiré",
+      "pt-BR": "Cupom expirou",
+      "zh-Hans": "优惠券已过期"
     },
-    "Incidencia simulada para la presentación": {
-      "en": "Simulated incident for the presentation",
-      "fr": "Incident simulé pour la présentation",
-      "pt-BR": "Incidente simulado para a apresentação",
-      "de": "Simulierter Vorfall für die Präsentation",
-      "zh-Hans": "演示用的模拟事件"
+    "DEMO DE SEGUIMIENTO": {
+      "de": "TRACKING-DEMO",
+      "en": "TRACKING DEMO",
+      "fr": "DÉMO DE SUIVI",
+      "pt-BR": "DEMONSTRAÇÃO DE RASTREAMENTO",
+      "zh-Hans": "追踪演示"
+    },
+    "DESTINO": {
+      "de": "ZIEL",
+      "en": "DESTINATION",
+      "fr": "DESTINATION",
+      "pt-BR": "DESTINO",
+      "zh-Hans": "目的地"
+    },
+    "Dirección o lugar en Trujillo": {
+      "de": "Adresse oder Ort in Trujillo",
+      "en": "Address or place in Trujillo",
+      "fr": "Adresse ou lieu à Trujillo",
+      "pt-BR": "Endereço ou local em Trujillo",
+      "zh-Hans": "地址或地点在 Trujillo"
+    },
+    "Elige la billetera que quieres mostrar.": {
+      "de": "Wählen Sie die Brieftasche aus, die Sie anzeigen möchten.",
+      "en": "Choose the wallet you want to show.",
+      "fr": "Choisissez le portefeuille que vous souhaitez afficher.",
+      "pt-BR": "Escolha a carteira que deseja mostrar.",
+      "zh-Hans": "选择您要显示的钱包。"
+    },
+    "Es una demostración: el código lleva los datos de una cuenta inventada y ninguna app de pagos lo leerá como un cobro. No se mueve dinero real.": {
+      "de": "Dies ist eine Demo: Der Code enthält die Details eines erstellten Kontos und wird von keiner Zahlungs-App als Belastung gelesen. Es bewegt sich kein echtes Geld.",
+      "en": "This is a demo: the code carries the details of a made-up account and no payment app will read it as a charge. No real money moves.",
+      "fr": "Il s'agit d'une démo : le code contient les détails d'un compte créé et aucune application de paiement ne le lira comme un frais. Aucun mouvement d'argent réel.",
+      "pt-BR": "Esta é uma demonstração: o código contém os detalhes de uma conta inventada e nenhum aplicativo de pagamento irá lê-lo como uma cobrança. Não há movimentação de dinheiro real.",
+      "zh-Hans": "这是一个演示：代码包含虚构帐户的详细信息，任何支付应用程序都不会将其读取为收费。没有真正的资金流动。"
+    },
+    "Escanea el QR del cobrador y se descuenta el pasaje ({0}) del saldo de demostración.": {
+      "de": "Scannen Sie den QR-Code des Fahrgeldkassierers. Der Fahrpreis ({0}) wird vom Demo-Guthaben abgezogen.",
+      "en": "Scan the collector's QR and the fare ({0}) is deducted from the demo balance.",
+      "fr": "Scannez le QR du receveur : le tarif ({0}) sera déduit du solde de démonstration.",
+      "pt-BR": "Escaneie o QR do cobrador e a passagem ({0}) será descontada do saldo de demonstração.",
+      "zh-Hans": "扫描收款员的二维码，将从演示余额中扣除车费（{0}）。"
+    },
+    "Escanear un QR": {
+      "de": "Scannen Sie einen QR",
+      "en": "Scan a QR",
+      "fr": "Scanner un QR",
+      "pt-BR": "Digitalize um QR",
+      "zh-Hans": "扫描二维码"
+    },
+    "Escribe el nombre del lugar o su dirección. Al encontrarlo, lo seleccionaremos como destino del viaje.": {
+      "de": "Geben Sie einen Ortsnamen oder eine Adresse ein. Sobald es gefunden wurde, wird es als Ihr Reiseziel ausgewählt.",
+      "en": "Enter a place name or address. Once found, it will be selected as your trip destination.",
+      "fr": "Saisissez un nom de lieu ou une adresse. Une fois trouvé, il sera sélectionné comme destination de votre voyage.",
+      "pt-BR": "Insira um nome de local ou endereço. Uma vez encontrado, ele será selecionado como destino de viagem.",
+      "zh-Hans": "输入地名或地址。一旦找到，它将被选为您的旅行目的地。"
+    },
+    "GPS ACTIVO": {
+      "de": "GPS EIN",
+      "en": "GPS ON",
+      "fr": "GPS activé",
+      "pt-BR": "GPS LIGADO",
+      "zh-Hans": "GPS 开启"
+    },
+    "GPS DESACTIVADO": {
+      "de": "GPS AUS",
+      "en": "GPS OFF",
+      "fr": "GPS désactivé",
+      "pt-BR": "GPS DESLIGADO",
+      "zh-Hans": "GPS 关闭"
+    },
+    "Mi QR para recibir": {
+      "de": "Mein QR-Code zum Empfangen",
+      "en": "My QR to receive",
+      "fr": "Mon QR pour recevoir",
+      "pt-BR": "Meu QR para receber",
+      "zh-Hans": "我的收款二维码"
+    },
+    "Muestra este código para recibir una transferencia.": {
+      "de": "Zeigen Sie diesen Code vor, um eine Überweisung zu erhalten.",
+      "en": "Show this code to receive a transfer.",
+      "fr": "Montrez ce code pour recevoir un virement.",
+      "pt-BR": "Mostre este código para receber uma transferência.",
+      "zh-Hans": "显示此代码即可接收转账。"
+    },
+    "NEGOCIO DEMO · PROMOCIÓN DE EJEMPLO": {
+      "de": "DEMO-GESCHÄFT · MUSTERANGEBOT",
+      "en": "DEMO BUSINESS · SAMPLE OFFER",
+      "fr": "ENTREPRISE DE DÉMO · EXEMPLE D'OFFRE",
+      "pt-BR": "NEGÓCIO DEMO · OFERTA DE AMOSTRA",
+      "zh-Hans": "演示业务·样品优惠"
+    },
+    "No encontramos ese lugar en Trujillo.": {
+      "de": "Kein passender Ort in Trujillo gefunden.",
+      "en": "No matching place found in Trujillo.",
+      "fr": "Aucun lieu correspondant trouvé dans Trujillo.",
+      "pt-BR": "Nenhum local correspondente encontrado em Trujillo.",
+      "zh-Hans": "在 Trujillo 中找不到匹配的地方。"
+    },
+    "No pudimos buscar ese destino. Comprueba tu conexión.": {
+      "de": "Dieses Ziel konnte nicht gesucht werden. Überprüfen Sie Ihre Verbindung.",
+      "en": "Could not search for that destination. Check your connection.",
+      "fr": "Impossible de rechercher cette destination. Vérifiez votre connexion.",
+      "pt-BR": "Não foi possível pesquisar esse destino. Verifique sua conexão.",
+      "zh-Hans": "无法搜索该目的地。检查您的连接。"
+    },
+    "Obras, cierres o cambios de ruta": {
+      "de": "Straßenarbeiten, Sperrungen oder Routenänderungen",
+      "en": "Roadworks, closures or route changes",
+      "fr": "Travaux routiers, fermetures ou changements d'itinéraire",
+      "pt-BR": "Obras rodoviárias, fechamentos ou mudanças de rota",
+      "zh-Hans": "道路施工、封闭或路线变更"
+    },
+    "PAGAR": {
+      "de": "ZAHLEN",
+      "en": "PAY",
+      "fr": "PAYER",
+      "pt-BR": "PAGAR",
+      "zh-Hans": "支付"
+    },
+    "QR de cobro de demostración": {
+      "de": "Demo-QR-Code zum Empfangen",
+      "en": "Demo payment QR",
+      "fr": "QR de réception de démonstration",
+      "pt-BR": "QR de recebimento de demonstração",
+      "zh-Hans": "演示收款二维码"
+    },
+    "Reporte recibido. El cambio ya cuenta con al menos dos cuentas distintas.": {
+      "de": "Bericht erhalten. Mindestens zwei verschiedene Konten unterstützen diese Änderung mittlerweile.",
+      "en": "Report received. At least two different accounts now support this change.",
+      "fr": "Rapport reçu. Au moins deux comptes différents prennent désormais en charge ce changement.",
+      "pt-BR": "Relatório recebido. Pelo menos duas contas diferentes agora suportam esta mudança.",
+      "zh-Hans": "报告已收到。现在至少有两个不同的帐户支持此更改。"
+    },
+    "Reporte recibido. Queda pendiente: hace falta otra cuenta que confirme el mismo cambio.": {
+      "de": "Bericht erhalten und ausstehend: Ein anderes Konto muss dieselbe Änderung bestätigen.",
+      "en": "Report received and pending: another account must confirm the same change.",
+      "fr": "Rapport reçu et en attente : un autre compte doit confirmer le même changement.",
+      "pt-BR": "Relatório recebido e pendente: outra conta deverá confirmar a mesma alteração.",
+      "zh-Hans": "报告已收到并待处理：另一个帐户必须确认相同的更改。"
+    },
+    "SIN GPS": {
+      "de": "KEIN GPS",
+      "en": "NO GPS",
+      "fr": "PAS DE GPS",
+      "pt-BR": "SEM GPS",
+      "zh-Hans": "无 GPS 定位"
+    },
+    "Si lo activas, la app analizará tu ubicación y actividad física para detectar viajes. Tras confirmar uno, enviará al servicio configurado ubicación y precisión, fecha, ruta y línea, velocidad, rumbo y actividad física, junto a la cuenta de esta instalación y un identificador de viaje. La cuenta permite relacionar distintos viajes. El servidor puede conservar un historial sin borrado automático, según su configuración. La contribución se pausa en segundo plano o con la pantalla bloqueada. Desactivarla detiene futuros envíos, sin borrar lo ya recibido.": {
+      "de": "Wenn Sie diese Option aktivieren, analysiert die App Ihren Standort und Ihre Bewegungsaktivität, um Fahrten zu erkennen. Nach der Bestätigung werden Standort und Genauigkeit, Zeit, Route und Linie, Geschwindigkeit, Richtung und Bewegungsaktivität zusammen mit dem Konto dieser Installation und einer Fahrtkennung an den konfigurierten Dienst gesendet. Das Konto ermöglicht die Verknüpfung verschiedener Fahrten. Abhängig von seiner Konfiguration speichert der Server möglicherweise einen Verlauf ohne automatisches Löschen. Der Beitrag pausiert im Hintergrund oder bei gesperrtem Bildschirm. Wenn Sie die Funktion deaktivieren, werden zukünftige Uploads gestoppt, ohne dass bereits empfangene Daten gelöscht werden.",
+      "en": "If you turn this on, the app will analyse your location and motion activity to detect trips. After confirming one, it will send location and accuracy, time, route and line, speed, heading and motion activity to the configured service, along with this installation's account and a trip identifier. The account allows different trips to be linked. Depending on its configuration, the server may keep a history without automatic deletion. Contribution pauses in the background or while the screen is locked. Turning it off stops future uploads without deleting data already received.",
+      "fr": "Si vous l'activez, l'application analysera votre position et votre activité de mouvement pour détecter les déplacements. Après en avoir confirmé un, il enverra l'emplacement et la précision, l'heure, l'itinéraire et la ligne, la vitesse, le cap et l'activité de mouvement au service configuré, ainsi que le compte de cette installation et un identifiant de voyage. Le compte permet d'enchaîner différents voyages. Selon sa configuration, le serveur peut conserver un historique sans suppression automatique. La contribution s'interrompt en arrière-plan ou lorsque l'écran est verrouillé. Le désactiver arrête les futurs téléchargements sans supprimer les données déjà reçues.",
+      "pt-BR": "Se você ativar esta opção, o aplicativo analisará sua localização e atividade de movimento para detectar viagens. Após a confirmação, enviará localização e precisão, hora, rota e linha, velocidade, rumo e atividade de movimento para o serviço configurado, juntamente com a conta desta instalação e um identificador de viagem. A conta permite vincular diferentes viagens. Dependendo da sua configuração, o servidor poderá manter um histórico sem exclusão automática. A contribuição é pausada em segundo plano ou enquanto a tela está bloqueada. Desligá-lo interrompe uploads futuros sem excluir os dados já recebidos.",
+      "zh-Hans": "如果您打开此功能，该应用程序将分析您的位置和运动活动以检测行程。确认后，它将向配置的服务发送位置和准确性、时间、路线和线路、速度、航向和运动活动，以及该安装的帐户和行程标识符。该帐户允许链接不同的行程。根据其配置，服务器可能会保留历史记录而不自动删除。贡献在后台或屏幕锁定时暂停。关闭它会停止将来的上传，而不删除已接收的数据。"
+    },
+    "Solo tras confirmar un viaje se enviarán ubicación, fecha, ruta y datos de movimiento al servicio configurado, asociados a la cuenta de esta instalación y al identificador del viaje. La cuenta permite relacionar distintos viajes. El servidor puede conservar un historial sin borrado automático, según su configuración. El envío se pausa en segundo plano o con la pantalla bloqueada. Desactivar detiene futuros envíos; no borra lo recibido.": {
+      "de": "Erst nach Bestätigung einer Fahrt werden Orts-, Zeit-, Routen- und Bewegungsdaten an den konfigurierten Dienst gesendet, verknüpft mit dem Konto dieser Installation und der Fahrtkennung. Das Konto ermöglicht die Verknüpfung verschiedener Fahrten. Abhängig von seiner Konfiguration speichert der Server möglicherweise einen Verlauf ohne automatisches Löschen. Uploads werden im Hintergrund oder bei gesperrtem Bildschirm angehalten. Wenn Sie dies deaktivieren, werden zukünftige Uploads gestoppt. Bereits empfangene Daten werden nicht gelöscht.",
+      "en": "Only after confirming a trip will location, time, route and motion data be sent to the configured service, linked to this installation's account and the trip identifier. The account allows different trips to be linked. Depending on its configuration, the server may keep a history without automatic deletion. Uploads pause in the background or while the screen is locked. Turning this off stops future uploads; it does not delete data already received.",
+      "fr": "Ce n'est qu'après avoir confirmé un voyage que les données de localisation, d'heure, d'itinéraire et de mouvement seront envoyées au service configuré, lié au compte de cette installation et à l'identifiant du voyage. Le compte permet d'enchaîner différents voyages. Selon sa configuration, le serveur peut conserver un historique sans suppression automatique. Les téléchargements s'interrompent en arrière-plan ou pendant que l'écran est verrouillé. La désactivation de cette option arrête les futurs téléchargements ; il ne supprime pas les données déjà reçues.",
+      "pt-BR": "Só após a confirmação de uma viagem é que serão enviados para o serviço configurado os dados de localização, hora, percurso e movimento, associados à conta desta instalação e ao identificador da viagem. A conta permite vincular diferentes viagens. Dependendo da sua configuração, o servidor poderá manter um histórico sem exclusão automática. Os uploads são pausados ​​em segundo plano ou enquanto a tela está bloqueada. Desativar isso interrompe uploads futuros; não exclui dados já recebidos.",
+      "zh-Hans": "只有在确认行程后，位置、时间、路线和运动数据才会发送到已配置的服务，并链接到该安装的帐户和行程标识符。该帐户允许链接不同的行程。根据其配置，服务器可能会保留历史记录而不自动删除。上传在后台或屏幕锁定时暂停。关闭此功能会停止以后的上传；它不会删除已经收到的数据。"
+    },
+    "Titular": {
+      "de": "Kontoinhaber",
+      "en": "Holder",
+      "fr": "Titulaire",
+      "pt-BR": "Titular",
+      "zh-Hans": "账户持有人"
+    },
+    "Tu viaje, paso a paso": {
+      "de": "Ihre Reise, Schritt für Schritt",
+      "en": "Your journey, step by step",
+      "fr": "Votre voyage, étape par étape",
+      "pt-BR": "Sua jornada, passo a passo",
+      "zh-Hans": "你的旅程，一步一步"
+    },
+    "Tus lugares guardados de la pestaña Guardado. UTP siempre aparece.": {
+      "de": "Ihre gespeicherten Orte. UTP erscheint immer.",
+      "en": "Your saved places. UTP always appears.",
+      "fr": "Vos lieux enregistrés. UTP apparaît toujours.",
+      "pt-BR": "Seus lugares salvos. UTP sempre aparece.",
+      "zh-Hans": "您保存的地点。 UTP 总是出现。"
+    },
+    "Vence: ": {
+      "de": "Läuft ab: ",
+      "en": "Expires: ",
+      "fr": "Expire : ",
+      "pt-BR": "Expira: ",
+      "zh-Hans": "到期时间： "
+    },
+    "{0} cuentas · vigente hasta ": {
+      "de": "{0} Konten · gültig bis ",
+      "en": "{0} accounts · valid until ",
+      "fr": "{0} comptes · valable jusqu'à ",
+      "pt-BR": "{0} contas · válido até ",
+      "zh-Hans": "{0} 个账户 · 有效期至 "
+    },
+    "Pagar": {
+      "de": "ZAHLEN",
+      "en": "PAY",
+      "fr": "PAYER",
+      "pt-BR": "PAGAR",
+      "zh-Hans": "支付"
+    },
+    "vence": {
+      "de": "Läuft ab: ",
+      "en": "Expires: ",
+      "fr": "Expire : ",
+      "pt-BR": "Expira: ",
+      "zh-Hans": "到期时间： "
+    },
+    "TRACKING DEMO": {
+      "de": "TRACKING-DEMO",
+      "en": "TRACKING DEMO",
+      "fr": "DÉMO DE SUIVI",
+      "pt-BR": "DEMONSTRAÇÃO DE RASTREAMENTO",
+      "zh-Hans": "追踪演示"
+    },
+    "GPS OFF": {
+      "de": "GPS AUS",
+      "en": "GPS OFF",
+      "fr": "GPS désactivé",
+      "pt-BR": "GPS DESLIGADO",
+      "zh-Hans": "GPS 关闭"
+    },
+    "GPS ON": {
+      "de": "GPS EIN",
+      "en": "GPS ON",
+      "fr": "GPS activé",
+      "pt-BR": "GPS LIGADO",
+      "zh-Hans": "GPS 开启"
+    },
+    "Destino: ": {
+      "de": "ZIEL",
+      "en": "DESTINATION",
+      "fr": "DESTINATION",
+      "pt-BR": "DESTINO",
+      "zh-Hans": "目的地"
+    },
+    "Seguimiento de viaje": {
+      "en": "Trip tracking",
+      "fr": "Suivi du trajet",
+      "pt-BR": "Acompanhamento da viagem",
+      "de": "Fahrtverfolgung",
+      "zh-Hans": "行程跟踪"
+    },
+    "Durante un viaje, RutaUTP seguirá usando tu ubicación y enviando los mismos datos aunque bloquees la pantalla o cambies de app. Android mostrará una notificación mientras siga activo. Se detiene al terminar el viaje y consume más batería. Puedes desactivarlo cuando quieras.": {
+      "en": "During a trip, RutaUTP will keep using your location and sending the same data even if you lock the screen or switch apps. Android shows a notification while active. It stops at the end of the trip and uses more battery. You can turn it off at any time.",
+      "fr": "Pendant un trajet, RutaUTP continuera à utiliser votre position et à envoyer les mêmes données même si vous verrouillez l’écran ou changez d’application. Android affiche une notification tant que le suivi est actif. Il s’arrête à la fin du trajet et consomme davantage de batterie. Vous pouvez le désactiver à tout moment.",
+      "pt-BR": "Durante uma viagem, o RutaUTP continuará usando sua localização e enviando os mesmos dados mesmo se você bloquear a tela ou trocar de aplicativo. O Android exibirá uma notificação enquanto estiver ativo. Ele para ao final da viagem e consome mais bateria. Você pode desativá-lo a qualquer momento.",
+      "de": "Während einer Fahrt verwendet RutaUTP deinen Standort weiter und sendet dieselben Daten, auch wenn du den Bildschirm sperrst oder die App wechselst. Android zeigt eine Benachrichtigung an, solange die Funktion aktiv ist. Sie endet mit der Fahrt und benötigt mehr Akku. Du kannst sie jederzeit deaktivieren.",
+      "zh-Hans": "在行程中，即使锁屏或切换应用，RutaUTP 也会继续使用你的位置并发送相同的数据。功能启用时，Android 会显示通知。行程结束后将停止，并且会消耗更多电量。你可以随时关闭。"
+    },
+    "Úsalo con mala señal o para ahorrar datos: el Mapa busca entre paraderos y lugares guardados y estima las caminatas al instante. Si pierdes la conexión, se aplica solo.": {
+      "en": "Use it with a poor signal or to save data: the Map searches stops and saved places and estimates walks instantly. If you lose the connection, it applies automatically.",
+      "fr": "Utilisez-le en cas de signal faible ou pour économiser des données : la carte recherche les arrêts et lieux enregistrés et estime immédiatement les trajets à pied. Le mode s’applique automatiquement en cas de perte de connexion.",
+      "pt-BR": "Use-o com sinal fraco ou para economizar dados: o mapa busca pontos e lugares salvos e estima as caminhadas imediatamente. Se perder a conexão, ele é aplicado automaticamente.",
+      "de": "Nutze ihn bei schwachem Signal oder um Daten zu sparen: Die Karte sucht nach Haltestellen und gespeicherten Orten und schätzt Fußwege sofort. Bei einem Verbindungsverlust wird er automatisch aktiviert.",
+      "zh-Hans": "信号较弱或需要节省流量时可启用：地图会搜索站点和已保存的地点，并立即估算步行路程。失去网络连接时会自动应用。"
     }
   }
 }

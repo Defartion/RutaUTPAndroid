@@ -40,6 +40,8 @@ Esta compatibilidad se aplica al leer LugaresStore. El sello global de esquema
 | mismo | `mapa.micros-visibles.v1` | Límite de vehículos; 0 significa todos. |
 | mismo | `notificaciones.config.v1`, `notificaciones.alarmas.v1` | Agenda JSON e identificadores de alarmas locales. |
 | `rutautp.tracking` | `rutautp.passive-tracking-consent` | Consentimiento para contribuir con ubicación. |
+| mismo | `rutautp.passive-tracking-background.v1` | Consentimiento independiente, desactivado por defecto, para mantener el servicio de ubicación durante un viaje. |
+| `rutautp.conectividad` | `conectividad.modo.offline.v1` | Preferencia manual de búsqueda y caminatas con datos del teléfono. |
 | mismo | `rutautp.boarding-place-notes.v1` | Hasta 200 referencias locales de subida. |
 | mismo | `tracking.radioParadero`, `tracking.velocidadDemo` | Ajustes de demostración. |
 | `rutautp.push` | `notificaciones.push.*` | Activación FCM, UUID de instalación, revisión creciente y eventos recibidos. Excluido de copia y transferencia del sistema. |

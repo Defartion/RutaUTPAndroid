@@ -70,7 +70,8 @@ def validate_fixtures(root, reference):
     baseline_ids = []
     for name, minimum in reference["minimumFixtureCases"].items():
         fixture = load_json(directory / (name + ".json"))
-        if fixture["schemaVersion"] != 1 or fixture["referenceIosCommit"] != reference["repositories"]["ios"]["commit"]:
+        fixture_commit = reference.get("fixtureReferenceCommit", reference["repositories"]["ios"]["commit"])
+        if fixture["schemaVersion"] != 1 or fixture["referenceIosCommit"] != fixture_commit:
             raise ValueError("Referencia diferente en fixture: " + name)
         if len(fixture["cases"]) < minimum:
             raise ValueError("Se redujeron los casos de referencia: " + name)

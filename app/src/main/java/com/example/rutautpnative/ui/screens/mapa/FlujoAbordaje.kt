@@ -398,6 +398,10 @@ fun ContenidoSeleccionViaje(
                 }
                 Spacer(Modifier.height(14.dp))
             }
+            if (consentimiento) {
+                SelectorSegundoPlano()
+                Spacer(Modifier.height(14.dp))
+            }
 
             Text(L.t("TU TRANSPORTE PÚBLICO", "YOUR PUBLIC TRANSPORT"), style = LabelCapsMd, color = OnSurfaceVariant)
             Spacer(Modifier.height(8.dp))
@@ -589,8 +593,8 @@ fun DialogoConsentimientoContribucion(onAceptar: () -> Unit, onCancelar: () -> U
             }
             Text(
                 L.t(
-                    "La app usa tu ubicación y actividad física para detectar un viaje. Comparte sesión, ruta, coordenadas, hora, velocidad, rumbo, precisión y actividad con el servidor, mediante tu cuenta MQTT. No envía nombre ni correo, pero el broker y el backend pueden relacionar viajes. El envío se pausa en segundo plano. Terminar el viaje no borra los datos del servidor ni garantiza anonimato.",
-                    "The app uses location and physical activity to detect a trip. It shares session, route, coordinates, time, speed, heading, accuracy and activity through your MQTT account. It sends no name or email, but the broker and backend can link trips. Sending pauses in the background. Ending a trip does not delete server data or guarantee anonymity."
+                    "Solo tras confirmar un viaje se enviarán ubicación, fecha, ruta y datos de movimiento al servicio configurado, asociados a la cuenta de esta instalación y al identificador del viaje. La cuenta permite relacionar distintos viajes. El servidor puede conservar un historial sin borrado automático, según su configuración. Por defecto, el envío se pausa en segundo plano o con la pantalla bloqueada; puedes permitir que continúe durante tus viajes. Desactivar detiene futuros envíos; no borra lo recibido.",
+                    "Only after confirming a trip will location, time, route and motion data be sent to the configured service, linked to this installation's account and the trip identifier. The account allows different trips to be linked. Depending on its configuration, the server may keep a history without automatic deletion. By default, uploads pause in the background or while the screen is locked; you can allow them to continue during your trips. Turning this off stops future uploads; it does not delete data already received."
                 ),
                 style = BodySm
             )
@@ -610,6 +614,39 @@ fun DialogoConsentimientoContribucion(onAceptar: () -> Unit, onCancelar: () -> U
         dismissButton = {
             TextButton(onClick = onCancelar) { Text(L.t("Cancelar", "Cancel")) }
         }
+    )
+}
+
+@Composable
+internal fun SelectorSegundoPlano() {
+    val activo by PassiveTrackingCoordinator.segundoPlanoPermitido.collectAsState()
+    var confirmar by remember { mutableStateOf(false) }
+    val contexto = LocalContext.current
+    val permiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concedido ->
+        PassiveTrackingCoordinator.establecerSegundoPlano(concedido)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(L.t("Seguir en segundo plano", "Continue in background"), style = BodyMdMedium, color = OnSurface)
+            Text(if (activo) L.t("También en segundo plano durante viajes", "Also in the background during trips")
+            else L.t("Solo con la app abierta", "Only while the app is open"), style = BodyXs, color = OnSurfaceVariant)
+        }
+        Switch(checked = activo, onCheckedChange = {
+            if (it) confirmar = true else PassiveTrackingCoordinator.establecerSegundoPlano(false)
+        })
+    }
+    if (confirmar) AlertDialog(onDismissRequest = { confirmar = false },
+        title = { Text(L.t("¿Seguir ayudando en segundo plano?", "Keep helping in the background?")) },
+        text = { Text(L.t("Durante un viaje, RutaUTP seguirá usando tu ubicación y enviando los mismos datos aunque bloquees la pantalla o cambies de app. Android mostrará una notificación mientras siga activo. Se detiene al terminar el viaje y consume más batería. Puedes desactivarlo cuando quieras.",
+            "During a trip, RutaUTP will keep using your location and sending the same data even if you lock the screen or switch apps. Android shows a notification while active. It stops at the end of the trip and uses more battery. You can turn it off at any time.")) },
+        confirmButton = { TextButton(onClick = {
+            confirmar = false
+            if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                androidx.core.content.ContextCompat.checkSelfPermission(contexto, Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                permiso.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else PassiveTrackingCoordinator.establecerSegundoPlano(androidx.core.app.NotificationManagerCompat.from(contexto).areNotificationsEnabled())
+        }) { Text(L.t("Permitir en segundo plano", "Allow in background")) } },
+        dismissButton = { TextButton(onClick = { confirmar = false }) { Text(L.t("Cancelar", "Cancel")) } }
     )
 }
 

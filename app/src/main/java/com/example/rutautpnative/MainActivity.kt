@@ -8,6 +8,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.lifecycleScope
+import com.example.rutautpnative.data.ConectividadService
+import kotlinx.coroutines.launch
 import com.example.rutautpnative.navigation.AppScreen
 import com.example.rutautpnative.data.LineasGuardadasStore
 import com.example.rutautpnative.data.LugaresStore
@@ -47,6 +50,18 @@ class MainActivity : ComponentActivity() {
         // Tema hidrata sincronamente el espejo del tema para que el primer
         // frame de setContent ya vea el valor correcto (sin flash).
         L.init(this)
+        ConectividadService.init(this)
+        lifecycleScope.launch {
+            var anterior = ConectividadService.estado.value
+            ConectividadService.estado.collect { estado ->
+                if (anterior != estado && anterior != ConectividadService.Estado.COMPROBANDO) {
+                    window.decorView.announceForAccessibility(if (estado == ConectividadService.Estado.SIN_CONEXION)
+                        L.t("Sin conexión. La búsqueda usa paraderos y lugares guardados.", "No connection. Search uses stops and saved places.")
+                    else L.t("Conexión recuperada.", "Connection restored."))
+                }
+                anterior = estado
+            }
+        }
         TemaStore.init(this)
         // Temáticas y sede ANTES de setContent: la paleta de la empresa
         // guardada debe resolver el primer frame (sin flash de colores UTP),

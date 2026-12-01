@@ -14,6 +14,8 @@ import com.example.rutautpnative.data.gtfs.GTFSRepository
 import com.example.rutautpnative.data.gtfs.RutaGTFS
 import com.example.rutautpnative.data.gtfs.TransporteApp
 import com.example.rutautpnative.data.places.PlacesService
+import com.example.rutautpnative.data.places.BusquedaLocalDestinos
+import com.example.rutautpnative.data.ConectividadService
 import com.example.rutautpnative.data.routing.TransitPlanner
 import com.example.rutautpnative.data.tracking.MQTTTrackingProvider
 import com.example.rutautpnative.data.tracking.VehicleETACache
@@ -197,8 +199,11 @@ class MapaViewModel(
         }
         buscandoSugerencias = true
         sugerenciasJob = viewModelScope.launch {
-            delay(400)   // debounce
-            val r = servicios.sugerir(t)
+            val local = ConectividadService.soloDatosLocales
+            if (!local) delay(400)
+            val r = if (local) PlacesService.ResultadoSugerencias.Exito(
+                BusquedaLocalDestinos.buscar(t, userRealCoordinate ?: coordenadaInicio)
+            ) else servicios.sugerir(t)
             if (!revisionSugerencias.vigente(tokenSugerencias) || !seleccion.vigente(revisionSeleccion)) return@launch
             when (r) {
                 is PlacesService.ResultadoSugerencias.Exito ->
@@ -352,6 +357,8 @@ class MapaViewModel(
         private set
 
     private var gpsJob: Job? = null
+    private var ultimoFixElapsed = 0L
+    private var recentrarAlRecibir = false
 
     // Enciende el GPS si hay permiso (idempotente). El conteo de consumidores
     // del LocationService apaga el hardware cuando nadie escucha.
@@ -361,7 +368,14 @@ class MapaViewModel(
         gpsJob = viewModelScope.launch {
             var primerFixPendiente = userRealCoordinate == null
             LocationService.currentLocation().collect { loc ->
+                val edad = android.os.SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos
+                if (edad !in 0..20_000_000_000L) return@collect
+                ultimoFixElapsed = loc.elapsedRealtimeNanos
                 userRealCoordinate = LatLng(loc.latitude, loc.longitude)
+                if (recentrarAlRecibir) {
+                    recentrarAlRecibir = false
+                    enfocarPunto(LatLng(loc.latitude, loc.longitude), 16f)
+                }
                 // El destino pudo elegirse antes del primer fix (con el mensaje
                 // de "necesitamos tu ubicacion"): al llegar el GPS se recalcula.
                 if (primerFixPendiente) {
@@ -375,15 +389,18 @@ class MapaViewModel(
     fun detenerGPS() {
         gpsJob?.cancel()
         gpsJob = null
+        recentrarAlRecibir = false
     }
 
     // Boton "Mi Ubicacion": recentra la camara sobre el usuario (o relanza el
     // GPS si aun no hay fix). Equivale a recenterOnUser() en iOS.
     fun recenterOnUser() {
         val pos = userRealCoordinate
-        if (pos != null) {
+        val fresco = android.os.SystemClock.elapsedRealtimeNanos() - ultimoFixElapsed in 0..20_000_000_000L
+        if (pos != null && fresco) {
             enfocarPunto(pos, 16f)
         } else {
+            recentrarAlRecibir = true
             iniciarGPS()
         }
     }
@@ -609,7 +626,12 @@ class MapaViewModel(
         // 3. Consulta directa con identidad de selección.
         val token = invalidarTrabajos()
         busquedaJob = viewModelScope.launch {
-            when (val r = servicios.buscar(t)) {
+            val resultado = if (ConectividadService.soloDatosLocales) {
+                BusquedaLocalDestinos.buscar(t, userRealCoordinate ?: coordenadaInicio).firstOrNull()?.let {
+                    PlacesService.Resultado.Exito(it.nombre, it.lat, it.lon)
+                } ?: PlacesService.Resultado.SinResultados
+            } else servicios.buscar(t)
+            when (val r = resultado) {
                 is PlacesService.Resultado.Exito -> {
                     val chip = DestinoChip(("ext|" + r.nombre + "|" + r.lat + "|" + r.lon).hashCode(), r.nombre, Icons.Filled.Place, r.lat, r.lon)
                     if (seleccion.aceptar(token, chip)) aplicarDestino(chip)

@@ -1033,6 +1033,13 @@ private fun SearchPanel(
 ) {
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
+    val estadoRed by com.example.rutautpnative.data.ConectividadService.estado.collectAsState()
+    val offlineManual by com.example.rutautpnative.data.ConectividadService.manual.collectAsState()
+    val offline = offlineManual || estadoRed == com.example.rutautpnative.data.ConectividadService.Estado.SIN_CONEXION
+    LaunchedEffect(offline, campoEnfocado) {
+        if (campoEnfocado) vm.actualizarTextoBusqueda(vm.textoBusqueda, true)
+        else vm.limpiarSugerencias()
+    }
 
     Card(
         shape = RoundedCornerShape(14.dp),
@@ -1119,6 +1126,10 @@ private fun SearchPanel(
             vm.mensajeBusqueda?.let { mensaje ->
                 Text(mensaje, style = BodySm, color = OnSurfaceVariant, modifier = Modifier.padding(10.dp))
             }
+            if (offline && campoEnfocado) Text(
+                L.t("Sin conexión. La búsqueda usa paraderos y lugares guardados.", "No connection. Search uses stops and saved places."),
+                style = BodyXs, color = OnSurfaceVariant, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+            )
             // Sugerencias de autocompletado (Places, hasta 5 — como el
             // MKLocalSearchCompleter del iOS). Solo con el campo enfocado.
             if (campoEnfocado && (vm.sugerencias.isNotEmpty() || vm.buscandoSugerencias)) {

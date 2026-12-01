@@ -22,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import com.example.rutautpnative.data.ConectividadService
 import androidx.compose.ui.unit.dp
 import com.example.rutautpnative.data.gtfs.GTFSRepository
 import com.example.rutautpnative.data.gtfs.ResultadoCatalogo
@@ -37,6 +39,9 @@ import com.example.rutautpnative.ui.theme.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OfflineMapSheet(onCerrar: () -> Unit) {
+    val manual by ConectividadService.manual.collectAsState()
+    val red by ConectividadService.estado.collectAsState()
+    val vista = LocalView.current
     var comprobando by remember { mutableStateOf(true) }
     var numeroRutas by remember { mutableStateOf(0) }
     var revision by remember { mutableStateOf(0) }
@@ -65,6 +70,22 @@ fun OfflineMapSheet(onCerrar: () -> Unit) {
                 Text(L.t("Modo offline", "Offline mode"), style = HeadlineSm, color = OnSurface, modifier = Modifier.weight(1f))
                 TextButton(onClick = onCerrar) { Text(L.t("Listo", "Done")) }
             }
+            Text(when (red) {
+                ConectividadService.Estado.COMPROBANDO -> L.t("Comprobando conexión…", "Checking connection…")
+                ConectividadService.Estado.CONECTADO -> L.t("Conectado", "Connected")
+                ConectividadService.Estado.SIN_CONEXION -> L.t("Sin conexión", "No connection")
+            }, style = BodySm, color = OnSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(L.t("Modo offline", "Offline mode"), style = BodyMdMedium, modifier = Modifier.weight(1f))
+                Switch(checked = manual, onCheckedChange = { activo ->
+                    ConectividadService.establecerManual(activo)
+                    vista.announceForAccessibility(if (activo) L.t("Modo offline activado", "Offline mode on")
+                    else L.t("Modo offline desactivado.", "Offline mode off."))
+                })
+            }
+            Text(L.t("Úsalo con mala señal o para ahorrar datos: el Mapa busca entre paraderos y lugares guardados y estima las caminatas al instante. Si pierdes la conexión, se aplica solo.",
+                "Use it with a poor signal or to save data: the Map searches stops and saved places and estimates walks instantly. If you lose the connection, it applies automatically."),
+                style = BodySm, color = OnSurfaceVariant)
             Spacer(Modifier.height(12.dp))
             Box(
                 modifier = Modifier
@@ -108,8 +129,8 @@ fun OfflineMapSheet(onCerrar: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     L.t(
-                        "Los recorridos y paraderos vienen incluidos en la app. No necesitas descargarlos ni activar un interruptor para consultarlos sin internet.",
-                        "Routes and stops are included in the app. No download or switch is needed to view them offline."
+                        "Los recorridos y paraderos vienen incluidos en la app; no hace falta descargarlos.",
+                        "Routes and stops are included in the app; there is no need to download them."
                     ),
                     style = BodySm, color = OnSurfaceVariant
                 )

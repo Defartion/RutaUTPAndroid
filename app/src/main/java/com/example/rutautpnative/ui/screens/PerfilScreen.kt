@@ -56,6 +56,8 @@ fun PerfilScreen(router: AppRouter) {
     var credenciales by remember { mutableStateOf(false) }
     var respaldos by remember { mutableStateOf(false) }
     var offline by remember { mutableStateOf(false) }
+    val red by ConectividadService.estado.collectAsState()
+    val offlineManual by ConectividadService.manual.collectAsState()
     var accesibilidad by remember { mutableStateOf(false) }
     var recargar by remember { mutableStateOf(false) }
     var qr by remember { mutableStateOf(false) }
@@ -108,7 +110,11 @@ fun PerfilScreen(router: AppRouter) {
                         if (com.example.rutautpnative.data.conexion.ConexionInstalacionStore.receptor() == null) L.t("Sin cuenta en este teléfono", "No account on this phone") else L.t("Cuenta guardada", "Account saved")
                     }) { conexionTransporte = true }
                 SeparadorPerfil()
-                FilaPerfil(Icons.Filled.CloudOff, L.t("Modo offline", "Offline mode")) { offline = true }
+                FilaPerfil(Icons.Filled.CloudOff, L.t("Modo offline", "Offline mode"), when {
+                    offlineManual -> L.t("Activado", "On")
+                    red == ConectividadService.Estado.SIN_CONEXION -> L.t("Sin conexión · automático", "No connection · automatic")
+                    else -> L.t("Automático", "Automatic")
+                }) { offline = true }
             }
             SeccionPerfil(L.t("Accesibilidad", "Accessibility")) {
                 SwitchPerfil(Icons.Filled.SignLanguage, L.t("Modo Señas", "Sign Language Mode"), modoSenias) { activo ->
