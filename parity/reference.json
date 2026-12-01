@@ -5,7 +5,7 @@
     "ios": {
       "url": "https://github.com/JDiazD33/RutaUTP.git",
       "branch": "main",
-      "commit": "fc8563a7e97a1e68b7a88502a82e7383ccd62636"
+      "commit": "a1d10e526392077c5aaf301ff5e27544e965f65e"
     },
     "android": {
       "url": "https://github.com/Defartion/RutaUTPAndroid.git",
@@ -132,7 +132,7 @@
     {
       "androidPath": "app/src/main/assets/traducciones.json",
       "iosPath": "RutaUTP/Localization/Traducciones.json",
-      "sha256": "e929c67e904ed29b75c9fe8c7966f434a4402bf58048f4691bcdddcb8b87bfab",
+      "sha256": "ce10745853f6b9f71cba55d34454980321d78731af893d972a3f0aebf3e7fd5e",
       "hashMode": "lf"
     },
     {
@@ -526,7 +526,7 @@
     },
     {
       "path": "backend/rutautp_backend/route_changes.py",
-      "sha256": "a5a72046769e5ccea39667a7898eea89ac595b00dc992b38da1d598e257904e7",
+      "sha256": "0f545202d45cb02eb307950fc5d775f8d12a7bdf09fdc2cc5b1f042719e75903",
       "hashMode": "lf"
     },
     {
@@ -546,7 +546,7 @@
     },
     {
       "path": "RutaUTP/Screens/Mapa/MapaView.swift",
-      "sha256": "24c1575e6d27ff0e25597117229d9ff0e07bde24c8c8c69bdcd0623e3df421dc",
+      "sha256": "339b63d8bbeb0b3531e1af93860a35af6c0641e73cf05dd3d6188188f33fc771",
       "hashMode": "lf"
     },
     {
@@ -566,7 +566,7 @@
     },
     {
       "path": "RutaUTP/Screens/Mapa/SideDrawer.swift",
-      "sha256": "d6c33cfa04696b6f116a8ebd8eb075d18eb998cb10c00b45aa1625a930124e0d",
+      "sha256": "223a83764b286a7b712223264c7ecd3b5746d7320faf6d3148f27be8c755af1a",
       "hashMode": "lf"
     },
     {
@@ -611,7 +611,7 @@
     },
     {
       "path": "RutaUTP/Screens/Seguridad/SeguridadView.swift",
-      "sha256": "4152767bf5db8dc2cc506230c5520db2f6c93b33ef2c25b9a9c39d28d71a6f78",
+      "sha256": "abfbb3a94fc74a779929c1c7f89e0264b2de7f63cc10fc3aaea2ee25f11e7361",
       "hashMode": "lf"
     },
     {
@@ -661,7 +661,7 @@
     }
   ],
   "backendContracts": {
-    "referenceCommit": "fc8563a7e97a1e68b7a88502a82e7383ccd62636",
+    "referenceCommit": "a1d10e526392077c5aaf301ff5e27544e965f65e",
     "vehiclePosition": {
       "schemaVersions": [
         2,
