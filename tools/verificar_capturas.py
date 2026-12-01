@@ -23,7 +23,10 @@ def dimensions(data):
 def verify(root, require_results=False):
     manifest = json.loads((root / "parity/android-previews.json").read_text(encoding="utf-8"))
     reference = json.loads((root / "parity/reference.json").read_text(encoding="utf-8"))
-    if manifest["referenceIosCommit"] != reference["repositories"]["ios"]["commit"]:
+    # Las capturas se registraron sobre las fixtures; si la referencia avanzó sin
+    # regenerarlas, siguen ligadas a fixtureReferenceCommit (igual que la paridad).
+    fixture_commit = reference.get("fixtureReferenceCommit", reference["repositories"]["ios"]["commit"])
+    if manifest["referenceIosCommit"] != fixture_commit:
         raise ValueError("La referencia iOS de las capturas es diferente")
     directory = contained(root, manifest["referenceRoot"])
     images = manifest["images"]

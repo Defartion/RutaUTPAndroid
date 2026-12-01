@@ -6,7 +6,7 @@ El historial comprobado se conserva como evidencia de aquella versión; la actua
 
 ## Fase 1 — Continuidad, conectividad y referencia
 
-En el checkout Android `84e2d47` no estaban disponibles los avances descritos anteriormente, por lo que se reconstruyeron sobre esa copia.
+En el checkout Android `3ec8f9e` no estaban disponibles los avances descritos anteriormente, por lo que se reconstruyeron sobre esa copia.
 
 | Commit iOS | Adaptación Android |
 |---|---|
@@ -25,7 +25,7 @@ Validación de la fase: pendiente de ejecución por indicación del equipo.
 
 ## Fase 2 — Cambios de ruta
 
-- `912a79c`: contrato nuevo de snapshots, motivos, quórum, trazados, informes simulados y recibos. Se ejecutaron 288 pruebas unitarias sin errores antes de que se solicitara dejar de ejecutarlas.
+- `9d517fd`: contrato nuevo de snapshots, motivos, quórum, trazados, informes simulados y recibos. Se ejecutaron 288 pruebas unitarias sin errores antes de que se solicitara dejar de ejecutarlas.
 - `fc0cdc1`, `5438b8c`, `4f8d491`, `fd8bfce`: canal común, avisos sobre el mapa, agrupación por motivo y lugar, selección resaltada durante dos minutos, ficha y reporte del tramo con vía alternativa y grabación voluntaria del desvío durante el viaje.
 - `67dfb16`: recorrido vigente, retiro de paraderos afectados, planificación y navegación actualizadas; prioridad de opciones de caminata razonable y radio ampliado de búsqueda.
 - `b198501`, `8edac6e`, `d0e6dc4`, `008214c`, `5ec995c`, `0fe613d`, `3612454`, `cbddc0b`, `4ceec1a`: el simulador y la aplicación de quórum, ocupación, presupuestos y sesiones pertenecen al backend compartido en `fc8563a`. El contrato de posición y del control de simulación ya se consume en Android; el receptor permite posiciones sobre desvíos y aplica el recorrido vigente al cálculo del ETA. Los límites de 25 micros, 30 000 mensajes al día y sesiones de presentación de hasta 15 min se aplican en el servidor, por lo que no se duplica su configuración en el cliente.
