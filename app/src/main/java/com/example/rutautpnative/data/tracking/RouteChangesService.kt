@@ -32,15 +32,14 @@ import javax.net.ssl.SSLSocketFactory
 
 //----Cambios de ruta en vivo (puerto del RouteChangesService.swift)----
 // Tercer canal MQTT (gemelo de ocupacion): los pasajeros reportan obras,
-// cierres o desvios sobre una linea; con DOS cuentas distintas en la misma
-// ruta, motivo y zona, el cambio queda CONFIRMADO y visible para todos con
-// vigencia maxima de 15 minutos. Contrato exacto del iOS:
+// cierres o desvíos sobre una línea. El servidor publica los cambios confirmados
+// y su vigencia, con un cuórum configurable de al menos dos cuentas.
 //   - Suscribe:  rutautp/cambios/estado             (snapshot de alertas)
 //               rutautp/cambios/{principal}/recibo
 //   - Publica:   rutautp/cambios/{principal}/reporte
 //   - Reporte:  {schemaVersion:1, requestId, routeId, reason, lat, lon, place, timestamp}
-//   - Alerta:   {id, routeId, reason, lat, lon, place, confirmations, expiresAt}
-//   - Snapshot: {schemaVersion:1, timestamp, alerts:[Alerta]}
+//   - Alerta:   {id, routeId, reason, lat, lon, place, confirmations, expiresAt, path?}
+//   - Snapshot: {schemaVersion:1, timestamp, quorum?, alerts:[Alerta]}
 class RouteChangesService(private val config: MQTTConfiguration, context: android.content.Context? = null) {
     private val appContext = context?.applicationContext
 
@@ -60,7 +59,8 @@ class RouteChangesService(private val config: MQTTConfiguration, context: androi
         @SerialName("place") val place: String,
         @SerialName("confirmations") val confirmations: Int,
         @SerialName("expiresAt") val expiresAt: Double,
-        @SerialName("simulated") val simulated: Boolean = false
+        @SerialName("simulated") val simulated: Boolean = false,
+        @SerialName("path") val path: String? = null
     ) {
         val vigenteHastaTexto: String
             get() = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date((expiresAt * 1000).toLong()))
@@ -73,14 +73,17 @@ class RouteChangesService(private val config: MQTTConfiguration, context: androi
     private data class SnapshotJSON(
         @SerialName("schemaVersion") val schemaVersion: Int = 0,
         @SerialName("timestamp") val timestamp: Double = 0.0,
-        @SerialName("alerts") val alerts: List<AlertaCambio> = emptyList()
+        @SerialName("alerts") val alerts: List<AlertaCambio> = emptyList(),
+        @SerialName("quorum") val quorum: Int? = null
     )
 
     @Serializable
     private data class ReciboJSON(
         @SerialName("requestId") val requestId: String = "",
         @SerialName("accepted") val accepted: Boolean = false,
-        @SerialName("code") val code: String = ""
+        @SerialName("code") val code: String = "",
+        @SerialName("confirmations") val confirmations: Int? = null,
+        @SerialName("required") val required: Int? = null
     )
 
     @Serializable
@@ -101,6 +104,9 @@ class RouteChangesService(private val config: MQTTConfiguration, context: androi
 
     private val _alertas = MutableStateFlow<List<AlertaCambio>>(emptyList())
     val alertas: StateFlow<List<AlertaCambio>> = _alertas.asStateFlow()
+
+    private val _quorum = MutableStateFlow(MIN_CUENTAS_CONFIRMACION)
+    val quorum: StateFlow<Int> = _quorum.asStateFlow()
 
     private val _enviando = MutableStateFlow(false)
     val enviando: StateFlow<Boolean> = _enviando.asStateFlow()
@@ -129,7 +135,7 @@ class RouteChangesService(private val config: MQTTConfiguration, context: androi
         const val MAX_BYTES_SNAPSHOT = 300_000
         const val MAX_ALERTAS_SNAPSHOT = 500
         const val MIN_CUENTAS_CONFIRMACION = 2
-        const val VIDA_MAX_CAMBIO_S = 910.0        // ~15 minutos
+        private const val VIDA_MAX_CAMBIO_S = 24 * 3600 + 10.0
         const val FRESCO_SNAPSHOT_S = 20.0
         const val TIMEOUT_RECIBO_S = 12.0
         const val INTERVALO_REFRESCO_MS = 1_000L
@@ -155,6 +161,7 @@ class RouteChangesService(private val config: MQTTConfiguration, context: androi
         requestIdPendiente = null
         _listo.value = false
         _alertas.value = emptyList()
+        _quorum.value = MIN_CUENTAS_CONFIRMACION
         _enviando.value = false
         _resultado.value = null
         try {
@@ -216,12 +223,14 @@ class RouteChangesService(private val config: MQTTConfiguration, context: androi
         val ultimo = timestampUltimoSnapshot
         if (ultimo != null && snapshot.timestamp < ultimo) return@post
         timestampUltimoSnapshot = snapshot.timestamp
+        val minimo = (snapshot.quorum ?: MIN_CUENTAS_CONFIRMACION).coerceAtLeast(MIN_CUENTAS_CONFIRMACION)
+        _quorum.value = minimo
 
         // Filtrado de defensa en profundidad (el backend ya valido; igual que
         // el iOS, el cliente vuelve a chequear cada alerta).
         val vistas = HashSet<String>()
         val validas = snapshot.alerts.filter { a ->
-            a.confirmations >= MIN_CUENTAS_CONFIRMACION &&
+            a.confirmations >= minimo &&
                 a.expiresAt.isFinite() &&
                 a.expiresAt > ahora &&
                 a.expiresAt <= ahora + VIDA_MAX_CAMBIO_S &&
@@ -248,16 +257,20 @@ class RouteChangesService(private val config: MQTTConfiguration, context: androi
         requestIdPendiente = null
         _enviando.value = false
 
+        val minimo = (recibo.required ?: _quorum.value).coerceAtLeast(MIN_CUENTAS_CONFIRMACION)
         _resultado.value = when {
             recibo.accepted && recibo.code == "confirmed" ->
-                L.t(
-                    "Reporte recibido. El cambio ya cuenta con al menos dos cuentas distintas.",
-                    "Report received. At least two different accounts now support this change."
+                L.f(
+                    "Reporte recibido. Ya lo confirman {0} cuentas distintas y se muestra en el mapa.",
+                    "Report received. {0} different accounts now confirm it and it shows on the map.",
+                    (recibo.confirmations ?: minimo).toString()
                 )
             recibo.accepted ->
-                L.t(
-                    "Reporte recibido. Queda pendiente: hace falta otra cuenta que confirme el mismo cambio.",
-                    "Report received and pending: another account must confirm the same change."
+                L.f(
+                    "Reporte recibido. Van {0} de {1} cuentas distintas necesarias para mostrarlo en el mapa.",
+                    "Report received. {0} of the {1} different accounts needed to show it on the map.",
+                    (recibo.confirmations ?: 1).toString(),
+                    minimo.toString()
                 )
             recibo.code == "off_route" ->
                 L.t(

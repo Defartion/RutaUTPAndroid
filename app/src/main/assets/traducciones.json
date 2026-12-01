@@ -9960,6 +9960,27 @@
     "pt-BR": "Informar ou confirmar uma alteração",
     "zh-Hans": "报告或确认更改"
   },
+  "Reporte recibido. Ya lo confirman {0} cuentas distintas y se muestra en el mapa.": {
+    "en": "Report received. {0} different accounts now confirm it and it shows on the map.",
+    "fr": "Signalement reçu. {0} comptes différents le confirment désormais et il s’affiche sur la carte.",
+    "pt-BR": "Relato recebido. {0} contas diferentes já o confirmam e ele aparece no mapa.",
+    "de": "Meldung erhalten. {0} verschiedene Konten bestätigen sie jetzt und sie erscheint auf der Karte.",
+    "zh-Hans": "已收到报告。现已有 {0} 个不同账号确认，并已显示在地图上。"
+  },
+  "Reporte recibido. Van {0} de {1} cuentas distintas necesarias para mostrarlo en el mapa.": {
+    "en": "Report received. {0} of the {1} different accounts needed to show it on the map.",
+    "fr": "Signalement reçu. {0} des {1} comptes différents nécessaires pour l’afficher sur la carte.",
+    "pt-BR": "Relato recebido. {0} de {1} contas diferentes necessárias para mostrá-lo no mapa.",
+    "de": "Meldung erhalten. {0} von {1} verschiedenen Konten, die für die Anzeige auf der Karte nötig sind.",
+    "zh-Hans": "已收到报告。在地图上显示需要 {1} 个不同账号确认，目前已有 {0} 个。"
+  },
+  "Reportes de la comunidad. Un cambio se muestra cuando lo confirman {0} cuentas distintas. Para confirmarlo o corregirlo, usa Reportar.": {
+    "en": "Community reports. A change is shown once {0} different accounts confirm it. To confirm or correct it, use Report.",
+    "fr": "Signalements de la communauté. Un changement s’affiche lorsque {0} comptes différents le confirment. Pour le confirmer ou le corriger, utilisez Signaler.",
+    "pt-BR": "Relatos da comunidade. Uma mudança é exibida quando {0} contas diferentes a confirmam. Para confirmá-la ou corrigi-la, use Relatar.",
+    "de": "Meldungen der Community. Eine Änderung wird angezeigt, sobald {0} verschiedene Konten sie bestätigen. Zum Bestätigen oder Korrigieren nutze Melden.",
+    "zh-Hans": "社区报告。当 {0} 个不同账号确认后，变更才会显示。如需确认或更正，请使用“报告”。"
+  },
   "Reporte recibido. Aún no hay suficientes reportes coincidentes para confirmar este estado.": {
     "de": "Bericht erhalten. Es liegen noch nicht genügend übereinstimmende Berichte vor, um diesen Status zu bestätigen.",
     "en": "Report received. There are not enough matching reports yet to confirm this state.",

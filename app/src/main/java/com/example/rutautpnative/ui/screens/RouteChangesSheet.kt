@@ -8,7 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AltRoute
+import androidx.compose.material.icons.automirrored.filled.AltRoute
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudOff
@@ -27,19 +27,29 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.rutautpnative.data.directions.PolylineDecoder
 import com.example.rutautpnative.data.gtfs.GTFSRepository
 import com.example.rutautpnative.data.gtfs.RutaGTFS
 import com.example.rutautpnative.data.tracking.MQTTConfiguration
 import com.example.rutautpnative.data.tracking.RouteChangesService
 import com.example.rutautpnative.ui.idioma.L
 import com.example.rutautpnative.ui.theme.*
+import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.LatLngBounds
+import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.MapUiSettings
+import com.google.maps.android.compose.Marker
+import com.google.maps.android.compose.MarkerState
+import com.google.maps.android.compose.Polyline
+import com.google.maps.android.compose.rememberCameraPositionState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 //----Sheet de cambios de ruta (puerto del RouteChangesSheet.swift)----
 // Reportar o confirmar una incidencia (obras/cierre/desvio) sobre una linea,
-// y ver las alertas confirmadas por la comunidad, vigentes 15 minutos.
+// y ver las alertas vigentes confirmadas por la comunidad.
 
 private fun etiquetaMotivo(m: RouteChangesService.MotivoCambio): String = when (m) {
     RouteChangesService.MotivoCambio.OBRAS -> L.t("Obras en la vía", "Roadworks")
@@ -50,7 +60,7 @@ private fun etiquetaMotivo(m: RouteChangesService.MotivoCambio): String = when (
 private fun iconoMotivo(m: RouteChangesService.MotivoCambio): ImageVector = when (m) {
     RouteChangesService.MotivoCambio.OBRAS -> Icons.Filled.Construction
     RouteChangesService.MotivoCambio.CIERRE -> Icons.Filled.Block
-    RouteChangesService.MotivoCambio.DESVIO -> Icons.Filled.AltRoute
+    RouteChangesService.MotivoCambio.DESVIO -> Icons.AutoMirrored.Filled.AltRoute
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -71,6 +81,7 @@ fun RouteChangesSheet(
 
     val listo by (servicio?.listo ?: remember { MutableStateFlow(false) }).collectAsState()
     val alertas by (servicio?.alertas ?: remember { MutableStateFlow(emptyList<RouteChangesService.AlertaCambio>()) }).collectAsState()
+    val quorum by (servicio?.quorum ?: remember { MutableStateFlow(RouteChangesService.MIN_CUENTAS_CONFIRMACION) }).collectAsState()
     val enviando by (servicio?.enviando ?: remember { MutableStateFlow(false) }).collectAsState()
     val resultado by (servicio?.resultado ?: remember { MutableStateFlow<String?>(null) }).collectAsState()
 
@@ -87,6 +98,11 @@ fun RouteChangesSheet(
     var lugar by remember { mutableStateOf("") }
     var mostrarSelectorRuta by remember { mutableStateOf(false) }
     var mostrarPickerMapa by remember { mutableStateOf(false) }
+    var avisoMapaId by remember { mutableStateOf<String?>(null) }
+    val avisoMapa = alertas.firstOrNull { it.id == avisoMapaId }
+    LaunchedEffect(avisoMapa?.id) {
+        if (avisoMapa == null) avisoMapaId = null
+    }
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
 
@@ -124,8 +140,6 @@ fun RouteChangesSheet(
             //----Cambios confirmados por la comunidad----
             if (alertas.isNotEmpty()) {
                 Spacer(Modifier.height(16.dp))
-                Text(L.t("Cambios de ruta", "Route changes"), style = LabelCapsMd, color = OnSurfaceVariant)
-                Spacer(Modifier.height(8.dp))
                 alertas.forEach { alerta ->
                     val ruta = rutaPorId(alerta.routeId)
                     val motivoAlerta = alerta.motivo
@@ -168,8 +182,10 @@ fun RouteChangesSheet(
                                 procedencia + " · " + L.t("vigente hasta", "valid until") + " ${alerta.vigenteHastaTexto}",
                                 style = BodyXs, color = OnSurfaceVariant
                             )
+                            TextButton(onClick = { avisoMapaId = alerta.id }) {
+                                Text(L.t("Ver en mapa", "View on map"))
+                            }
                             if (!alerta.simulated) {
-                                Spacer(Modifier.height(8.dp))
                                 TextButton(onClick = {
                                     // Precarga el formulario con esta alerta y salta a el.
                                     rutaElegidaId = alerta.routeId
@@ -303,9 +319,10 @@ fun RouteChangesSheet(
 
             Spacer(Modifier.height(12.dp))
             Text(
-                L.t(
-                    "Se necesitan dos cuentas distintas en la misma ruta, motivo y zona. Los reportes vencen a los 15 minutos. El aviso señala la incidencia; el recorrido alterno aún no está verificado.",
-                    "Two different accounts are needed for the same route, reason and area. Reports expire after 15 minutes. The notice flags the incident; the alternate route isn't verified yet."
+                L.f(
+                    "Reportes de la comunidad. Un cambio se muestra cuando lo confirman {0} cuentas distintas. Para confirmarlo o corregirlo, usa Reportar.",
+                    "Community reports. A change is shown once {0} different accounts confirm it. To confirm or correct it, use Report.",
+                    quorum.toString()
                 ),
                 style = BodyXs, color = OnSurfaceVariant
             )
@@ -332,6 +349,58 @@ fun RouteChangesSheet(
             onCerrar = { mostrarPickerMapa = false }
         )
     }
+
+    avisoMapa?.let { aviso ->
+        key(aviso.id) {
+            MapaAvisoRutaDialog(aviso = aviso, onCerrar = { avisoMapaId = null })
+        }
+    }
+}
+
+@Composable
+private fun MapaAvisoRutaDialog(aviso: RouteChangesService.AlertaCambio, onCerrar: () -> Unit) {
+    val posicion = remember(aviso.lat, aviso.lon) { LatLng(aviso.lat, aviso.lon) }
+    val trayecto = remember(aviso.path) {
+        aviso.path?.takeIf { it.length in 1..1_400 }
+            ?.let { PolylineDecoder.decode(it, maxPoints = 120) }
+            ?.takeIf { it.size >= 3 }
+            .orEmpty()
+    }
+    val puntos = remember(posicion, trayecto) { (trayecto + posicion).distinct() }
+    val marcador = remember(posicion) { MarkerState(position = posicion) }
+    val camara = rememberCameraPositionState { position = CameraPosition.fromLatLngZoom(posicion, 16f) }
+    var mapaListo by remember { mutableStateOf(false) }
+
+    LaunchedEffect(mapaListo, puntos) {
+        if (mapaListo && puntos.size > 1) {
+            val limites = LatLngBounds.Builder().apply { puntos.forEach(::include) }.build()
+            camara.move(CameraUpdateFactory.newLatLngBounds(limites, 40))
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        title = { Text(aviso.place) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (aviso.simulated) Text(L.t("Demostración", "Demo"), style = BodySm)
+                GoogleMap(
+                    modifier = Modifier.fillMaxWidth().height(240.dp),
+                    cameraPositionState = camara,
+                    uiSettings = MapUiSettings(mapToolbarEnabled = false),
+                    onMapLoaded = { mapaListo = true }
+                ) {
+                    if (trayecto.isNotEmpty()) {
+                        Polyline(points = trayecto, color = AppPrimary, width = 10f)
+                    }
+                    Marker(state = marcador, title = aviso.place)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onCerrar) { Text(L.t("Cerrar", "Close")) }
+        }
+    )
 }
 
 @Composable
