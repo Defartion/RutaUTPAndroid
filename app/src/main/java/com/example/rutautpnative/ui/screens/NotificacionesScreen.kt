@@ -38,10 +38,9 @@ fun NotificacionesScreen(onCerrar: () -> Unit) {
     var dias by remember { mutableStateOf(config.recordatorio?.dias ?: setOf(2, 3, 4, 5, 6)) }
     var destino by remember { mutableStateOf(config.recordatorio?.destinoID.orEmpty()) }
     var mensaje by remember { mutableStateOf<String?>(null) }
-    val destinos = buildList {
-        SedeTrabajoStore.sede?.let { add("sede:${it.id}" to it.nombre) }
-        lugares.filter { it.lat != null && it.lon != null }.forEach { add("lugar:${it.id}" to it.nombre) }
-    }
+    // La sede elegida va primero (fc8563a de iOS).
+    val destinos = com.example.rutautpnative.model.destinosRecordatorio(
+        lugares, com.example.rutautpnative.data.gtfs.TransporteApp.sedeSeleccionada, config.recordatorio?.destinoID)
     fun guardar(nueva: ConfiguracionNotificaciones) { if (!servicio.guardar(nueva)) mensaje = L.t("No se pudieron guardar los ajustes.", "Could not save settings.") }
     ModalBottomSheet(onDismissRequest = onCerrar, containerColor = AppSurface) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.9f).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

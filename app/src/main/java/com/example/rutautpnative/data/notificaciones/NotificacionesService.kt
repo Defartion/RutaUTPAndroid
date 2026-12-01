@@ -90,7 +90,7 @@ object NotificacionesService {
         val destinos = LugaresStore.cargar()
         val destino = configuracion.recordatorio?.destinoID
         val valido = destino?.removePrefix("lugar:")?.let { id -> destinos.any { it.id == id } } == true ||
-            destino?.let { it == "sede:${com.example.rutautpnative.data.SedeTrabajoStore.sede?.id}" } == true
+            destino?.let { it == "sede:${com.example.rutautpnative.data.gtfs.TransporteApp.sedeSeleccionada?.id}" } == true
         val viajes = if (valido) ProgramadorRecordatorios.fechas(configuracion, now, zona).map { AvisoProgramado(it, destinoID = destino) } else emptyList()
         val agenda = (viajes + ProgramadorRecordatorios.diarios(configuracion, now, zona)).sortedBy { it.fecha }.take(60)
         val nuevos = mutableSetOf<String>()

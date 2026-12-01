@@ -352,9 +352,10 @@ private fun AjustesSheet(onDismiss: () -> Unit) {
             }
             Spacer(Modifier.height(24.dp))
 
-            //----Temática de empresa y sede de trabajo (SelectorTematicaEmpresa----
-            //----+ SelectorSedeTrabajo del AjustesSheet iOS)                 ----
-            SelectorSedeTrabajo(onAbrir = { mostrarTematicas = true })
+            //----Empresa y sede de trabajo (SelectorEmpresa del AjustesSheet iOS fc8563a)----
+            Text(L.t("PERSONALIZACIÓN", "PERSONALIZATION"), style = LabelCapsMd, color = OnSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            SelectorEmpresa(onAbrir = { mostrarTematicas = true })
             Spacer(Modifier.height(24.dp))
 
             //----Contribución: "Ayudar con ubicaciones"----

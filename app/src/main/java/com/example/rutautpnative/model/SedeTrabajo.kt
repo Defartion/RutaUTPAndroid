@@ -98,3 +98,44 @@ object CatalogoSedesTrabajo {
     fun sedes(empresa: TematicaEmpresa): List<SedeTrabajo> =
         todas.filter { it.tematica == empresa }
 }
+
+//----Lugar fijo resuelto con la sede (SedeTrabajo.lugarGuardado de iOS fc8563a)----
+
+/// La fila fija conserva su identidad al cambiar de sucursal.
+fun SedeTrabajo.lugarGuardado(id: String): LugarGuardado {
+    val esCampus = tematica == TematicaEmpresa.UTP
+    return LugarGuardado(
+        id = id, nombre = if (esCampus) "UTP" else nombre, direccion = direccion,
+        categoria = if (esCampus) CategoriaLugar.UNIVERSIDAD else CategoriaLugar.TRABAJO,
+        esFrecuente = true, lat = lat, lon = lon, esFijo = true
+    )
+}
+
+/// La lista guardada conserva el id histórico del lugar fijo. Resolver su
+/// contenido al leer permite cambiar de sede sin reescribir los favoritos:
+/// la sede va primero y, sin sede (empresa sin sedes), la fila fija no se muestra.
+fun destinosGuardados(lugares: List<LugarGuardado>, sede: SedeTrabajo?): List<LugarGuardado> {
+    val indice = lugares.indexOfFirst { it.esFijo }
+    if (indice < 0) return lugares
+    val resto = lugares.filterIndexed { i, _ -> i != indice }
+    return if (sede != null) listOf(sede.lugarGuardado(lugares[indice].id)) + resto else resto
+}
+
+/// Destinos del recordatorio de viaje (DestinoRecordatorio.disponibles de iOS):
+/// la sede primero y los lugares con coordenadas válidas. El lugar fijo solo se
+/// conserva si un recordatorio antiguo lo tenía elegido.
+fun destinosRecordatorio(lugares: List<LugarGuardado>, sede: SedeTrabajo?, conservando: String?): List<Pair<String, String>> {
+    val destinos = mutableListOf<Pair<String, String>>()
+    var incluyeCampusAnterior = false
+    for (lugar in lugares) {
+        val id = "lugar:" + lugar.id
+        val lat = lugar.lat
+        val lon = lugar.lon
+        if (lugar.esFijo && id != conservando) continue
+        if (lat == null || lon == null || !lat.isFinite() || !lon.isFinite() || lat !in -90.0..90.0 || lon !in -180.0..180.0) continue
+        destinos += id to lugar.nombre
+        if (lugar.esFijo) incluyeCampusAnterior = true
+    }
+    if (sede != null && (sede.tematica != TematicaEmpresa.UTP || !incluyeCampusAnterior)) destinos.add(0, "sede:" + sede.id to sede.nombre)
+    return destinos
+}

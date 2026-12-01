@@ -38,6 +38,9 @@ import com.example.rutautpnative.ui.components.OpcionFoto
 import com.example.rutautpnative.ui.components.rememberSelectorFoto
 import com.example.rutautpnative.ui.idioma.L
 import com.example.rutautpnative.ui.theme.*
+import com.example.rutautpnative.model.afiliacionPerfil
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 
 //----Datos personales (puerto del DatosPersonalesSheet.swift)----
 // Ficha institucional de solo lectura, telefono y correo personales
@@ -45,19 +48,32 @@ import com.example.rutautpnative.ui.theme.*
 // editor de encuadre. Se abre desde el drawer (avatar con lapiz) y desde
 // Perfil -> Editar perfil.
 
-// Datos institucionales (demo, solo lectura — igual que iOS).
-private const val NOMBRES_COMPLETOS = "Joaquín Díaz"
-private const val CARRERA = "Ingeniería de Software"
-private const val CORREO_INSTITUCIONAL = "joaquin.diaz@utp.edu.pe"
+// Datos institucionales (demo, solo lectura — igual que iOS). La identidad
+// de muestra es CuentaPerfil; la empresa y la sede salen de la selección
+// compartida con el mapa (fc8563a de iOS).
 private const val CODIGO_UTP = "1234567"
 private const val DNI = "76543210"
-private const val MODALIDAD = "Presencial"
-private const val CAMPUS = "Trujillo"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DatosPersonalesSheet(onCerrar: () -> Unit) {
     val contexto = LocalContext.current
+    val cuenta = com.example.rutautpnative.model.CuentaPerfil.muestra
+    val empresa = TematicaEmpresaStore.seleccion
+    val correoUTP = if (empresa == TematicaEmpresa.UTP) cuenta.correoUTP else null
+    val tituloInstitucion = when (empresa) {
+        TematicaEmpresa.UTP -> L.t("Datos académicos", "Academic details")
+        TematicaEmpresa.INNOVA_SCHOOLS -> L.t("Datos del colegio", "School details")
+        else -> L.t("Datos laborales", "Employment details")
+    }
+    val tituloSede = when (empresa) {
+        TematicaEmpresa.UTP -> L.t("Campus", "Campus")
+        TematicaEmpresa.INNOVA_SCHOOLS -> L.t("Sede escolar", "School location")
+        else -> L.t("Mi sede de trabajo", "My workplace")
+    }
+    val nombreSede = com.example.rutautpnative.data.gtfs.TransporteApp.sedeSeleccionada?.takeIf { it.tematica == empresa }?.let {
+        if (it.tematica == TematicaEmpresa.UTP) L.t("Campus UTP Trujillo", "UTP Trujillo campus") else it.nombre
+    } ?: L.t("Sin sede elegida", "No workplace selected")
 
     // Foto de perfil persistida (fuente unica: ProfileImageStore).
     var fotoPerfil by remember { mutableStateOf<Bitmap?>(null) }
@@ -114,7 +130,7 @@ fun DatosPersonalesSheet(onCerrar: () -> Unit) {
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()
                             )
-                        } ?: Text("JD", style = HeadlineMd, color = OnPrimaryFill)
+                        } ?: Text(cuenta.iniciales, style = HeadlineMd, color = OnPrimaryFill)
                     }
                     // Insignia de camara: elige camara, galeria o reencuadrar.
                     Box(
@@ -129,24 +145,29 @@ fun DatosPersonalesSheet(onCerrar: () -> Unit) {
                         Icon(Icons.Filled.CameraAlt, L.t("Cambiar foto de perfil", "Change profile photo"), tint = AppPrimary, modifier = Modifier.size(13.dp))
                     }
                 }
-                Column {
-                    Text(NOMBRES_COMPLETOS, style = HeadlineSm, color = OnSurface)
-                    Text(CARRERA, style = BodySm, color = OnSurfaceVariant)
-                    Text(CORREO_INSTITUCIONAL, style = BodyXs, color = OnSurfaceVariant)
+                Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    com.example.rutautpnative.ui.screens.mapa.LogoEmpresa(empresa, Modifier.widthIn(max = 96.dp).height(24.dp))
+                    Text(cuenta.nombre, style = HeadlineSm, color = OnSurface)
+                    Text(empresa.afiliacionPerfil, style = BodySm, color = OnSurfaceVariant)
                 }
             }
             Spacer(Modifier.height(16.dp))
 
-            //----Cuadro institucional (solo lectura)----
+            //----Cuadro institucional (solo lectura), según la empresa----
+            Text(tituloInstitucion.uppercase(), style = LabelCapsMd, color = OnSurfaceVariant, modifier = Modifier.semantics { heading() })
+            Spacer(Modifier.height(8.dp))
             Card(
                 shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.cardColors(containerColor = SurfaceContainerLow)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    DatoFila(L.t("Código UTP", "UTP code"), CODIGO_UTP)
-                    DatoFila(L.t("DNI", "ID NUMBER"), DNI)
-                    DatoFila(L.t("Modalidad", "Modality"), MODALIDAD)
-                    DatoFila(L.t("Campus", "Campus"), CAMPUS)
+                    if (empresa == TematicaEmpresa.UTP) {
+                        DatoFila(L.t("Carrera", "Degree program"), L.t("Ingeniería de Software", "Software Engineering"))
+                        DatoFila(L.t("Código UTP", "UTP code"), CODIGO_UTP)
+                        DatoFila(L.t("Modalidad", "Study mode"), L.t("Presencial", "In person"))
+                    }
+                    DatoFila(L.t("DNI", "ID number"), DNI)
+                    DatoFila(tituloSede, nombreSede)
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -156,7 +177,8 @@ fun DatosPersonalesSheet(onCerrar: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             if (!editandoDatos) {
                 DatoFila(L.t("Teléfono", "Phone"), PreferenciasPerfilStore.telefono)
-                DatoFila(L.t("Correo personal", "Personal email"), PreferenciasPerfilStore.correoPersonal)
+                if (correoUTP != null) DatoFila(L.t("Correo UTP de muestra", "Sample UTP email"), correoUTP)
+                else DatoFila(L.t("Correo personal", "Personal email"), PreferenciasPerfilStore.correoPersonal.ifBlank { L.t("Sin especificar", "Not specified") })
                 TextButton(onClick = {
                     telefonoInput = PreferenciasPerfilStore.telefono
                     correoInput = PreferenciasPerfilStore.correoPersonal
@@ -177,7 +199,7 @@ fun DatosPersonalesSheet(onCerrar: () -> Unit) {
                     shape = RoundedCornerShape(10.dp)
                 )
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
+                if (correoUTP == null) OutlinedTextField(
                     value = correoInput,
                     onValueChange = { correoInput = it },
                     label = { Text(L.t("Correo personal", "Personal email")) },

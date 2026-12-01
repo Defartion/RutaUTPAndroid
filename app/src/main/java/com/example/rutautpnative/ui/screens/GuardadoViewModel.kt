@@ -21,7 +21,12 @@ class GuardadoViewModel : ViewModel() {
     // ---- Lugares: observación reactiva del store ----
     // Cualquier escritura a LugaresStore (p. ej. desde ParaderosIluminados)
     // se refleja de inmediato sin reiniciar.
-    val lugares: StateFlow<List<LugarGuardado>> = LugaresStore.observar()
+    // La sede elegida va primero y se resuelve al leer (fc8563a de iOS): cambiar
+    // de sede no reescribe los favoritos guardados.
+    val lugares: StateFlow<List<LugarGuardado>> = kotlinx.coroutines.flow.combine(
+        LugaresStore.observar(),
+        androidx.compose.runtime.snapshotFlow { com.example.rutautpnative.data.gtfs.TransporteApp.sedeSeleccionada }
+    ) { guardados, sede -> com.example.rutautpnative.model.destinosGuardados(guardados, sede) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // --- Líneas guardadas, resueltas al vuelo contra el catálogo GTFS ---

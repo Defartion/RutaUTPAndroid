@@ -64,7 +64,8 @@ object SeguridadTilesStore {
         elegidos: List<String>?,
         orden: List<String>
     ): List<LugarGuardado> {
-        val utp = lugares.firstOrNull { it.esFijo } ?: return emptyList()
+        // Sin sede elegida (empresa sin sedes) no hay fila fija: solo los elegidos.
+        val utp = lugares.firstOrNull { it.esFijo }
         val noFijos = lugares.filter { !it.esFijo }
 
         val seleccionados = if (elegidos == null) {
@@ -74,6 +75,6 @@ object SeguridadTilesStore {
             val ordenIndex = orden.withIndex().associate { it.value to it.index }
             tmp.sortedBy { ordenIndex[it.id] ?: Int.MAX_VALUE }  // no guardados van al final
         }
-        return listOf(utp) + seleccionados
+        return listOfNotNull(utp) + seleccionados
     }
 }
