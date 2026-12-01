@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,6 +76,8 @@ fun SeguridadScreen(router: AppRouter, viewModel: SeguridadViewModel = viewModel
     val numParaderos = remember(rutas) { ParaderosIluminados.seleccionar(rutas).size }
     val context = LocalContext.current
     var seccion by rememberSaveable { mutableIntStateOf(0) }
+    val scrollAyuda = rememberScrollState()
+    val scrollComunidad = rememberScrollState()
     val borderColor = OutlineVariant.copy(alpha = 0.25f)
     var showReportarSheet by remember { mutableStateOf(false) }
     var mostrarCambiosRuta by remember { mutableStateOf(false) }
@@ -107,10 +110,11 @@ fun SeguridadScreen(router: AppRouter, viewModel: SeguridadViewModel = viewModel
             com.example.rutautpnative.ui.components.SelectorSeccion(listOf(
                 com.example.rutautpnative.ui.components.OpcionSeccion(L.t("Ayuda", "Help"), Icons.Filled.HealthAndSafety),
                 com.example.rutautpnative.ui.components.OpcionSeccion(L.t("Comunidad", "Community"), Icons.Filled.People)), seccion) { seccion = it }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(if (seccion == 0) scrollAyuda else scrollComunidad).padding(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 if (seccion == 0) {
                     AyudaRapidaSeguridad(onEmergencia = { showLlamarDialog = true }, onEditarContacto = { mostrarContacto = true }, onReportar = { showReportarSheet = true })
                     LugaresSection(router, viewModel)
+                    AyudaCercanaCategorias(router)
                     RutasSegurasSection(numParaderos, remember(rutas) { ParaderosIluminados.seleccionar(rutas).map { LatLng(it.lat, it.lon) } }, { mostrarParaderos = true })
                     ParaderosGuardadosSeguridad(router, rutas)
                     AvisosLineasSeguridad(router, rutas)
@@ -668,7 +672,12 @@ private fun ZonaCard(numero: Int, zona: ZonaReferencia, onClick: () -> Unit) {
 @Composable
 private fun ComunidadSection(viewModel: SeguridadViewModel, onAnadir: () -> Unit) {
     val votos by viewModel.votosComunidad.collectAsState()
+    val reportes by viewModel.reportes.collectAsState()
+    val ocultas by viewModel.ocultas.collectAsState()
     var reporteDetalle by remember { mutableStateOf<ReporteComunidad?>(null) }
+    var reportando by remember { mutableStateOf<ReporteComunidad?>(null) }
+    var retirando by remember { mutableStateOf<ReporteComunidad?>(null) }
+    var visorFoto by remember { mutableStateOf<com.example.rutautpnative.model.FotoComunidad?>(null) }
 
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -694,13 +703,17 @@ private fun ComunidadSection(viewModel: SeguridadViewModel, onAnadir: () -> Unit
         // TODAS las publicaciones visibles al deslizar (LazyVStack iOS), no
         // una ventana de 3 rotando: el feed se lee completo en scroll.
         com.example.rutautpnative.data.ComunidadDatos.publicaciones.forEach { r ->
-            ReporteCard(
+            if (r.id in ocultas) TarjetaOculta { viewModel.mostrar(r.id) }
+            else ReporteCard(
                 reporte = r,
                 votoActual = votos[r.id],
                 utiles = viewModel.utilesMostrados(r),
                 noUtiles = viewModel.noUtilesMostrados(r),
                 onVotar = { voto -> viewModel.votar(r.id, voto) },
-                onAbrirDetalle = { reporteDetalle = r }
+                onAbrirDetalle = { reporteDetalle = r },
+                reportada = r.id in reportes,
+                onReportar = { if (r.id in reportes) retirando = r else reportando = r },
+                onAmpliarFoto = { visorFoto = r.foto }
             )
             Spacer(Modifier.height(12.dp))
         }
@@ -713,7 +726,19 @@ private fun ComunidadSection(viewModel: SeguridadViewModel, onAnadir: () -> Unit
             reporte = r,
             utiles = viewModel.utilesMostrados(r),
             noUtiles = viewModel.noUtilesMostrados(r),
-            onCerrar = { reporteDetalle = null }
+            onCerrar = { reporteDetalle = null },
+            viewModel = viewModel
+        )
+    }
+    reportando?.let { r -> FlujoReportePublicacion(r, viewModel, onCerrar = { reportando = null }) }
+    visorFoto?.let { VisorFotoComunidad(it) { visorFoto = null } }
+    retirando?.let { r ->
+        AlertDialog(
+            onDismissRequest = { retirando = null },
+            title = { Text(L.t("Ya reportaste esta publicación", "You already reported this post")) },
+            confirmButton = { TextButton(onClick = { viewModel.retirarReporte(r.id); retirando = null }) {
+                Text(L.t("Retirar reporte", "Withdraw report"), color = AppError) } },
+            dismissButton = { TextButton(onClick = { retirando = null }) { Text(L.t("Cancelar", "Cancel")) } }
         )
     }
 }
@@ -726,12 +751,25 @@ internal fun ReporteCard(
     utiles: Int,
     noUtiles: Int,
     onVotar: (VotoComunidad) -> Unit,
-    onAbrirDetalle: () -> Unit
+    onAbrirDetalle: () -> Unit,
+    reportada: Boolean = false,
+    onReportar: (() -> Unit)? = null,
+    onAmpliarFoto: (() -> Unit)? = null
 ) {
+    var menu by remember { mutableStateOf(false) }
+    val tituloReporte = if (reportada) L.t("Retirar reporte", "Withdraw report") else L.t("Reportar publicación", "Report post")
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = SurfaceContainerLowest),
-        modifier = Modifier.fillMaxWidth().clickable { onAbrirDetalle() }
+        modifier = Modifier.fillMaxWidth().clickable { onAbrirDetalle() }.semantics {
+            // Las acciones del menú también se ofrecen a TalkBack (206cc2d de iOS).
+            customActions = listOfNotNull(
+                CustomAccessibilityAction(L.t("Útil", "Useful")) { onVotar(VotoComunidad.UTIL); true },
+                CustomAccessibilityAction(L.t("No útil", "Not useful")) { onVotar(VotoComunidad.NO_UTIL); true },
+                onAmpliarFoto?.takeIf { reporte.foto != null }?.let { a -> CustomAccessibilityAction(L.t("Ampliar foto", "Enlarge photo")) { a(); true } },
+                onReportar?.let { a -> CustomAccessibilityAction(tituloReporte) { a(); true } }
+            )
+        }
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -743,8 +781,24 @@ internal fun ReporteCard(
                     Text(reporte.nombre, style = BodyMdMedium, color = OnSurface)
                     Text(reporte.tiempoLocalizado, style = LabelCapsSm, color = OnSurfaceVariant)
                 }
+                if (reportada) { EtiquetaReportada(); Spacer(Modifier.width(6.dp)) }
                 Box(modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(reporte.tipo.background).padding(horizontal = 8.dp, vertical = 4.dp)) {
                     Text(reporte.tipo.etiqueta, style = LabelCapsSm, color = reporte.tipo.foreground)
+                }
+                if (onReportar != null) Box {
+                    IconButton(onClick = { menu = true }, modifier = Modifier.size(36.dp).clearAndSetSemantics { }) {
+                        Icon(Icons.Filled.MoreVert, null, tint = OnSurfaceVariant)
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        if (reporte.foto != null && onAmpliarFoto != null) DropdownMenuItem(
+                            text = { Text(L.t("Ampliar foto", "Enlarge photo")) },
+                            leadingIcon = { Icon(Icons.Filled.ZoomIn, null) },
+                            onClick = { menu = false; onAmpliarFoto() })
+                        DropdownMenuItem(
+                            text = { Text(tituloReporte, color = if (reportada) OnSurface else AppError) },
+                            leadingIcon = { Icon(if (reportada) Icons.Filled.OutlinedFlag else Icons.Filled.Flag, null, tint = if (reportada) OnSurface else AppError) },
+                            onClick = { menu = false; onReportar() })
+                    }
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -755,7 +809,8 @@ internal fun ReporteCard(
             reporte.foto?.let { foto ->
                 Spacer(Modifier.height(10.dp))
                 Box {
-                    FotoComunidadImagen(asset = foto.asset, modifier = Modifier.fillMaxWidth().height(140.dp))
+                    FotoComunidadImagen(asset = foto.asset, modifier = Modifier.fillMaxWidth().height(140.dp)
+                        .then(if (onAmpliarFoto != null) Modifier.clickable(onClickLabel = L.t("Ampliar foto", "Enlarge photo")) { onAmpliarFoto() } else Modifier))
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
@@ -802,7 +857,7 @@ internal fun ReporteCard(
 
 //----Imagen de foto de comunidad desde assets (decodificacion en background)----
 @Composable
-private fun FotoComunidadImagen(asset: String, modifier: Modifier = Modifier) {
+internal fun FotoComunidadImagen(asset: String, modifier: Modifier = Modifier, ajustar: Boolean = false) {
     val contexto = LocalContext.current
     fun cargar(): android.graphics.Bitmap? = try {
         contexto.assets.open("comunidad/" + asset + ".jpg").use { android.graphics.BitmapFactory.decodeStream(it) }
@@ -819,7 +874,7 @@ private fun FotoComunidadImagen(asset: String, modifier: Modifier = Modifier) {
             androidx.compose.foundation.Image(
                 bitmap = bmp.asImageBitmap(),
                 contentDescription = null,
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                contentScale = if (ajustar) androidx.compose.ui.layout.ContentScale.Fit else androidx.compose.ui.layout.ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
         } ?: run {
@@ -838,8 +893,13 @@ private fun DetalleReporteSheet(
     reporte: ReporteComunidad,
     utiles: Int,
     noUtiles: Int,
-    onCerrar: () -> Unit
+    onCerrar: () -> Unit,
+    viewModel: SeguridadViewModel
 ) {
+    var visor by remember { mutableStateOf(false) }
+    var reportar by remember { mutableStateOf(false) }
+    val reportes by viewModel.reportes.collectAsState()
+    val reportado = reporte.id in reportes
     ModalBottomSheet(onDismissRequest = onCerrar, containerColor = AppSurface) {
         Column(
             modifier = Modifier
@@ -873,7 +933,7 @@ private fun DetalleReporteSheet(
             // Foto con ATRIBUCION y enlaces a fuente/licencia.
             reporte.foto?.let { foto ->
                 Spacer(Modifier.height(14.dp))
-                FotoComunidadImagen(asset = foto.asset, modifier = Modifier.fillMaxWidth().height(220.dp))
+                FotoComunidadImagen(asset = foto.asset, modifier = Modifier.fillMaxWidth().height(220.dp).clickable { visor = true })
                 Spacer(Modifier.height(8.dp))
                 Text(foto.descripcionLocalizada, style = BodyXs, color = OnSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
@@ -923,6 +983,11 @@ private fun DetalleReporteSheet(
                 Text(L.f("Útil ({0})", "Useful ({0})", (utiles).toString()), style = BodySmMedium, color = OnSurface)
                 Text(L.f("No útil ({0})", "Not useful ({0})", (noUtiles).toString()), style = BodySmMedium, color = OnSurfaceVariant)
             }
+            TextButton(onClick = { if (reportado) viewModel.retirarReporte(reporte.id) else reportar = true }) {
+                Icon(if (reportado) Icons.Filled.OutlinedFlag else Icons.Filled.Flag, null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(if (reportado) L.t("Retirar reporte", "Withdraw report") else L.t("Reportar publicación", "Report post"))
+            }
             Spacer(Modifier.height(14.dp))
             // Comentarios demo DETERMINISTAS (semilla por UUID del reporte).
             val comentarios = remember(reporte.id) { comentariosDemo(reporte) }
@@ -943,6 +1008,9 @@ private fun DetalleReporteSheet(
             }
         }
     }
+    if (visor) reporte.foto?.let { foto -> VisorFotoComunidad(foto) { visor = false } }
+    // Al ocultarla, el detalle se cierra: la publicación ya no está en el feed.
+    if (reportar) FlujoReportePublicacion(reporte, viewModel, onCerrar = { reportar = false }) { oculta -> if (oculta) onCerrar() }
 }
 
 /// Comentarios de ejemplo deterministas por publicacion (semilla del UUID,

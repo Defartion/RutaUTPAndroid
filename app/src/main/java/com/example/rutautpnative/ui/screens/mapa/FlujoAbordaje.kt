@@ -859,12 +859,16 @@ fun MapaPuntoSubida(
                     style = BodyXs, color = OnSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))
+                val cercaDeRuta = punto?.let { p ->
+                    com.example.rutautpnative.data.geo.PolylineMatching.proyectarEnShape(LatLng(p.latitude, p.longitude), ruta.shape)?.distanciaM?.let { it <= 200 } == true
+                } == true
+                if (punto != null && !cercaDeRuta) Text(L.t("El punto debe estar a menos de 200 m del recorrido.", "The point must be within 200 m of the route."), color = AppError, style = BodyXs)
                 Button(
                     onClick = {
                         val p = punto ?: return@Button
                         onConfirmar(p)
                     },
-                    enabled = punto != null && !buscandoUbicacion,
+                    enabled = cercaDeRuta && !buscandoUbicacion,
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = AppPrimary)
