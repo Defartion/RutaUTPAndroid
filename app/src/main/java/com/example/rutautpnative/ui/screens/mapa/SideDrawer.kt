@@ -320,11 +320,11 @@ private fun AjustesSheet(onDismiss: () -> Unit) {
         Column(modifier = Modifier.padding(20.dp)) {
             SheetHeader(Icons.Filled.Settings, OnSurfaceVariant, L.t("Ajustes", "Settings"))
             Text(L.t("Micros visibles en el mapa", "Buses visible on the map"), style = BodyMdMedium, color = OnSurface)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 val prefs = com.example.rutautpnative.data.tracking.MapVehiclePreferences
                 prefs.opciones.forEach { limite ->
                     FilterChip(selected = prefs.limite == limite, onClick = { prefs.establecer(limite) },
-                        label = { Text(if (limite == 0) L.t("Todos", "All") else "$limite") })
+                        label = { Text("$limite") })
                 }
             }
             Spacer(Modifier.height(16.dp))

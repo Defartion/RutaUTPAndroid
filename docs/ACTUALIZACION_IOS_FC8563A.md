@@ -33,9 +33,18 @@ Validación de la fase: pendiente de ejecución por indicación del equipo.
 
 El nuevo backend se toma del commit fijado de iOS mediante `tools/preparar_backend_push.py`; no se inicia un simulador ni se conecta al broker para esta adaptación. Firebase y la validación real de alertas continuarán pendientes hasta disponer de un servidor de prueba y del proyecto Firebase.
 
+## Fase 3 — Mapa y navegación
+
+- `b9fffe9`: máximo de 25 micros; tarjetas compactas de 228 dp de ancho y altura adaptable, panel sin contador, estado de frescura neutro.
+- `b9ae51b`: resumen de opciones con navegación entre tarjetas, detalles separados, encuadre adaptado a Google Maps.
+- `3739cf8`, `c807f7c`: ficha con insignia de la línea, llegada y ocupación, cierre accesible y acciones para centrar el micro y consultar su ruta; texto desplazable y controles del mapa ocultos durante la ficha.
+- `2fc25f3`: tira de giros original del micro 3D actualizada.
+- `334d7d9`: hoja independiente de búsqueda, lugares guardados, recientes persistidos y búsqueda local si se pierde la conexión.
+- `7b5acfe`: elección del paradero de bajada, avisos al pasarlo o retirarse del recorrido, pantalla encendida y confirmación al terminar.
+- `fc8563a` (Mapa): leyenda de marcadores, controles, recorrido y avisos.
+
 ## Fases siguientes
 
-3. Mapa y navegación.
 4. Negocios, cupones y monedero de demostración.
 5. Comunidad, perfil, seguridad y accesibilidad.
 6. Precarga 3D y cierre de actualización.

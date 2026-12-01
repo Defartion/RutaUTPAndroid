@@ -188,6 +188,12 @@ class MapaViewModel(
 
     fun seleccionarBus(bus: BusAnimado?) { busSeleccionado = bus }
 
+    fun centrarBus(bus: BusAnimado) {
+        val actual = busesAnimados.firstOrNull { it.id == bus.id } ?: bus
+        seleccionarBus(null)
+        enfocarPunto(LatLng(actual.lat, actual.lon), 17f)
+    }
+
     //----Panel de cercanos colapsable (Fase 5)----
     // Vive en el ViewModel (que SOBREVIVE al cambio de pestaña, como la
     // flota): el estado plegado/expandido se conserva al ir a Rutas o

@@ -40,6 +40,7 @@ object Persistencia {
         "rutautp.passive-tracking-consent",
         "rutautp.passive-tracking-background.v1",
         "conectividad.modo.offline.v1",
+        "mapa.historial.destinos.v1",
         "rutautp.boarding-place-notes.v1",
         "apariencia.tematica.empresa.v1",
         "inicio.sede.trabajo.id.v1",

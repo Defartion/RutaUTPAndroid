@@ -37,7 +37,8 @@ Esta compatibilidad se aplica al leer LugaresStore. El sello global de esquema
 | mismo | `apariencia.tematica.empresa.v1` | Temática. |
 | mismo | `inicio.sede.trabajo.id.v1`, `inicio.referencia.utp.v1`, `transporte.buses.utp.v1` | Sede y modo de transporte. |
 | mismo | `perfil.carnet.<foto/digital>.<empresa>.visible.v1` | Visibilidad de carnés por empresa. |
-| mismo | `mapa.micros-visibles.v1` | Límite de vehículos; 0 significa todos. |
+| mismo | `mapa.micros-visibles.v1` | Límite de vehículos, de 5 a 25; el valor anterior 0 se interpreta como 25. |
+| mismo | `mapa.historial.destinos.v1` | Hasta veinte destinos recientes elegidos, eliminables desde la hoja de búsqueda. |
 | mismo | `notificaciones.config.v1`, `notificaciones.alarmas.v1` | Agenda JSON e identificadores de alarmas locales. |
 | `rutautp.tracking` | `rutautp.passive-tracking-consent` | Consentimiento para contribuir con ubicación. |
 | mismo | `rutautp.passive-tracking-background.v1` | Consentimiento independiente, desactivado por defecto, para mantener el servicio de ubicación durante un viaje. |

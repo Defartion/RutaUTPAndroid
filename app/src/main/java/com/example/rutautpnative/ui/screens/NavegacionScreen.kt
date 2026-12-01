@@ -16,6 +16,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -48,7 +50,8 @@ import com.example.rutautpnative.data.ubicacion.LocationService
 import com.example.rutautpnative.ui.components.formatoDistancia
 import com.example.rutautpnative.ui.idioma.L
 import com.example.rutautpnative.ui.screens.mapa.PulsingUserMarker
-import com.example.rutautpnative.ui.theme.*import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.example.rutautpnative.ui.theme.*
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import com.google.android.gms.maps.CameraUpdateFactory
@@ -86,7 +89,7 @@ import kotlin.math.ceil
 // los negocios demo ya no viven aqui (pertenecen a TrackingDemo, Fase 10:
 // ver NegociosDemoComponents.kt).
 
-internal enum class EstadoNav { ESPERANDO_GPS, SIN_PERMISO, EN_RUTA, FUERA_RUTA, CERCA_DESTINO, FINALIZADO }
+internal enum class EstadoNav { ESPERANDO_GPS, SIN_PERMISO, EN_RUTA, FUERA_RUTA, CERCA_DESTINO, DESTINO_PASADO, FINALIZADO }
 
 // Paleta oscura: importada de PaletaOscura.kt (compartida, antes duplicada).
 private val PanelOscuroTexto = TextoOscuro
@@ -109,13 +112,27 @@ internal class NavegacionVM(rutaInicial: RutaGTFS) {
         if (proy.distanciaM <= 80.0) ParaderoProy(p, proy.fraccion) else null
     }.sortedBy { it.fraccion }
     var paraderosProy by mutableStateOf(proyectarParaderos()); private set
+    var destino by mutableStateOf<ParaderoProy?>(null); private set
+    var destinoRetirado by mutableStateOf(false); private set
+    val fraccionDestino: Double get() = destino?.fraccion ?: 1.0
+    val nombreDestino: String get() = destino?.paradero?.nombre ?: ruta.paradaFinVisible
+
+    fun elegirDestino(parada: ParaderoProy?) {
+        if (parada != null && parada.fraccion < progreso) return
+        destino = parada
+        destinoRetirado = false
+        posicion?.let { aplicarPosicion(it) }
+    }
 
     fun actualizarRuta(vigente: RutaGTFS) {
         if (ruta == vigente) return
+        val idDestino = destino?.paradero?.id
         ruta = vigente
         shape = PolylineMatching.decimate(vigente.shape, 240)
         acumulados = PolylineMatching.distanciasAcumuladas(shape)
         paraderosProy = proyectarParaderos()
+        destino = paraderosProy.firstOrNull { it.paradero.id == idDestino }
+        if (idDestino != null && destino == null) destinoRetirado = true
         progreso = 0.0
         posicion?.let { aplicarPosicion(it) }
     }
@@ -169,10 +186,12 @@ internal class NavegacionVM(rutaInicial: RutaGTFS) {
             progreso = nuevo
         }
 
-        val restanteM = (1.0 - progreso) * totalM
-        val distUltimo = GTFSRepository.distanciaMetros(pos, shape.last())
+        val restanteM = (fraccionDestino - progreso) * totalM
+        val objetivo = puntoEnFraccion(fraccionDestino)
+        val distUltimo = GTFSRepository.distanciaMetros(pos, objetivo)
         estado = when {
-            restanteM <= 25.0 && distUltimo <= 35.0 -> EstadoNav.FINALIZADO
+            kotlin.math.abs(restanteM) <= 25.0 && distUltimo <= 35.0 -> EstadoNav.FINALIZADO
+            destino != null && restanteM < -25.0 -> EstadoNav.DESTINO_PASADO
             restanteM < 180.0 -> EstadoNav.CERCA_DESTINO
             else -> EstadoNav.EN_RUTA
         }
@@ -187,8 +206,8 @@ internal class NavegacionVM(rutaInicial: RutaGTFS) {
             while (isActive) {
                 delay(80)
                 val nuevo = progreso + 1.0 / 900.0
-                if (nuevo >= 1.0) {
-                    aplicarPosicion(shape.last())
+                if (nuevo >= fraccionDestino) {
+                    aplicarPosicion(puntoEnFraccion(fraccionDestino))
                     break
                 }
                 progreso = nuevo
@@ -208,11 +227,11 @@ internal class NavegacionVM(rutaInicial: RutaGTFS) {
         PolylineMatching.puntoEnFraccion(shape, acumulados, fraccion, totalM)
 
     //----Derivados para la UI----
-    val restanteM: Double get() = (1.0 - progreso) * totalM
-    val paraderosRestantes: Int get() = paraderosProy.count { it.fraccion > progreso }
+    val restanteM: Double get() = ((fraccionDestino - progreso) * totalM).coerceAtLeast(0.0)
+    val paraderosRestantes: Int get() = paraderosProy.count { it.fraccion > progreso && it.fraccion <= fraccionDestino }
     val minutosRestantes: Int
-        get() = if (ruta.duracionMin > 0) ceil(ruta.duracionMin * (1.0 - progreso)).toInt() else 0
-    val proximoParadero: ParaderoProy? get() = paraderosProy.firstOrNull { it.fraccion > progreso }
+        get() = if (ruta.duracionMin > 0) ceil(ruta.duracionMin * (fraccionDestino - progreso).coerceAtLeast(0.0)).toInt() else 0
+    val proximoParadero: ParaderoProy? get() = paraderosProy.firstOrNull { it.fraccion > progreso && it.fraccion <= fraccionDestino }
 
     private var reanudarDemo = false
     fun suspenderPantalla() {
@@ -240,14 +259,23 @@ internal class NavegacionVM(rutaInicial: RutaGTFS) {
     }
 }
 
-@OptIn(ExperimentalPermissionsApi::class)
+@OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
 @Composable
 internal fun NavegacionScreen(ruta: RutaGTFS, holder: NavegacionSessionViewModel = viewModel(), onCerrar: () -> Unit) {
     val context = LocalContext.current
     val vm = holder.obtener(ruta)
     LaunchedEffect(ruta) { vm.actualizarRuta(ruta) }
     val onFinish = { holder.finalizar(); onCerrar() }
-    BackHandler(onBack = onFinish)
+    var confirmarCerrar by remember { mutableStateOf(false) }
+    var elegirBajada by remember { mutableStateOf(false) }
+    val solicitarCerrar = { if (vm.estado == EstadoNav.FINALIZADO) onFinish() else confirmarCerrar = true }
+    BackHandler(onBack = solicitarCerrar)
+    val vista = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(vista) {
+        val anterior = vista.keepScreenOn
+        vista.keepScreenOn = true
+        onDispose { vista.keepScreenOn = anterior }
+    }
     AlEstarVisible(vm::reanudarPantalla, vm::suspenderPantalla)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val permisoUbicacion = rememberPermissionState(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -309,21 +337,23 @@ internal fun NavegacionScreen(ruta: RutaGTFS, holder: NavegacionSessionViewModel
             Polyline(points = vm.shape, color = ruta.color, width = 12f, zIndex = 2f)
 
             // Paraderos proyectados (tope 70, inicio y fin siempre), como el iOS.
-            val visibles = remember(vm.paraderosProy) {
+            val visibles = remember(vm.paraderosProy, vm.destino) {
                 if (vm.paraderosProy.size <= 70) vm.paraderosProy
                 else {
                     val paso = (vm.paraderosProy.size - 1).toDouble() / 69
                     val intermedios = (0 until 69).map { i -> vm.paraderosProy[(i * paso).toInt().coerceAtMost(vm.paraderosProy.size - 2)] }
-                    (intermedios + vm.paraderosProy.last()).distinctBy { it.paradero.id }
+                    (intermedios + vm.paraderosProy.last() + listOfNotNull(vm.destino)).distinctBy { it.paradero.id }
                 }
             }
             visibles.forEachIndexed { i, pp ->
                 val esInicio = i == 0
-                val esFin = pp == visibles.last()
+                val esFin = if (vm.destino != null) pp == vm.destino else pp == vm.paraderosProy.lastOrNull()
                 MarkerComposable(
                     state = MarkerState(pp.paradero.coordinate),
                     anchor = Offset(0.5f, 0.5f),
-                    title = pp.paradero.nombre
+                    title = pp.paradero.nombre,
+                    keys = arrayOf<Any>(pp.paradero.id, esFin),
+                    onClick = { vm.elegirDestino(pp); true }
                 ) {
                     Box(
                         modifier = Modifier
@@ -405,7 +435,7 @@ internal fun NavegacionScreen(ruta: RutaGTFS, holder: NavegacionSessionViewModel
                 modifier = Modifier
                     .clip(RoundedCornerShape(20.dp))
                     .background(RojoPeligro)
-                    .clickable { onFinish() }
+                    .clickable { solicitarCerrar() }
                     .padding(horizontal = 14.dp, vertical = 6.dp)
             ) {
                 Text(L.t("Finalizar", "End"), style = LabelCapsMd, color = Color.White)
@@ -438,6 +468,9 @@ internal fun NavegacionScreen(ruta: RutaGTFS, holder: NavegacionSessionViewModel
                     L.f("Estás a {0} m del recorrido. Acércate para continuar.", "You're {0} m from the route. Get closer to continue.", (vm.metrosFuera.toInt()).toString()))
                 EstadoNav.CERCA_DESTINO -> Quad(Icons.Filled.DepartureBoard, VerdeExito,
                     L.t("Estás cerca de tu destino", "You're close to your destination"), subtituloProximo(vm))
+                EstadoNav.DESTINO_PASADO -> Quad(Icons.Filled.Flag, NaranjaAdvertencia,
+                    L.t("Pasaste tu paradero de bajada", "You passed your exit stop"),
+                    L.t("Puedes elegir otro paradero.", "You can choose another stop."))
                 EstadoNav.FINALIZADO -> Quad(Icons.Filled.CheckCircle, VerdeExito,
                     L.t("Fin del recorrido", "End of the route"), "")
             }
@@ -469,18 +502,21 @@ internal fun NavegacionScreen(ruta: RutaGTFS, holder: NavegacionSessionViewModel
 
             // Hasta <parada fin> + tarifa.
             Spacer(Modifier.height(12.dp))
+            if (ruta.recorridoConCambios) Text(L.t("RECORRIDO CON CAMBIOS", "ROUTE WITH CHANGES"), style = BodyXsMedium, color = NaranjaAdvertencia)
+            if (vm.destinoRetirado) Text(L.t("Tu paradero ya no está en el recorrido vigente. Elige otro.", "Your stop is no longer on the current route. Choose another one."), style = BodySm, color = NaranjaAdvertencia)
             Row {
                 Text(
-                    L.t("Hasta", "To") + " ${ruta.paraderos.lastOrNull()?.nombre ?: ruta.recorrido}",
+                    L.t("Hasta", "To") + " ${vm.nombreDestino}",
                     style = BodySm, color = PanelOscuroTexto, modifier = Modifier.weight(1f)
                 )
                 Text(ruta.precioTexto, style = BodySm, color = PanelOscuroTextoVariante)
             }
+            TextButton(onClick = { elegirBajada = true }) { Text(L.t("Elegir paradero de bajada", "Choose exit stop"), color = PanelOscuroTexto) }
 
             // Barra de progreso con %.
             Spacer(Modifier.height(10.dp))
             val fraccion = animateFloatAsState(
-                targetValue = (vm.progreso * 100).toFloat(),
+                targetValue = (vm.progreso / vm.fraccionDestino.coerceAtLeast(.0001) * 100).toFloat().coerceIn(0f, 100f),
                 animationSpec = tween(300), label = "progreso"
             )
             Column {
@@ -588,7 +624,7 @@ internal fun NavegacionScreen(ruta: RutaGTFS, holder: NavegacionSessionViewModel
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        L.t("Llegaste a", "You arrived at") + " ${ruta.paraderos.lastOrNull()?.nombre ?: ruta.recorrido}",
+                        L.t("Llegaste a", "You arrived at") + " ${vm.nombreDestino}",
                         style = BodySm, color = PanelOscuroTextoVariante, textAlign = TextAlign.Center
                     )
                     Spacer(Modifier.height(18.dp))
@@ -604,6 +640,25 @@ internal fun NavegacionScreen(ruta: RutaGTFS, holder: NavegacionSessionViewModel
             }
         }
     }
+    if (elegirBajada) ModalBottomSheet(onDismissRequest = { elegirBajada = false }, containerColor = AppSurface) {
+        Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(L.t("Elegir paradero de bajada", "Choose exit stop"), style = HeadlineMd)
+            TextButton(onClick = { vm.elegirDestino(null); elegirBajada = false }) { Text(L.t("Fin del recorrido", "End of the route")) }
+            vm.paraderosProy.filter { it.fraccion >= vm.progreso }.forEach { parada ->
+                Row(Modifier.fillMaxWidth().clickable { vm.elegirDestino(parada); elegirBajada = false }.padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Filled.Flag, null, tint = AppPrimary)
+                    Text(parada.paradero.nombre, style = BodyMdMedium, modifier = Modifier.weight(1f))
+                    Text(formatoDistancia((parada.fraccion - vm.progreso) * vm.totalM), style = BodyXs, color = OnSurfaceVariant)
+                }
+            }
+        }
+    }
+    if (confirmarCerrar) AlertDialog(onDismissRequest = { confirmarCerrar = false },
+        title = { Text(L.t("¿Finalizar navegación?", "End navigation?")) },
+        text = { Text(L.t("Se cerrará la guía de esta ruta.", "This route guide will close.")) },
+        confirmButton = { TextButton(onClick = { confirmarCerrar = false; onFinish() }) { Text(L.t("Finalizar", "End")) } },
+        dismissButton = { TextButton(onClick = { confirmarCerrar = false }) { Text(L.t("Cancelar", "Cancel")) } })
 }
 
 private data class Quad(

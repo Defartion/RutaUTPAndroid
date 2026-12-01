@@ -2954,6 +2954,76 @@
       "pt-BR": "Onde retoma a rota",
       "de": "Wo die Route weitergeht",
       "zh-Hans": "恢复原路线的位置"
+    },
+    "Lugar de Google Maps": {
+      "en": "Google Maps place",
+      "fr": "Lieu Google Maps",
+      "pt-BR": "Lugar do Google Maps",
+      "de": "Google-Maps-Ort",
+      "zh-Hans": "Google 地图地点"
+    },
+    "Anterior": {
+      "en": "Previous",
+      "fr": "Précédent",
+      "pt-BR": "Anterior",
+      "de": "Zurück",
+      "zh-Hans": "上一项"
+    },
+    "Siguiente": {
+      "en": "Next",
+      "fr": "Suivant",
+      "pt-BR": "Próximo",
+      "de": "Weiter",
+      "zh-Hans": "下一项"
+    },
+    "Ya subí": {
+      "en": "I'm on board",
+      "fr": "Je suis monté",
+      "pt-BR": "Já embarquei",
+      "de": "Ich bin eingestiegen",
+      "zh-Hans": "我已上车"
+    },
+    "Pasaste tu paradero de bajada": {
+      "en": "You passed your exit stop",
+      "fr": "Vous avez dépassé votre arrêt",
+      "pt-BR": "Você passou do seu ponto de descida",
+      "de": "Du hast deine Ausstiegshaltestelle verpasst",
+      "zh-Hans": "你已错过下车站点"
+    },
+    "Puedes elegir otro paradero.": {
+      "en": "You can choose another stop.",
+      "fr": "Vous pouvez choisir un autre arrêt.",
+      "pt-BR": "Você pode escolher outro ponto.",
+      "de": "Du kannst eine andere Haltestelle wählen.",
+      "zh-Hans": "你可以选择另一个站点。"
+    },
+    "Tu paradero ya no está en el recorrido vigente. Elige otro.": {
+      "en": "Your stop is no longer on the current route. Choose another one.",
+      "fr": "Votre arrêt n’est plus sur l’itinéraire actuel. Choisissez-en un autre.",
+      "pt-BR": "Seu ponto não está mais no trajeto atual. Escolha outro.",
+      "de": "Deine Haltestelle liegt nicht mehr auf der aktuellen Route. Wähle eine andere.",
+      "zh-Hans": "你的站点已不在当前路线上。请选择另一个。"
+    },
+    "Elegir paradero de bajada": {
+      "en": "Choose exit stop",
+      "fr": "Choisir l’arrêt de descente",
+      "pt-BR": "Escolher ponto de descida",
+      "de": "Ausstiegshaltestelle wählen",
+      "zh-Hans": "选择下车站点"
+    },
+    "¿Finalizar navegación?": {
+      "en": "End navigation?",
+      "fr": "Terminer la navigation ?",
+      "pt-BR": "Finalizar navegação?",
+      "de": "Navigation beenden?",
+      "zh-Hans": "结束导航吗？"
+    },
+    "Se cerrará la guía de esta ruta.": {
+      "en": "This route guide will close.",
+      "fr": "Le guide de cet itinéraire sera fermé.",
+      "pt-BR": "O guia desta rota será fechado.",
+      "de": "Die Routenführung wird geschlossen.",
+      "zh-Hans": "此路线指南将关闭。"
     }
   }
 }

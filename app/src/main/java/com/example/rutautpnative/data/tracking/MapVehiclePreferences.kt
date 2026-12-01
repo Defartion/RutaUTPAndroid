@@ -6,13 +6,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 
 object MapVehiclePreferences {
-    val opciones = listOf(0, 5, 10, 15, 20)
+    val opciones = listOf(5, 10, 15, 20, 25)
     private var context: Context? = null
-    var limite by mutableIntStateOf(0)
+    var limite by mutableIntStateOf(25)
         private set
     fun init(value: Context) {
         context = value.applicationContext
-        limite = value.getSharedPreferences("rutautp.persistencia", Context.MODE_PRIVATE).getInt("mapa.micros-visibles.v1", 0).takeIf { it in opciones } ?: 0
+        limite = value.getSharedPreferences("rutautp.persistencia", Context.MODE_PRIVATE).getInt("mapa.micros-visibles.v1", 25).takeIf { it in opciones } ?: 25
     }
     fun establecer(value: Int) {
         if (value !in opciones) return

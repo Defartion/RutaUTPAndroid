@@ -85,6 +85,7 @@ class MainActivity : ComponentActivity() {
         LineasGuardadasStore.init(this)
         DirectionsService.init(this)
         PlacesService.init(this)
+        com.example.rutautpnative.data.places.HistorialDestinosStore.init(this)
         NegociosService.init(this)
         CuponesStore.init(this)
         MonederoStore.init(this)
