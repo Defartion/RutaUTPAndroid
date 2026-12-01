@@ -24,6 +24,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -117,6 +118,7 @@ private fun TipoCard(tipo: TipoReporte, seleccionado: Boolean, onClick: () -> Un
 fun PublicarComunidadSheet(onDismiss: () -> Unit) {
     var tipo by remember { mutableStateOf(TipoReporte.ALERTA) }
     var descripcion by remember { mutableStateOf("") }
+    val dictado = com.example.rutautpnative.ui.components.rememberDictadoVoz()
     var showSuccess by remember { mutableStateOf(false) }
 
     //----Foto y ubicación (demo: solo viven en el estado, no se suben ni persisten)----
@@ -183,7 +185,8 @@ fun PublicarComunidadSheet(onDismiss: () -> Unit) {
                     descripcion = nuevo.take(MAX_CARACTERES) // trunca lo pegado de más
                 },
                 placeholder = { Text(placeholderPara(tipo), style = BodySm) },
-                modifier = Modifier.fillMaxWidth(),
+                // Tocar el campo para escribir corta el dictado: el teclado manda.
+                modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) dictado.detener() },
                 minLines = 4,
                 maxLines = 7,
                 shape = RoundedCornerShape(12.dp),
@@ -196,9 +199,13 @@ fun PublicarComunidadSheet(onDismiss: () -> Unit) {
                 }
             )
 
+            //----Dictado por voz (a6e75ab de iOS): se añade al final de lo escrito----
+            Spacer(Modifier.height(4.dp))
+            com.example.rutautpnative.ui.components.FilaDictado(dictado, descripcion, MAX_CARACTERES) { descripcion = it }
+
             //----Chips de sugerencia rápida (solo si está vacío)----
             val chips = chipsPara(tipo)
-            if (descripcion.isBlank() && chips.isNotEmpty()) {
+            if (descripcion.isBlank() && chips.isNotEmpty() && !dictado.escuchando) {
                 Spacer(Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     chips.forEach { chip ->

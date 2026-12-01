@@ -58,6 +58,30 @@ object UbicacionPuntual {
         }
     }
 
+    /** Lectura con su hora y precisión, también con la ubicación aproximada
+     *  (UbicacionPuntual.obtener de iOS con precisionMaxima). */
+    suspend fun lectura(ctx: Context, timeoutMs: Long = 12_000, antiguedadMs: Long = 45_000, precisionM: Float = 50f): Location? {
+        val fina = precisaConcedida(ctx)
+        val gruesa = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!fina && !gruesa) return null
+        fun sirve(l: Location?) = l != null && l.hasAccuracy() && l.accuracy <= precisionM &&
+            (SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / 1_000_000 in 0..antiguedadMs
+        val cliente = LocationServices.getFusedLocationProviderClient(ctx)
+        val cancelacion = CancellationTokenSource()
+        return try {
+            esperar(cliente.lastLocation).takeIf { sirve(it) } ?: withTimeoutOrNull(timeoutMs) {
+                esperar(cliente.getCurrentLocation(if (fina) Priority.PRIORITY_HIGH_ACCURACY else Priority.PRIORITY_BALANCED_POWER_ACCURACY, cancelacion.token))
+            }?.takeIf { sirve(it) }
+        } catch (_: SecurityException) {
+            null
+        } finally {
+            cancelacion.cancel()
+        }
+    }
+
+    internal fun vigente(l: Location, antiguedadMs: Long, precisionM: Float): Boolean =
+        l.hasAccuracy() && l.accuracy <= precisionM && (SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / 1_000_000 in 0..antiguedadMs
+
     private suspend fun esperar(tarea: Task<Location?>): Location? = suspendCancellableCoroutine { cont ->
         tarea.addOnSuccessListener { if (cont.isActive) cont.resume(it) }
             .addOnFailureListener { if (cont.isActive) cont.resume(null) }

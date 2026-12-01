@@ -48,6 +48,8 @@ internal fun BotonesEmergenciaViaje(modifier: Modifier = Modifier) {
         )
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Compartir la ubicación del viaje, en vivo o un punto fijo (e9de001 de iOS).
+        BotonCompartirUbicacion()
         CirculoLlamada(Icons.Filled.Phone, Color.White, Color(0xFFFF3B30),
             L.t("Llamar al 105, emergencias", "Call 105, emergency services"),
             L.t("Abre la app Teléfono para llamar a la Policía", "Opens the Phone app to call the police")) {

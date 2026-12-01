@@ -39,6 +39,9 @@ android {
         buildConfigField("String", "MQTT_PORT", cadenaBuild(mqttProp("MQTT_PORT")))
         buildConfigField("String", "MQTT_TLS", cadenaBuild(mqttProp("MQTT_TLS")))
         buildConfigField("String", "MQTT_CA_ASSET", cadenaBuild(mqttProp("MQTT_CA_ASSET")))
+        // Servicio HTTPS del enlace de ubicación en vivo (RutaUbicacionURL de iOS).
+        // Vacío: solo se puede enviar un punto fijo de Google Maps.
+        buildConfigField("String", "RUTA_UBICACION_URL", cadenaBuild(mqttProp("RUTA_UBICACION_URL")))
     }
 
     buildTypes {

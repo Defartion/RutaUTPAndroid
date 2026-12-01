@@ -3759,6 +3759,34 @@
       "pt-BR": "Será removido de Perfil, Segurança e da viagem.",
       "de": "Er wird aus Profil, Sicherheit und der Fahrt entfernt.",
       "zh-Hans": "将从个人资料、安全和行程中移除。"
+    },
+    "Permite el micrófono para dictar en los ajustes de la app.": {
+      "en": "Allow the microphone in the app settings to dictate.",
+      "fr": "Autorisez le micro dans les réglages de l’app pour dicter.",
+      "pt-BR": "Permita o microfone nos ajustes do app para ditar.",
+      "de": "Erlauben Sie das Mikrofon in den App-Einstellungen, um zu diktieren.",
+      "zh-Hans": "请在应用设置中允许使用麦克风，以便口述。"
+    },
+    "Pide a tu operador bloquear la línea y el equipo (IMEI). Si es un Android, márcalo como perdido en google.com/android/find.": {
+      "en": "Ask your carrier to block the line and the device (IMEI). If it's an Android, mark it as lost at google.com/android/find.",
+      "fr": "Demandez à votre opérateur de bloquer la ligne et l'appareil (IMEI). Si c'est un Android, signalez-le comme perdu sur google.com/android/find.",
+      "pt-BR": "Peça à sua operadora para bloquear a linha e o aparelho (IMEI). Se for um Android, marque-o como perdido em google.com/android/find.",
+      "de": "Bitten Sie Ihren Mobilfunkanbieter, die Leitung und das Gerät (IMEI) zu sperren. Ein Android-Gerät markieren Sie auf google.com/android/find als verloren.",
+      "zh-Hans": "请运营商停用您的号码并锁定设备（IMEI）。如果是 Android 手机，请在 google.com/android/find 将其标记为丢失。"
+    },
+    "Envía un punto de Google Maps. El seguimiento en vivo aún no está disponible.": {
+      "en": "Send a pin in Google Maps. Live sharing isn’t available yet.",
+      "fr": "Envoie un repère Google Maps. Le suivi en direct n’est pas encore disponible.",
+      "pt-BR": "Envie um ponto do Google Maps. O acompanhamento em tempo real ainda não está disponível.",
+      "de": "Sende einen Punkt aus Google Maps. Die Live-Freigabe ist noch nicht verfügbar.",
+      "zh-Hans": "发送 Google 地图上的定位点。实时共享暂不可用。"
+    },
+    "Envía un punto fijo de Google Maps.": {
+      "en": "Send a fixed pin in Google Maps.",
+      "fr": "Envoie un repère fixe dans Google Maps.",
+      "pt-BR": "Envie um ponto fixo do Google Maps.",
+      "de": "Sende einen festen Punkt aus Google Maps.",
+      "zh-Hans": "发送 Google 地图上的固定位置。"
     }
   }
 }

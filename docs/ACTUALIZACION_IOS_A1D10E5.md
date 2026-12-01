@@ -27,3 +27,16 @@ Continúa `ACTUALIZACION_IOS_FC8563A.md`. Adapta los 12 commits que iOS publicó
 - `a1d10e5`: la ventana del Modo Señas mide lo mismo que la tarjeta. Solo la tarjeta recibe toques, incluida la X, y el resto pasa a la app.
 
 Validación: compilación y pruebas en la integración continua al subir la fase; la prueba en un teléfono queda pendiente.
+
+## Fase 8 — Reporte guiado y ubicación en vivo
+
+- `a6e75ab`: Reportar empieza por «¿Qué pasó?» y basta con elegirlo para enviar (`ReporteSeguridad`, `ReportarIncidenteSheet`).
+  - En un robo se marca qué se llevaron. También se registran el lugar (con línea o placa en el micro), cuándo y la ubicación por GPS o en el mapa; hay llamada al 105 y opción anónima. La hoja abre a alto completo.
+  - La confirmación resume el reporte, permite compartirlo y sugiere pasos con llamadas al 105, al 106, a la Línea 100 o al contacto. Mantiene el aviso de que no se envía a un servidor.
+  - Desaparece «Tipo de reporte»: Sugerencia y Otro pasan a «Sugerencia o comentario», con su propio formulario.
+  - La descripción se puede dictar con el reconocimiento de voz de Android, también en Publicar en la comunidad (`DictadoVoz`, permiso de micrófono). Un toque fuera del campo cierra el teclado.
+  - Adaptaciones: el paso del celular remite a Encontrar mi dispositivo de Google, y el enlace del reporte usa Google Maps.
+- `e9de001`: durante el viaje, un botón sobre las llamadas comparte la ubicación (`UbicacionEnVivo`, `CompartirUbicacion`).
+  - En vivo, por 15 minutos o 1 hora, con un enlace que termina con el viaje, al vencer o al dejar de compartir. Se revoca en el servicio y se puede compartir o copiar.
+  - También se puede enviar un punto fijo de Google Maps. El servicio se configura con `RUTA_UBICACION_URL` en `local.properties`; sin él solo se envía el punto fijo.
+  - Diferencias: la hoja para compartir de Android no informa si se envió, así que cancelar el primer envío no cierra la sesión, y no lleva la tarjeta de vista previa de iOS. Con la app en segundo plano las lecturas siguen solo si está activa la ayuda en segundo plano del viaje.
