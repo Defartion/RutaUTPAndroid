@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "referenceIosCommit": "8145276bb6fc72a168cc78119def2727578ec0bb",
+  "referenceIosCommit": "fc8563a7e97a1e68b7a88502a82e7383ccd62636",
   "baselineCommit": "08ba24a96017cc135511c689652977cde80a39f7",
   "minimumVehicles": 1000,
   "minimumSamples": 5,
@@ -41,7 +41,7 @@
     },
     {
       "path": "app/src/main/java/com/example/rutautpnative/data/monedero/MonederoStore.kt",
-      "sha256": "0568470b5cc4c68e3286713f5b0d3ee52bf342ff38b535c78dc3eb89fea994f3",
+      "sha256": "4ba6f3f3ca7ee754993b84cad82efdf4be336ab1da09449e08606f325783462b",
       "decoderVisibilityOnly": false,
       "hashMode": "lf-ignore-final-newline"
     },
@@ -71,7 +71,7 @@
     },
     {
       "path": "app/src/main/java/com/example/rutautpnative/data/Persistencia.kt",
-      "sha256": "f4612517719a0c8422dd5c9237763e87d1582e05775690389defc8595a4291b6",
+      "sha256": "6956c4a05e142917ad4f8605ec4be380c6f8ca23fdf29fac9def99fcb84fe64e",
       "decoderVisibilityOnly": false,
       "hashMode": "lf-ignore-final-newline"
     },
