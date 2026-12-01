@@ -124,7 +124,7 @@ fun RouteChangesSheet(
             //----Cambios confirmados por la comunidad----
             if (alertas.isNotEmpty()) {
                 Spacer(Modifier.height(16.dp))
-                Text(L.t("CAMBIOS CONFIRMADOS", "CONFIRMED CHANGES"), style = LabelCapsMd, color = OnSurfaceVariant)
+                Text(L.t("Cambios de ruta", "Route changes"), style = LabelCapsMd, color = OnSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
                 alertas.forEach { alerta ->
                     val ruta = rutaPorId(alerta.routeId)
@@ -162,21 +162,24 @@ fun RouteChangesSheet(
                                 Text(alerta.place, style = BodySm, color = OnSurfaceVariant, maxLines = 1)
                             }
                             Spacer(Modifier.height(4.dp))
+                            val procedencia = if (alerta.simulated) L.t("Demostración", "Demo")
+                                else L.f("{0} cuentas", "{0} accounts", alerta.confirmations.toString())
                             Text(
-                                L.f("{0} cuentas", "{0} accounts", (alerta.confirmations).toString()) + " · " +
-                                    L.t("vigente hasta", "valid until") + " ${alerta.vigenteHastaTexto}",
+                                procedencia + " · " + L.t("vigente hasta", "valid until") + " ${alerta.vigenteHastaTexto}",
                                 style = BodyXs, color = OnSurfaceVariant
                             )
-                            Spacer(Modifier.height(8.dp))
-                            TextButton(onClick = {
-                                // Precarga el formulario con esta alerta y salta a el.
-                                rutaElegidaId = alerta.routeId
-                                motivo = motivoAlerta ?: motivo
-                                lugar = alerta.place
-                                punto = LatLng(alerta.lat, alerta.lon)
-                                scope.launch { scroll.animateScrollTo(scroll.maxValue) }
-                            }) {
-                                Text(L.t("Ver lugar y confirmar", "View place and confirm"), style = LabelCapsMd, color = AppPrimary)
+                            if (!alerta.simulated) {
+                                Spacer(Modifier.height(8.dp))
+                                TextButton(onClick = {
+                                    // Precarga el formulario con esta alerta y salta a el.
+                                    rutaElegidaId = alerta.routeId
+                                    motivo = motivoAlerta ?: motivo
+                                    lugar = alerta.place
+                                    punto = LatLng(alerta.lat, alerta.lon)
+                                    scope.launch { scroll.animateScrollTo(scroll.maxValue) }
+                                }) {
+                                    Text(L.t("Ver lugar y confirmar", "View place and confirm"), style = LabelCapsMd, color = AppPrimary)
+                                }
                             }
                         }
                     }

@@ -120,7 +120,20 @@ internal fun AvisosLineasSeguridad(router: AppRouter, rutas: List<RutaGTFS>) {
                     ids.isEmpty() -> { Text(L.t("Empieza con tus líneas", "Start with your lines"), style = BodyMdMedium); Text(L.t("Guarda una línea para ver sus obras, cierres y desvíos aquí.", "Save a line to see its roadworks, closures and detours here."), style = BodySm, color = OnSurfaceVariant); TextButton(onClick = { router.navigate(AppScreen.Guardado) }) { Text(L.t("Elegir líneas", "Choose lines")) } }
                     !listo -> { Text(L.t("Sin información actualizada", "No up-to-date information"), style = BodyMdMedium); Text(L.t("No podemos consultar los avisos ahora. Se actualizarán al conectar.", "We can't check alerts now. They'll update when connected."), style = BodySm, color = OnSurfaceVariant); TextButton(onClick = { servicio?.stop(); servicio?.start() }) { Text(L.t("Actualizar", "Refresh")) } }
                     vigentes.isEmpty() -> { Text(L.t("Sin avisos vigentes", "No current alerts"), style = BodyMdMedium); Text(L.t("No hay avisos confirmados para tus líneas ahora.", "No confirmed alerts for your lines right now."), style = BodySm, color = OnSurfaceVariant) }
-                    else -> vigentes.forEach { aviso -> TextButton(onClick = { rutaInicial = aviso.routeId; abrir = true }, modifier = Modifier.fillMaxWidth()) { Text((rutas.firstOrNull { it.id == aviso.routeId }?.lineaConLetra ?: aviso.routeId) + " · " + aviso.place, modifier = Modifier.weight(1f)); Icon(Icons.Filled.ChevronRight, null) } }
+                    else -> vigentes.forEach { aviso ->
+                        val linea = rutas.firstOrNull { it.id == aviso.routeId }?.lineaConLetra ?: aviso.routeId
+                        val titulo = "$linea · ${aviso.place}"
+                        TextButton(
+                            onClick = { rutaInicial = aviso.routeId; abrir = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                if (aviso.simulated) "$titulo · ${L.t("Demostración", "Demo")}" else titulo,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(Icons.Filled.ChevronRight, null)
+                        }
+                    }
                 }
             }
         }

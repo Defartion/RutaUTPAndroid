@@ -59,7 +59,8 @@ class RouteChangesService(private val config: MQTTConfiguration, context: androi
         @SerialName("lon") val lon: Double,
         @SerialName("place") val place: String,
         @SerialName("confirmations") val confirmations: Int,
-        @SerialName("expiresAt") val expiresAt: Double
+        @SerialName("expiresAt") val expiresAt: Double,
+        @SerialName("simulated") val simulated: Boolean = false
     ) {
         val vigenteHastaTexto: String
             get() = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date((expiresAt * 1000).toLong()))
