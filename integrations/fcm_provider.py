@@ -34,7 +34,7 @@ def send_route_change(*, token, event_id, route_id, expires_at, package_name,
         raise ValueError("Token FCM inválido")
     if not isinstance(route_id, str) or not route_id.strip() or len(route_id) > 128 or any(ord(c) < 32 or 127 <= ord(c) <= 159 for c in route_id):
         raise ValueError("Ruta inválida")
-    if not _finite(current) or not _finite(expires_at) or not current < expires_at <= current + 910:
+    if not _finite(current) or not _finite(expires_at) or not current < expires_at <= current + 86410:
         raise ValueError("Evento vencido o vigencia inválida")
     if not package_name or not isinstance(package_name, str):
         raise ValueError("Falta el identificador Android permitido por el servidor")

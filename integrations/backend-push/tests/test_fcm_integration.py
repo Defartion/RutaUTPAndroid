@@ -279,7 +279,7 @@ def test_original_apns_http_payload_remains_compatible(monkeypatch):
     assert sent[0][1]["apns-topic"] == "com.prueba.ios"
 
 
-@pytest.mark.parametrize("expiry", [True, float("nan"), float("inf"), 10 ** 400, NOW, NOW + 911])
+@pytest.mark.parametrize("expiry", [True, float("nan"), float("inf"), 10 ** 400, NOW, NOW + 86411])
 def test_invalid_expiry_never_calls_admin_transport(monkeypatch, expiry):
     from firebase_admin import messaging
     def forbidden(*args, **kwargs):

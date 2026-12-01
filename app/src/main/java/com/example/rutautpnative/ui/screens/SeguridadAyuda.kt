@@ -97,19 +97,12 @@ internal fun AvisosLineasSeguridad(router: AppRouter, rutas: List<RutaGTFS>) {
     val activa by PassiveTrackingCoordinator.rutaViajeSeleccionada.collectAsState()
     val iniciada by PassiveTrackingCoordinator.viajeIniciadoEn.collectAsState()
     val ids = (if (invalidas) emptySet() else referencias.map { it.routeId }.toSet()) + if (iniciada != null) setOfNotNull(activa?.routeId) else emptySet()
-    val config = remember(com.example.rutautpnative.data.conexion.ConexionInstalacionStore.revision) { MQTTConfiguration.paraReportes() }
-    val servicio = remember(config) { config?.let { RouteChangesService(it, contexto) } }
+    val servicio by com.example.rutautpnative.data.tracking.RouteChangesStore.servicio.collectAsState()
     val listo by (servicio?.listo ?: remember { MutableStateFlow(false) }).collectAsState()
-    val alertas by (servicio?.alertas ?: remember { MutableStateFlow(emptyList<RouteChangesService.AlertaCambio>()) }).collectAsState()
+    val alertas by com.example.rutautpnative.data.tracking.RouteChangesStore.alertas.collectAsState()
     val vigentes = alertas.filter { it.routeId in ids }.sortedWith(compareBy<RouteChangesService.AlertaCambio> { it.routeId != activa?.routeId }.thenBy { it.expiresAt })
     var abrir by remember { mutableStateOf(false) }
     var rutaInicial by remember { mutableStateOf<String?>(null) }
-    DisposableEffect(servicio, owner, ids) {
-        fun actualizar() { if (ids.isNotEmpty() && owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) servicio?.start() else servicio?.stop() }
-        val observer = LifecycleEventObserver { _, _ -> actualizar() }
-        owner.lifecycle.addObserver(observer); actualizar()
-        onDispose { owner.lifecycle.removeObserver(observer); servicio?.stop() }
-    }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(L.t("Avisos de tus líneas", "Your line alerts"), style = HeadlineSm, color = OnSurface)
         Text(L.t("Tus guardadas y tu viaje activo", "Your saved lines and active trip"), style = BodySm, color = OnSurfaceVariant)
@@ -128,7 +121,7 @@ internal fun AvisosLineasSeguridad(router: AppRouter, rutas: List<RutaGTFS>) {
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                if (aviso.simulated) "$titulo · ${L.t("Demostración", "Demo")}" else titulo,
+                                if (aviso.simulated == true) "$titulo · ${L.t("Demostración", "Demo")}" else titulo,
                                 modifier = Modifier.weight(1f)
                             )
                             Icon(Icons.Filled.ChevronRight, null)

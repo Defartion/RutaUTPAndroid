@@ -321,11 +321,14 @@ internal class TrackingDemoVM(
         calcJob = scope.launch {
             try {
                 val rutas = cargarRutas()
-                val plan = TransitPlanner.plan(origen, destino, rutas, radioParadero, caminatas)
+                val actuales = com.example.rutautpnative.data.routing.RecorridoVigente.catalogo(
+                    com.example.rutautpnative.data.tracking.RouteChangesStore.alertas.value, rutas)
+                val plan = TransitPlanner.plan(origen, destino, actuales, radioParadero, caminatas)
                 coroutineContext.ensureActive()
                 if (plan != null) {
                     ViajesActivos.estado.actualizar(TipoViaje.TRACKING, true)
                     itinerario = plan
+                    negocios = NegociosService.enRuta(TransitPlanner.puntosCombinados(plan))
                     caminataAproximada = plan.caminataAproximada
                     rutaCombinada = RutaCombinada(plan)
                     if (!esRecalculo) progreso = 0.0
@@ -400,6 +403,8 @@ internal class TrackingDemoVM(
         }
         itinerario = null
         rutaCombinada = null
+        centroNegocios = null
+        refrescarNegocios(posicion ?: GTFSRepository.coordenadaUTP)
         sesion = null
         progreso = 0.0
         estado = EstadoDemo.LISTO
@@ -484,11 +489,12 @@ internal class TrackingDemoVM(
     //----Negocios por viewport----
 
     fun refrescarNegocios(centro: LatLng) {
+        if (conViaje) return
         val anterior = centroNegocios
         if (anterior != null && GTFSRepository.distanciaMetros(anterior, centro) < 120.0) return
         centroNegocios = centro
         scope.launch {
-            negocios = NegociosService.distribuidos(centro, 2500.0, 14)
+            negocios = NegociosService.cerca(centro, 1500.0, 12)
         }
     }
 
@@ -567,7 +573,14 @@ internal fun TrackingDemoScreen(router: AppRouter, holder: TrackingSessionViewMo
     val vm = holder.obtener { TrackingDemoVM(it, AjustesTrackingAndroid(context.applicationContext)) }
     val permiso = rememberPermissionState(Manifest.permission.ACCESS_FINE_LOCATION)
 
-    var mostrarBuscador by remember { mutableStateOf(false) }
+    val sede = com.example.rutautpnative.data.SedeTrabajoStore.sede
+    val destinosDemo = listOfNotNull(sede?.let { Triple(it.nombre, it.lat, it.lon) },
+        Triple("UTP", GTFSRepository.coordenadaUTP.latitude, GTFSRepository.coordenadaUTP.longitude),
+        Triple(L.t("Centro", "Downtown"), -8.1090, -79.0270), Triple("Huanchaco", -8.0825, -79.1197))
+    LaunchedEffect(Unit) {
+        if (vm.destino == null) { val d = destinosDemo.first(); vm.destinoTitulo = d.first; vm.destino = LatLng(d.second, d.third) }
+        vm.refrescarNegocios(vm.posicion ?: GTFSRepository.coordenadaUTP)
+    }
     var confirmarDetener by remember { mutableStateOf(false) }
 
     BackHandler { router.navigate(AppScreen.MapaPrincipal) }
@@ -804,13 +817,7 @@ internal fun TrackingDemoScreen(router: AppRouter, holder: TrackingSessionViewMo
 
         //----Tarjeta de negocio seleccionado----
         vm.negocioSeleccionado?.let { negocio ->
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                NegocioDetailCard(
-                    negocio = negocio,
-                    desde = vm.posicion ?: LatLng(negocio.latitud, negocio.longitud),
-                    onCerrar = { vm.negocioSeleccionado = null }
-                )
-            }
+            NegocioDetalleSheet(negocio, vm.posicion ?: LatLng(negocio.latitud, negocio.longitud)) { vm.negocioSeleccionado = null }
         }
 
         //----Botones flotantes de camara----
@@ -902,18 +909,13 @@ internal fun TrackingDemoScreen(router: AppRouter, holder: TrackingSessionViewMo
                     )
                 }
                 Spacer(Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = { mostrarBuscador = true },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(Icons.Filled.Search, null, tint = AppPrimary, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        vm.destinoTitulo?.let { L.t("Destino: ", "Destination: ") + it }
-                            ?: L.t("Buscar destino", "Search destination"),
-                        style = BodyMdMedium, color = AppPrimary, maxLines = 1
-                    )
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    destinosDemo.forEach { d -> FilterChip(selected = vm.destino == LatLng(d.second, d.third),
+                        onClick = { vm.destinoTitulo = d.first; vm.destino = LatLng(d.second, d.third) }, label = { Text(d.first) }) }
+                }
+                if (vm.negocios.isNotEmpty()) {
+                    Text(L.t("Ofertas en ruta", "Offers along the route"), style = BodyMdMedium, color = TextoOscuro)
+                    TextButton(onClick = { vm.negocioSeleccionado = vm.negocios.first() }) { Text(vm.negocios.first().nombre, color = Color.White) }
                 }
                 Spacer(Modifier.height(10.dp))
                 // Radio de paradero configurable (200/500/800/1600 m, persistido).
@@ -1134,16 +1136,6 @@ internal fun TrackingDemoScreen(router: AppRouter, holder: TrackingSessionViewMo
         }
 
         //----Dialogos----
-        if (mostrarBuscador) {
-            BuscadorDestinoDialog(
-                onElegir = { titulo, lat, lon ->
-                    vm.destinoTitulo = titulo
-                    vm.destino = LatLng(lat, lon)
-                    mostrarBuscador = false
-                },
-                onCerrar = { mostrarBuscador = false }
-            )
-        }
         if (confirmarDetener) {
             AlertDialog(
                 onDismissRequest = { confirmarDetener = false },
@@ -1221,103 +1213,6 @@ private fun PasoDemo(icono: androidx.compose.ui.graphics.vector.ImageVector, tex
     ) {
         Icon(icono, null, tint = color, modifier = Modifier.size(14.dp))
         Text(texto, style = BodySm, color = TextoOscuro, maxLines = 1)
-    }
-}
-
-@Composable
-private fun BuscadorDestinoDialog(
-    onElegir: (String, Double, Double) -> Unit,
-    onCerrar: () -> Unit
-) {
-    var texto by remember { mutableStateOf("") }
-    var sugerencias by remember { mutableStateOf<List<com.example.rutautpnative.ui.screens.mapa.SugerenciaLugar>>(emptyList()) }
-    var buscando by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    var jobBusqueda by remember { mutableStateOf<Job?>(null) }
-
-    // Destinos rapidos (los chips fijos del iOS).
-    val fijos = listOf(
-        Triple("UTP", GTFSRepository.coordenadaUTP.latitude, GTFSRepository.coordenadaUTP.longitude),
-        Triple(L.t("Centro", "Downtown"), -8.1090, -79.0270),
-        Triple("Huanchaco", -8.0825, -79.1197)
-    )
-
-    Dialog(onDismissRequest = onCerrar, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 60.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(ColorOscuro)
-                .padding(16.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(L.t("Buscar destino", "Search destination"), style = HeadlineSm, color = TextoOscuro, modifier = Modifier.weight(1f))
-                IconButton(onClick = onCerrar) { Icon(Icons.Filled.Cancel, null, tint = TextoOscuroVar, modifier = Modifier.size(18.dp)) }
-            }
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = texto,
-                onValueChange = { nuevo ->
-                    texto = nuevo
-                    jobBusqueda?.cancel()
-                    val t = nuevo.trim()
-                    if (t.length >= 3) {
-                        buscando = true
-                        jobBusqueda = scope.launch {
-                            delay(400)   // debounce
-                            when (val r = PlacesService.buscarSugerencias(t)) {
-                                is PlacesService.ResultadoSugerencias.Exito ->
-                                    sugerencias = r.sugerencias.map {
-                                        com.example.rutautpnative.ui.screens.mapa.SugerenciaLugar(it.nombre, it.direccion, it.lat, it.lon)
-                                    }
-                                else -> sugerencias = emptyList()
-                            }
-                            buscando = false
-                        }
-                    } else {
-                        sugerencias = emptyList()
-                        buscando = false
-                    }
-                },
-                placeholder = { Text(L.t("¿A dónde vas?", "Where are you going?"), color = TextoOscuroVar) },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                fijos.forEach { (titulo, lat, lon) ->
-                    FilterChip(
-                        selected = false,
-                        onClick = { onElegir(titulo, lat, lon) },
-                        label = { Text(titulo, style = BodyXs) }
-                    )
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            if (buscando) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = AppPrimary)
-                Spacer(Modifier.height(8.dp))
-            }
-            sugerencias.take(5).forEach { s ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable { onElegir(s.titulo, s.lat, s.lon) }
-                        .padding(horizontal = 10.dp, vertical = 10.dp)
-                ) {
-                    Icon(Icons.Filled.Place, null, tint = AppPrimary, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Column {
-                        Text(s.titulo, style = BodySm, color = TextoOscuro, maxLines = 1)
-                        if (s.subtitulo.isNotBlank()) Text(s.subtitulo, style = BodyXs, color = TextoOscuroVar, maxLines = 1)
-                    }
-                }
-            }
-        }
     }
 }
 

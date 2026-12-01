@@ -60,7 +60,7 @@ fun SideDrawer(router: AppRouter, onClose: () -> Unit) {
                     }
                 }
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize().navigationBarsPadding()) {
                 // Header gradient
                 Box(
                     modifier = Modifier
@@ -159,7 +159,10 @@ fun SideDrawer(router: AppRouter, onClose: () -> Unit) {
             title = { Text(L.t("¿Te vas?", "Leaving?")) },
             text = { Text(L.t("Tendrás que volver a iniciar sesión para usar la app.", "You'll need to log in again to use the app.")) },
             confirmButton = {
-                TextButton(onClick = { showLogoutConfirm = false; onClose() }) {
+                TextButton(onClick = {
+                    PassiveTrackingCoordinator.setContribucionActivada(false)
+                    showLogoutConfirm = false; onClose()
+                }) {
                     Text(L.t("Cerrar sesión", "Log out"), color = AppPrimary)
                 }
             },
@@ -317,11 +320,11 @@ private fun AjustesSheet(onDismiss: () -> Unit) {
         Column(modifier = Modifier.padding(20.dp)) {
             SheetHeader(Icons.Filled.Settings, OnSurfaceVariant, L.t("Ajustes", "Settings"))
             Text(L.t("Micros visibles en el mapa", "Buses visible on the map"), style = BodyMdMedium, color = OnSurface)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 val prefs = com.example.rutautpnative.data.tracking.MapVehiclePreferences
                 prefs.opciones.forEach { limite ->
                     FilterChip(selected = prefs.limite == limite, onClick = { prefs.establecer(limite) },
-                        label = { Text(if (limite == 0) L.t("Todos", "All") else "$limite") })
+                        label = { Text("$limite") })
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -349,9 +352,10 @@ private fun AjustesSheet(onDismiss: () -> Unit) {
             }
             Spacer(Modifier.height(24.dp))
 
-            //----Temática de empresa y sede de trabajo (SelectorTematicaEmpresa----
-            //----+ SelectorSedeTrabajo del AjustesSheet iOS)                 ----
-            SelectorSedeTrabajo(onAbrir = { mostrarTematicas = true })
+            //----Empresa y sede de trabajo (SelectorEmpresa del AjustesSheet iOS fc8563a)----
+            Text(L.t("PERSONALIZACIÓN", "PERSONALIZATION"), style = LabelCapsMd, color = OnSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            SelectorEmpresa(onAbrir = { mostrarTematicas = true })
             Spacer(Modifier.height(24.dp))
 
             //----Contribución: "Ayudar con ubicaciones"----
@@ -408,6 +412,11 @@ private fun AjustesSheet(onDismiss: () -> Unit) {
                     )
                 }
 
+                if (contribuyendo) {
+                    Spacer(Modifier.height(10.dp))
+                    SelectorSegundoPlano()
+                }
+
                 //----Viaje de prueba (demo del circuito completo)----
                 // En iOS forzar un abordaje era una variable de DEBUG; aqui
                 // es un boton: recorre una linea real con GPS sintetico y
@@ -458,8 +467,8 @@ private fun AjustesSheet(onDismiss: () -> Unit) {
             text = {
                 Text(
                     L.t(
-                        "La app usa tu ubicación y actividad física para detectar un viaje. Comparte sesión, ruta, coordenadas, hora, velocidad, rumbo, precisión y actividad con el servidor, mediante tu cuenta MQTT. No envía nombre ni correo, pero el broker y el backend pueden relacionar viajes. El envío se pausa en segundo plano. Terminar el viaje no borra los datos del servidor ni garantiza anonimato.",
-                        "The app uses location and physical activity to detect a trip. It shares session, route, coordinates, time, speed, heading, accuracy and activity through your MQTT account. It sends no name or email, but the broker and backend can link trips. Sending pauses in the background. Ending a trip does not delete server data or guarantee anonymity."
+                        "Solo tras confirmar un viaje se enviarán ubicación, fecha, ruta y datos de movimiento al servicio configurado, asociados a la cuenta de esta instalación y al identificador del viaje. La cuenta permite relacionar distintos viajes. El servidor puede conservar un historial sin borrado automático, según su configuración. Por defecto, el envío se pausa en segundo plano o con la pantalla bloqueada; puedes permitir que continúe durante tus viajes. Desactivar detiene futuros envíos; no borra lo recibido.",
+                        "Only after confirming a trip will location, time, route and motion data be sent to the configured service, linked to this installation's account and the trip identifier. The account allows different trips to be linked. Depending on its configuration, the server may keep a history without automatic deletion. By default, uploads pause in the background or while the screen is locked; you can allow them to continue during your trips. Turning this off stops future uploads; it does not delete data already received."
                     ),
                     style = BodySm
                 )

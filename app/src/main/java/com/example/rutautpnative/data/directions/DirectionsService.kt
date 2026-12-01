@@ -36,7 +36,8 @@ object DirectionsService {
     private data class Key(val origen: LatLng, val destino: LatLng, val revision: Int, val idioma: String)
     private val cache = RouteCalculationCache<Key, Resultado>({ it is Resultado.Exito })
     suspend fun rutaPeatonal(origen: LatLng, destino: LatLng): Resultado = try {
-        cache.get(Key(origen, destino, ConexionInstalacionStore.revisionWeb, com.example.rutautpnative.ui.idioma.L.codigoGoogle)) { withTimeout(4_000) { pedir(origen, destino) } }
+        if (com.example.rutautpnative.data.ConectividadService.soloDatosLocales) Resultado.Error
+        else cache.get(Key(origen, destino, ConexionInstalacionStore.revisionWeb, com.example.rutautpnative.ui.idioma.L.codigoGoogle)) { withTimeout(4_000) { pedir(origen, destino) } }
     } catch (_: TimeoutCancellationException) { Resultado.Error }
       catch (e: CancellationException) { throw e }
       catch (_: Exception) { Resultado.Error }
@@ -87,32 +88,54 @@ object DirectionsService {
 // Decodificador del formato encoded polyline de Google, escrito aquí para no
 // agregar una dependencia extra solo por PolyUtil.
 object PolylineDecoder {
-    fun decode(encoded: String, maxPoints: Int = Int.MAX_VALUE): List<LatLng> {
+    fun encode(puntos: List<LatLng>): String = buildString {
+        var latAnterior = 0L
+        var lonAnterior = 0L
+        fun escribir(delta: Long) {
+            var valor = if (delta < 0) (delta shl 1).inv() else delta shl 1
+            while (valor >= 32) {
+                append(((valor and 31) or 32).toInt().plus(63).toChar())
+                valor = valor shr 5
+            }
+            append((valor.toInt() + 63).toChar())
+        }
+        for (punto in puntos) {
+            val lat = kotlin.math.round(punto.latitude * 1e5).toLong()
+            val lon = kotlin.math.round(punto.longitude * 1e5).toLong()
+            escribir(lat - latAnterior)
+            escribir(lon - lonAnterior)
+            latAnterior = lat; lonAnterior = lon
+        }
+    }
+
+    fun decode(encoded: String): List<LatLng> =
+        requireNotNull(decodeOrNull(encoded)) { "Polilínea inválida" }
+
+    fun decodeOrNull(encoded: String, maxPoints: Int = Int.MAX_VALUE): List<LatLng>? {
+        if (encoded.isEmpty()) return null
+        val puntos = mutableListOf<LatLng>()
         var index = 0
-        fun readDelta(): Long? {
-            var value = 0L
-            for (shift in 0..30 step 5) {
-                if (index >= encoded.length) return null
-                val chunk = encoded[index++].code - 63
-                if (chunk !in 0..63) return null
-                value = value or ((chunk and 0x1f).toLong() shl shift)
-                if (chunk < 0x20) {
-                    return if ((value and 1L) == 0L) value shr 1 else (value shr 1).inv()
+        var lat = 0L
+        var lng = 0L
+        fun delta(): Long? {
+            var shift = 0
+            var acumulado = 0L
+            while (index < encoded.length && shift <= 30) {
+                val b = encoded[index++].code - 63
+                if (b !in 0..63) return null
+                acumulado = acumulado or ((b and 0x1f).toLong() shl shift)
+                if (b < 0x20) {
+                    return if ((acumulado and 1L) != 0L) (acumulado shr 1).inv() else acumulado shr 1
                 }
+                shift += 5
             }
             return null
         }
-
-        val puntos = mutableListOf<LatLng>()
-        var lat = 0L
-        var lng = 0L
         while (index < encoded.length) {
-            if (puntos.size >= maxPoints) return emptyList()
-            lat += readDelta() ?: return emptyList()
-            lng += readDelta() ?: return emptyList()
-            if (lat !in -9_000_000L..9_000_000L || lng !in -18_000_000L..18_000_000L) {
-                return emptyList()
-            }
+            if (puntos.size >= maxPoints) return null
+            lat += delta() ?: return null
+            lng += delta() ?: return null
+            if (lat !in -9_000_000L..9_000_000L || lng !in -18_000_000L..18_000_000L) return null
             puntos.add(LatLng(lat / 1e5, lng / 1e5))
         }
         return puntos

@@ -81,6 +81,25 @@ class SeguridadViewModel : ViewModel() {
     )
     val votosComunidad: StateFlow<Map<UUID, VotoComunidad>> = _votosComunidad.asStateFlow()
 
+    // Reportes y publicaciones ocultas: misma vida que los votos (la sesión).
+    private val _reportes = MutableStateFlow<Map<UUID, ReportePublicacion>>(emptyMap())
+    val reportes: StateFlow<Map<UUID, ReportePublicacion>> = _reportes.asStateFlow()
+    private val _ocultas = MutableStateFlow<Set<UUID>>(emptySet())
+    val ocultas: StateFlow<Set<UUID>> = _ocultas.asStateFlow()
+
+    fun reportar(id: UUID, reporte: ReportePublicacion, ocultar: Boolean) {
+        _reportes.value = _reportes.value + (id to reporte)
+        if (ocultar) _ocultas.value = _ocultas.value + id
+    }
+
+    fun retirarReporte(id: UUID) {
+        _reportes.value = _reportes.value - id
+        _ocultas.value = _ocultas.value - id
+    }
+
+    /// Vuelve a mostrar en el feed una publicación reportada; el reporte sigue.
+    fun mostrar(id: UUID) { _ocultas.value = _ocultas.value - id }
+
     init {
         viewModelScope.launch {
             _rutas.value = GTFSRepository.rutas()
@@ -88,7 +107,11 @@ class SeguridadViewModel : ViewModel() {
         viewModelScope.launch {
             _elegidos.value = SeguridadTilesStore.leerElegidos()
             _orden.value = SeguridadTilesStore.leerOrden()
-            LugaresStore.observar().collect { nuevos ->
+            // La sede elegida ocupa la fila fija (fc8563a de iOS).
+            kotlinx.coroutines.flow.combine(
+                LugaresStore.observar(),
+                androidx.compose.runtime.snapshotFlow { com.example.rutautpnative.data.gtfs.TransporteApp.sedeSeleccionada }
+            ) { guardados, sede -> com.example.rutautpnative.model.destinosGuardados(guardados, sede) }.collect { nuevos ->
                 _lugares.value = nuevos
                 _tiles.value = SeguridadTilesStore.reconstruir(nuevos, _elegidos.value, _orden.value)
             }

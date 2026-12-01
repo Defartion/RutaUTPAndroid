@@ -8,6 +8,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.lifecycleScope
+import com.example.rutautpnative.data.ConectividadService
+import kotlinx.coroutines.launch
 import com.example.rutautpnative.navigation.AppScreen
 import com.example.rutautpnative.data.LineasGuardadasStore
 import com.example.rutautpnative.data.LugaresStore
@@ -26,6 +29,7 @@ import com.example.rutautpnative.data.monedero.MonederoStore
 import com.example.rutautpnative.data.Persistencia
 import com.example.rutautpnative.data.tarjetas.TarjetasStore
 import com.example.rutautpnative.data.tracking.PassiveTrackingCoordinator
+import com.example.rutautpnative.data.tracking.RouteChangesStore
 import com.example.rutautpnative.data.ubicacion.LocationService
 import com.example.rutautpnative.ui.idioma.L
 import com.example.rutautpnative.navigation.*
@@ -47,6 +51,18 @@ class MainActivity : ComponentActivity() {
         // Tema hidrata sincronamente el espejo del tema para que el primer
         // frame de setContent ya vea el valor correcto (sin flash).
         L.init(this)
+        ConectividadService.init(this)
+        lifecycleScope.launch {
+            var anterior = ConectividadService.estado.value
+            ConectividadService.estado.collect { estado ->
+                if (anterior != estado && anterior != ConectividadService.Estado.COMPROBANDO) {
+                    window.decorView.announceForAccessibility(if (estado == ConectividadService.Estado.SIN_CONEXION)
+                        L.t("Sin conexión. La búsqueda usa paraderos y lugares guardados.", "No connection. Search uses stops and saved places.")
+                    else L.t("Conexión recuperada.", "Connection restored."))
+                }
+                anterior = estado
+            }
+        }
         TemaStore.init(this)
         // Temáticas y sede ANTES de setContent: la paleta de la empresa
         // guardada debe resolver el primer frame (sin flash de colores UTP),
@@ -69,6 +85,7 @@ class MainActivity : ComponentActivity() {
         LineasGuardadasStore.init(this)
         DirectionsService.init(this)
         PlacesService.init(this)
+        com.example.rutautpnative.data.places.HistorialDestinosStore.init(this)
         NegociosService.init(this)
         CuponesStore.init(this)
         MonederoStore.init(this)
@@ -95,6 +112,11 @@ class MainActivity : ComponentActivity() {
             val modoOscuro = TemaStore.oscuroActual
             RutaUTPNativeTheme(modoOscuro = modoOscuro) {
                 val router: AppRouter = viewModel()
+                LaunchedEffect(com.example.rutautpnative.data.conexion.ConexionInstalacionStore.revision) {
+                    if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                        RouteChangesStore.iniciar(this@MainActivity)
+                    }
+                }
                 //----Argumentos de depuración (Fase 8)----
                 // Puerto del `--pantalla` de iOS (DEBUG only): solo en
                 // compilaciones de desarrollo, se puede abrir directo a una
@@ -177,6 +199,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // El permiso puede haber cambiado en Ajustes con la app en segundo plano.
         LocationService.refrescarEstadoAutorizacion()
+        RouteChangesStore.iniciar(this)
         com.example.rutautpnative.data.notificaciones.NotificacionesService.refrescar()
         // Vuelve del segundo plano: reanuda la publicacion del viaje vigente
         // con el MISMO sessionId (resumeObservationSessionIfNeeded del iOS).
@@ -189,6 +212,7 @@ class MainActivity : ComponentActivity() {
         // iOS suspende el proceso poco despues de esto: el socket y el GPS
         // mueren sin despedida. Se cierra la publicacion de forma limpia.
         PassiveTrackingCoordinator.pausarParaSegundoPlano()
+        RouteChangesStore.detener()
         com.example.rutautpnative.data.notificaciones.PushRutasService.primerPlano(false)
         // Paso a segundo plano: la seña en curso y su acción pendiente se
         // cancelan SIN ejecutarla (iOS idem: "pasar a background detiene la

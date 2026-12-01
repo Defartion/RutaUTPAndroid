@@ -37,9 +37,12 @@ Esta compatibilidad se aplica al leer LugaresStore. El sello global de esquema
 | mismo | `apariencia.tematica.empresa.v1` | Temática. |
 | mismo | `inicio.sede.trabajo.id.v1`, `inicio.referencia.utp.v1`, `transporte.buses.utp.v1` | Sede y modo de transporte. |
 | mismo | `perfil.carnet.<foto/digital>.<empresa>.visible.v1` | Visibilidad de carnés por empresa. |
-| mismo | `mapa.micros-visibles.v1` | Límite de vehículos; 0 significa todos. |
+| mismo | `mapa.micros-visibles.v1` | Límite de vehículos, de 5 a 25; el valor anterior 0 se interpreta como 25. |
+| mismo | `mapa.historial.destinos.v1` | Hasta veinte destinos recientes elegidos, eliminables desde la hoja de búsqueda. |
 | mismo | `notificaciones.config.v1`, `notificaciones.alarmas.v1` | Agenda JSON e identificadores de alarmas locales. |
 | `rutautp.tracking` | `rutautp.passive-tracking-consent` | Consentimiento para contribuir con ubicación. |
+| mismo | `rutautp.passive-tracking-background.v1` | Consentimiento independiente, desactivado por defecto, para mantener el servicio de ubicación durante un viaje. |
+| `rutautp.conectividad` | `conectividad.modo.offline.v1` | Preferencia manual de búsqueda y caminatas con datos del teléfono. |
 | mismo | `rutautp.boarding-place-notes.v1` | Hasta 200 referencias locales de subida. |
 | mismo | `tracking.radioParadero`, `tracking.velocidadDemo` | Ajustes de demostración. |
 | `rutautp.push` | `notificaciones.push.*` | Activación FCM, UUID de instalación, revisión creciente y eventos recibidos. Excluido de copia y transferencia del sistema. |
@@ -65,6 +68,14 @@ credencial MQTT. No se incluyen credenciales de servicio Firebase en Android.
   checkpoint no concede una autorización de simulación: hace falta control vigente.
 - `files/recuperacion/*.json`: respaldos anteriores al restablecimiento explícito
   de lugares, líneas, monedero o notificaciones. Se pueden exportar desde Perfil.
+- `files/recuperacion/{manual,automatica,importada}-<uuid>.json`: respaldos manuales
+  (`RespaldoDatos`), con `version`, `tipo`, `fecha`, `claves` y `valores`. Solo
+  incluyen y restauran `lugares_json`, `lineas_json`, `elegidos`, `orden`,
+  `cupones_ids`, `rutautp.boarding-place-notes.v1`, el contacto de emergencia,
+  `perfil_telefono`, `perfil_correoPersonal`, `idioma_codigo`, `isDarkMode`,
+  `senias_modo_activado` y `perfil_compartirUbicacion`. Restaurar guarda antes una
+  copia `automatica` de los valores sustituidos. Nunca incluyen credenciales,
+  tarjetas, monedero, fotos ni la empresa o la sede.
 
 Un JSON ilegible de esos cuatro grupos se conserva y bloquea su sobrescritura
 normal. El restablecimiento solicitado primero archiva el contenido y después

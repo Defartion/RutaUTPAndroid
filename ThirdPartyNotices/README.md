@@ -46,11 +46,10 @@ en el modelo `FotoComunidad.kt` y se muestran en el detalle de cada post.
 
 ## Marcas
 
-- El selector de temáticas usa los recursos locales de `assets/marcas/`
-  cuando están disponibles (Interbank, Inkafarma, Mifarma y Don Belisario);
-  para las demás empresas conserva los discos con iniciales. La procedencia
-  de los recursos del origen iOS está en `ios-main/Marcas/`. Los nombres de
-  empresas son referencias para el selector de sede de trabajo.
+- El selector de temáticas usa los diez logos del selector iOS como
+  recursos Android `logo_empresa_*`. Los PNG se conservan y los SVG se
+  convierten a VectorDrawable. La app aplica la tinta monocromática al
+  mostrarlos. La procedencia de los logos está en `ios-main/Marcas/`.
 - Las billeteras del monedero son parodias: **"Yapo"/"Plun"**, con cuentas
   inventadas. Ninguna app de pagos reales leerá esos QR como un cobro.
 

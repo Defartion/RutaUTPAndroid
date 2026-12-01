@@ -40,6 +40,6 @@ internal class CamaraGoogle(private val estado: CameraPositionState) : ControlCa
         if (puntos.isEmpty() || !com.example.rutautpnative.data.google.ServiciosGoogle.mapaConfigurado) return
         val bounds = LatLngBounds.builder()
         puntos.forEach(bounds::include)
-        estado.animate(CameraUpdateFactory.newLatLngBounds(bounds.build(), 120))
+        estado.animate(CameraUpdateFactory.newLatLngBounds(bounds.build(), 48))
     }
 }

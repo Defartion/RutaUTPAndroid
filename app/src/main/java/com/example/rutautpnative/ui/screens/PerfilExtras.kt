@@ -22,7 +22,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import com.example.rutautpnative.data.ConectividadService
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.example.rutautpnative.data.gtfs.GTFSRepository
 import com.example.rutautpnative.data.gtfs.ResultadoCatalogo
 import com.example.rutautpnative.data.gtfs.TransporteApp
@@ -37,6 +41,9 @@ import com.example.rutautpnative.ui.theme.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OfflineMapSheet(onCerrar: () -> Unit) {
+    val manual by ConectividadService.manual.collectAsState()
+    val red by ConectividadService.estado.collectAsState()
+    val vista = LocalView.current
     var comprobando by remember { mutableStateOf(true) }
     var numeroRutas by remember { mutableStateOf(0) }
     var revision by remember { mutableStateOf(0) }
@@ -65,6 +72,22 @@ fun OfflineMapSheet(onCerrar: () -> Unit) {
                 Text(L.t("Modo offline", "Offline mode"), style = HeadlineSm, color = OnSurface, modifier = Modifier.weight(1f))
                 TextButton(onClick = onCerrar) { Text(L.t("Listo", "Done")) }
             }
+            Text(when (red) {
+                ConectividadService.Estado.COMPROBANDO -> L.t("Comprobando conexión…", "Checking connection…")
+                ConectividadService.Estado.CONECTADO -> L.t("Conectado", "Connected")
+                ConectividadService.Estado.SIN_CONEXION -> L.t("Sin conexión", "No connection")
+            }, style = BodySm, color = OnSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(L.t("Modo offline", "Offline mode"), style = BodyMdMedium, modifier = Modifier.weight(1f))
+                Switch(checked = manual, onCheckedChange = { activo ->
+                    ConectividadService.establecerManual(activo)
+                    vista.announceForAccessibility(if (activo) L.t("Modo offline activado", "Offline mode on")
+                    else L.t("Modo offline desactivado.", "Offline mode off."))
+                })
+            }
+            Text(L.t("Úsalo con mala señal o para ahorrar datos: el Mapa busca entre paraderos y lugares guardados y estima las caminatas al instante. Si pierdes la conexión, se aplica solo.",
+                "Use it with a poor signal or to save data: the Map searches stops and saved places and estimates walks instantly. If you lose the connection, it applies automatically."),
+                style = BodySm, color = OnSurfaceVariant)
             Spacer(Modifier.height(12.dp))
             Box(
                 modifier = Modifier
@@ -108,8 +131,8 @@ fun OfflineMapSheet(onCerrar: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     L.t(
-                        "Los recorridos y paraderos vienen incluidos en la app. No necesitas descargarlos ni activar un interruptor para consultarlos sin internet.",
-                        "Routes and stops are included in the app. No download or switch is needed to view them offline."
+                        "Los recorridos y paraderos vienen incluidos en la app; no hace falta descargarlos.",
+                        "Routes and stops are included in the app; there is no need to download them."
                     ),
                     style = BodySm, color = OnSurfaceVariant
                 )
@@ -230,6 +253,36 @@ fun AyudaAccesibilidadSheet(onCerrar: () -> Unit) {
                     L.t("Desliza con dos dedos para ver más contenido.", "Swipe with two fingers to scroll."),
                 L.t("Acciones adicionales", "Additional actions") to
                     L.t("En controles con acciones, el menú de TalkBack permite elegir opciones como abrir un reporte o mover un punto del mapa.", "On controls with actions, the TalkBack menu lets you choose options such as opening a report or moving a map point.")
+            ).forEach { (titulo, texto) ->
+                Text(titulo, style = BodySmMedium, color = OnSurface)
+                Text(texto, style = BodyXs, color = OnSurfaceVariant)
+                Spacer(Modifier.height(8.dp))
+            }
+            Spacer(Modifier.height(10.dp))
+
+            //----En RutaUTP: cómo se usan con TalkBack las funciones recientes (18cbd39 de iOS)----
+            Text(L.t("En RutaUTP", "In RutaUTP"), style = BodyMdMedium, color = OnSurface,
+                modifier = Modifier.semantics { heading() })
+            Spacer(Modifier.height(8.dp))
+            listOf(
+                L.t("Publicaciones de Comunidad", "Community posts") to
+                    L.t("En Seguridad, elige una publicación y abre el menú de TalkBack para escuchar sus acciones: Útil, No útil, Ampliar foto y Reportar publicación.",
+                        "In Safety, choose a post and open the TalkBack menu to hear its actions: Useful, Not useful, Enlarge photo and Report post."),
+                L.t("Reportar una publicación", "Report a post") to
+                    L.t("Dentro de la publicación, el botón Reportar abre los motivos: información falsa, derechos de autor o de imagen, ofensas, datos personales o spam. El motivo elegido se anuncia como seleccionado.",
+                        "Inside the post, the Report button opens the reasons: false information, copyright or image rights, offensive content, personal information or spam. The chosen reason is announced as selected."),
+                L.t("Ver una foto", "View a photo") to
+                    L.t("Toca dos veces la foto para abrirla a pantalla completa. Usa las acciones Ampliar y Reducir del menú de TalkBack, y el botón Cerrar para salir.",
+                        "Double-tap the photo to open it full screen. Use the Zoom in and Zoom out actions in the TalkBack menu, and the Close button to exit."),
+                L.t("Ayuda cercana", "Help nearby") to
+                    L.t("En Seguridad, sección Ayuda, Comisarías, Salud y Bomberos abren un mapa con los lugares más cercanos y su distancia.",
+                        "In Safety, Help section, Police stations, Healthcare and Fire stations open a map with the nearest places and their distance."),
+                L.t("Sin conexión", "Offline") to
+                    L.t("TalkBack avisa cuando se pierde o se recupera la conexión. Sin internet, el buscador del Mapa ofrece paraderos y lugares guardados. El Modo offline se activa en Perfil.",
+                        "TalkBack tells you when the connection is lost or restored. Without internet, the Map search offers stops and saved places. Turn on Offline mode in Profile."),
+                L.t("Respaldos guardados", "Saved backups") to
+                    L.t("En Perfil, crea, importa, restaura o exporta copias de tus datos. En la lista, el botón Más opciones permite exportar o eliminar un respaldo.",
+                        "In Profile, create, import, restore or export copies of your data. In the list, the More options button lets you export or delete a backup.")
             ).forEach { (titulo, texto) ->
                 Text(titulo, style = BodySmMedium, color = OnSurface)
                 Text(texto, style = BodyXs, color = OnSurfaceVariant)

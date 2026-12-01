@@ -2,7 +2,9 @@ package com.example.rutautpnative.data.tracking
 
 import android.os.Handler
 import android.os.Looper
+import com.example.rutautpnative.data.directions.PolylineDecoder
 import com.example.rutautpnative.ui.idioma.L
+import com.google.android.gms.maps.model.LatLng
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -31,22 +33,25 @@ import java.util.UUID
 import javax.net.ssl.SSLSocketFactory
 
 //----Cambios de ruta en vivo (puerto del RouteChangesService.swift)----
-// Tercer canal MQTT (gemelo de ocupacion): los pasajeros reportan obras,
-// cierres o desvíos sobre una línea. El servidor publica los cambios confirmados
-// y su vigencia, con un cuórum configurable de al menos dos cuentas.
+// Canal MQTT de incidencias compartidas, compatible con servidores de ambas
+// referencias de iOS. El servidor fija el quórum y la vigencia de cada motivo.
 //   - Suscribe:  rutautp/cambios/estado             (snapshot de alertas)
 //               rutautp/cambios/{principal}/recibo
 //   - Publica:   rutautp/cambios/{principal}/reporte
 //   - Reporte:  {schemaVersion:1, requestId, routeId, reason, lat, lon, place, timestamp}
-//   - Alerta:   {id, routeId, reason, lat, lon, place, confirmations, expiresAt, path?}
-//   - Snapshot: {schemaVersion:1, timestamp, quorum?, alerts:[Alerta]}
+//   - Alerta:   {id, routeId, reason, lat, lon, place, confirmations, expiresAt}
+//   - Snapshot: {schemaVersion:1, timestamp, alerts:[Alerta]}
 class RouteChangesService(private val config: MQTTConfiguration, context: android.content.Context? = null) {
     private val appContext = context?.applicationContext
 
     enum class MotivoCambio(val valorPayload: String) {
         OBRAS("works"),
         CIERRE("closure"),
-        DESVIO("detour")
+        DESVIO("detour"),
+        TRAFICO("traffic"),
+        CHOQUE("crash");
+
+        val cambiaRecorrido: Boolean get() = this != TRAFICO && this != CHOQUE
     }
 
     @Serializable
@@ -59,31 +64,68 @@ class RouteChangesService(private val config: MQTTConfiguration, context: androi
         @SerialName("place") val place: String,
         @SerialName("confirmations") val confirmations: Int,
         @SerialName("expiresAt") val expiresAt: Double,
-        @SerialName("simulated") val simulated: Boolean = false,
-        @SerialName("path") val path: String? = null
+        val via: String? = null,
+        val endLat: Double? = null,
+        val endLon: Double? = null,
+        val path: String? = null,
+        val simulated: Boolean? = null
     ) {
         val vigenteHastaTexto: String
-            get() = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date((expiresAt * 1000).toLong()))
+            get() {
+                val fecha = Date((expiresAt * 1000).toLong())
+                val dias = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+                val formato = if (dias.format(fecha) == dias.format(Date())) "HH:mm" else "EEE HH:mm"
+                return SimpleDateFormat(formato, Locale.getDefault()).format(fecha)
+            }
 
         val motivo: MotivoCambio?
             get() = MotivoCambio.entries.firstOrNull { it.valorPayload == reason }
+
+        val coordenada: LatLng get() = LatLng(lat, lon)
+        val coordenadaFin: LatLng?
+            get() = if (endLat != null && endLon != null) LatLng(endLat, endLon) else null
+        val calleNueva: List<LatLng>
+            get() = if (motivo?.cambiaRecorrido == true) {
+                path?.let { PolylineDecoder.decodeOrNull(it, 200) }.orEmpty()
+            } else emptyList()
     }
 
     @Serializable
-    private data class SnapshotJSON(
+    internal data class SnapshotJSON(
         @SerialName("schemaVersion") val schemaVersion: Int = 0,
         @SerialName("timestamp") val timestamp: Double = 0.0,
-        @SerialName("alerts") val alerts: List<AlertaCambio> = emptyList(),
-        @SerialName("quorum") val quorum: Int? = null
-    )
+        val quorum: Int? = null,
+        @SerialName("alerts") val alerts: List<AlertaCambio> = emptyList()
+    ) {
+        val minimo: Int get() = maxOf(MIN_CUENTAS_CONFIRMACION, quorum ?: MIN_CUENTAS_CONFIRMACION)
+
+        fun alertasValidas(ahora: Double): List<AlertaCambio> {
+            val vistas = HashSet<String>()
+            return alerts.filter { a ->
+                a.confirmations >= minimo && a.expiresAt.isFinite() &&
+                    a.expiresAt > ahora && a.expiresAt <= ahora + VIDA_MAX_CAMBIO_S &&
+                    a.lat in -90.0..90.0 && a.lon in -180.0..180.0 &&
+                    a.place.length <= 120 && (a.via?.length ?: 0) <= 80 &&
+                    (a.path?.toByteArray()?.size ?: 0) <= 4_000 &&
+                    (a.endLat == null) == (a.endLon == null) &&
+                    (a.endLat == null || a.endLat in -90.0..90.0) &&
+                    (a.endLon == null || a.endLon in -180.0..180.0) &&
+                    a.motivo != null && vistas.add(a.id)
+            }.map { a ->
+                if (a.path != null && PolylineDecoder.decodeOrNull(a.path, 200) == null) {
+                    a.copy(path = null)
+                } else a
+            }
+        }
+    }
 
     @Serializable
     private data class ReciboJSON(
         @SerialName("requestId") val requestId: String = "",
         @SerialName("accepted") val accepted: Boolean = false,
         @SerialName("code") val code: String = "",
-        @SerialName("confirmations") val confirmations: Int? = null,
-        @SerialName("required") val required: Int? = null
+        val confirmations: Int? = null,
+        val required: Int? = null
     )
 
     @Serializable
@@ -95,7 +137,11 @@ class RouteChangesService(private val config: MQTTConfiguration, context: androi
         @SerialName("lat") val lat: Double,
         @SerialName("lon") val lon: Double,
         @SerialName("place") val place: String,
-        @SerialName("timestamp") val timestamp: Double
+        @SerialName("timestamp") val timestamp: Double,
+        val via: String? = null,
+        val endLat: Double? = null,
+        val endLon: Double? = null,
+        val path: String? = null
     )
 
     //----Estado observable----
@@ -107,6 +153,9 @@ class RouteChangesService(private val config: MQTTConfiguration, context: androi
 
     private val _quorum = MutableStateFlow(MIN_CUENTAS_CONFIRMACION)
     val quorum: StateFlow<Int> = _quorum.asStateFlow()
+
+    private val _reportesAceptados = MutableStateFlow(0)
+    val reportesAceptados: StateFlow<Int> = _reportesAceptados.asStateFlow()
 
     private val _enviando = MutableStateFlow(false)
     val enviando: StateFlow<Boolean> = _enviando.asStateFlow()
@@ -132,10 +181,10 @@ class RouteChangesService(private val config: MQTTConfiguration, context: androi
     val topicReporte = "rutautp/cambios/${config.principal}/reporte"
 
     companion object {
-        const val MAX_BYTES_SNAPSHOT = 300_000
+        const val MAX_BYTES_SNAPSHOT = 900_000
         const val MAX_ALERTAS_SNAPSHOT = 500
         const val MIN_CUENTAS_CONFIRMACION = 2
-        private const val VIDA_MAX_CAMBIO_S = 24 * 3600 + 10.0
+        const val VIDA_MAX_CAMBIO_S = 86_410.0     // 24 h + margen de reloj
         const val FRESCO_SNAPSHOT_S = 20.0
         const val TIMEOUT_RECIBO_S = 12.0
         const val INTERVALO_REFRESCO_MS = 1_000L
@@ -169,14 +218,19 @@ class RouteChangesService(private val config: MQTTConfiguration, context: androi
         } catch (e: Exception) {
             android.util.Log.w("RouteChanges", "disconnect fallo", e)
         }
-        cliente?.close()
+        runCatching { cliente?.close() }
         cliente = null
     }
 
     //----Envio (guard: listo && !enviando, como el iOS)----
 
-    fun enviar(routeId: String, motivo: MotivoCambio, lat: Double, lon: Double, place: String) {
+    fun enviar(
+        routeId: String, motivo: MotivoCambio, lat: Double, lon: Double, place: String,
+        via: String? = null, fin: LatLng? = null, path: String? = null
+    ) {
+        refrescar(System.currentTimeMillis() / 1000.0)
         if (!config.puedeContribuir || !corriendo || !_listo.value || _enviando.value) return
+        val puntoFinal = fin.takeIf { motivo.cambiaRecorrido }
         val id = UUID.randomUUID().toString()
         requestIdPendiente = id
         enviadoEnS = System.currentTimeMillis() / 1000.0
@@ -190,7 +244,11 @@ class RouteChangesService(private val config: MQTTConfiguration, context: androi
             lat = lat,
             lon = lon,
             place = place,
-            timestamp = System.currentTimeMillis() / 1000.0
+            timestamp = enviadoEnS,
+            via = via?.trim()?.takeIf { motivo.cambiaRecorrido && it.length in 3..80 },
+            endLat = puntoFinal?.latitude,
+            endLon = puntoFinal?.longitude,
+            path = path?.takeIf { puntoFinal != null && PolylineDecoder.decodeOrNull(it, 120) != null }
         )
         try {
             val mensaje = MqttMessage(json.encodeToString(ReporteJSON.serializer(), payload).toByteArray())
@@ -223,24 +281,9 @@ class RouteChangesService(private val config: MQTTConfiguration, context: androi
         val ultimo = timestampUltimoSnapshot
         if (ultimo != null && snapshot.timestamp < ultimo) return@post
         timestampUltimoSnapshot = snapshot.timestamp
-        val minimo = (snapshot.quorum ?: MIN_CUENTAS_CONFIRMACION).coerceAtLeast(MIN_CUENTAS_CONFIRMACION)
-        _quorum.value = minimo
 
-        // Filtrado de defensa en profundidad (el backend ya valido; igual que
-        // el iOS, el cliente vuelve a chequear cada alerta).
-        val vistas = HashSet<String>()
-        val validas = snapshot.alerts.filter { a ->
-            a.confirmations >= minimo &&
-                a.expiresAt.isFinite() &&
-                a.expiresAt > ahora &&
-                a.expiresAt <= ahora + VIDA_MAX_CAMBIO_S &&
-                a.lat in -90.0..90.0 &&
-                a.lon in -180.0..180.0 &&
-                a.place.length <= 120 &&
-                MotivoCambio.entries.any { it.valorPayload == a.reason } &&
-                vistas.add(a.id)   // dedup por id
-        }
-        _alertas.value = validas
+        _quorum.value = snapshot.minimo
+        _alertas.value = snapshot.alertasValidas(ahora)
         refrescar(ahora)
     }
 
@@ -253,29 +296,34 @@ class RouteChangesService(private val config: MQTTConfiguration, context: androi
             return@post
         }
         if (requestIdPendiente == null || recibo.requestId != requestIdPendiente) return@post
+        if (System.currentTimeMillis() / 1000.0 - enviadoEnS >= TIMEOUT_RECIBO_S) return@post
 
         requestIdPendiente = null
         _enviando.value = false
+        if (recibo.accepted) _reportesAceptados.value += 1
 
-        val minimo = (recibo.required ?: _quorum.value).coerceAtLeast(MIN_CUENTAS_CONFIRMACION)
         _resultado.value = when {
             recibo.accepted && recibo.code == "confirmed" ->
                 L.f(
                     "Reporte recibido. Ya lo confirman {0} cuentas distintas y se muestra en el mapa.",
                     "Report received. {0} different accounts now confirm it and it shows on the map.",
-                    (recibo.confirmations ?: minimo).toString()
+                    (recibo.confirmations ?: _quorum.value).toString()
                 )
             recibo.accepted ->
                 L.f(
                     "Reporte recibido. Van {0} de {1} cuentas distintas necesarias para mostrarlo en el mapa.",
                     "Report received. {0} of the {1} different accounts needed to show it on the map.",
-                    (recibo.confirmations ?: 1).toString(),
-                    minimo.toString()
+                    (recibo.confirmations ?: 1).toString(), (recibo.required ?: _quorum.value).toString()
                 )
             recibo.code == "off_route" ->
                 L.t(
                     "El punto está lejos de esta ruta. Revisa la línea y el lugar.",
                     "The point is far from this route. Check the line and location."
+                )
+            recibo.code == "invalid_path" ->
+                L.t(
+                    "No se pudo usar el recorrido grabado. Quítalo y vuelve a enviar en 30 segundos.",
+                    "The recorded route couldn't be used. Remove it and send again in 30 seconds."
                 )
             recibo.code == "rate_limit" ->
                 L.t(

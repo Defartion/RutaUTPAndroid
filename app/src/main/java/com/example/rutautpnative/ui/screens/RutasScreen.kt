@@ -72,12 +72,15 @@ fun RutasScreen(router: AppRouter, viewModel: RutasViewModel = viewModel()) {
             if (ruta == null) RutasCatalogo(filtro.rutas, filtro.distancias, cerca, cargando, error, busqueda,
                 viewModel::actualizarBusqueda, { viewModel.cargar(true) }, { viewModel.filtrarCercaDe(null) },
                 { seleccionada = it }, { galeria = true }, lista)
-            else DetalleRutaActual(ruta, { seleccionada = null }, { navegando = ruta }, { modelo = ruta })
+            else {
+                val vigente = rutas.firstOrNull { it.id == ruta.id } ?: ruta
+                DetalleRutaActual(vigente, { seleccionada = null }, { navegando = vigente }, { modelo = vigente })
+            }
         }
     }
     if (galeria) Transportes3DScreen(onCerrar = { galeria = false })
     modelo?.let { Transportes3DScreen(it) { modelo = null } }
-    navegando?.let { NavegacionScreen(it) { navegando = null } }
+    navegando?.let { original -> NavegacionScreen(rutas.firstOrNull { it.id == original.id } ?: original) { navegando = null } }
 }
 
 @Composable
@@ -167,6 +170,8 @@ internal fun DetalleRutaActual(ruta: RutaGTFS, onBack: () -> Unit, onNavegar: ()
                         Column(Modifier.weight(1f)) { Text(ruta.empresa, style = HeadlineSm, color = OnSurface); Text(L.t("Línea ", "Line ") + ruta.lineaConLetra, style = BodySm, color = OnSurfaceVariant) }
                     }
                     Text(ruta.recorrido, style = BodySm, color = OnSurfaceVariant)
+                    if (ruta.recorridoConCambios) Text(L.t("RECORRIDO CON CAMBIOS", "ROUTE WITH CHANGES"),
+                        style = LabelCapsMd, color = AppPrimary)
                     HorizontalDivider(color = OutlineVariant.copy(alpha = .3f))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { DatoBreveRuta(Icons.Filled.Schedule, L.t("Frecuencia", "Frequency")); Text(ruta.frecuenciaTexto, style = BodyMdMedium, color = OnSurface) }
                 }

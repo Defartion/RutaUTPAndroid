@@ -1,5 +1,7 @@
 package com.example.rutautpnative.ui.screens
 
+import com.example.rutautpnative.model.afiliacionPerfil
+
 import android.graphics.Bitmap
 import android.view.accessibility.AccessibilityManager
 import android.content.Context
@@ -42,7 +44,7 @@ fun PerfilScreen(router: AppRouter) {
     val contexto = LocalContext.current
     val empresa = TematicaEmpresaStore.seleccion
     val scope = rememberCoroutineScope()
-    val nombre = "Joaquín Díaz"
+    val nombre = com.example.rutautpnative.model.CuentaPerfil.muestra.nombre
     val modoSenias by SeniasPrefs.observarActivo().collectAsState(initial = false)
     val foto by produceState<Bitmap?>(null, ProfileImageStore.revision) { value = ProfileImageStore.cargar(contexto) }
     val carnetGuardado by produceState(false, CarnetImageStore.revision, empresa.id) { value = CarnetImageStore.existe(contexto, empresa.id) }
@@ -56,6 +58,8 @@ fun PerfilScreen(router: AppRouter) {
     var credenciales by remember { mutableStateOf(false) }
     var respaldos by remember { mutableStateOf(false) }
     var offline by remember { mutableStateOf(false) }
+    val red by ConectividadService.estado.collectAsState()
+    val offlineManual by ConectividadService.manual.collectAsState()
     var accesibilidad by remember { mutableStateOf(false) }
     var recargar by remember { mutableStateOf(false) }
     var qr by remember { mutableStateOf(false) }
@@ -66,7 +70,7 @@ fun PerfilScreen(router: AppRouter) {
     var ubicacionInfo by remember { mutableStateOf(false) }
     var ampliarUbicacion by remember { mutableStateOf(false) }
     val talkback = (contexto.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager)?.isTouchExplorationEnabled == true
-    val rol = if (empresa == TematicaEmpresa.UTP) L.t("ESTUDIANTE UTP", "UTP STUDENT") else L.t("COLABORADOR · ", "EMPLOYEE · ") + empresa.nombre.uppercase()
+    val rol = empresa.afiliacionPerfil
 
     Scaffold(containerColor = AppBackground, contentWindowInsets = WindowInsets(0, 0, 0, 0), bottomBar = { BottomNavBar(router) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).statusBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
@@ -90,7 +94,7 @@ fun PerfilScreen(router: AppRouter) {
                     FilaPerfil(Icons.Filled.CreditCard, L.t("Mis tarjetas", "My cards"), L.t("Referencias locales · sin pagos", "Local references · no payments")) { tarjetas = true }
                 }
             }
-            MisCuponesSection(cupones, { router.navigate(AppScreen.MapaPrincipal) }, { negocio -> scope.launch { CuponesStore.alternarCupon(negocio) } }, { detalleNegocio = it })
+            MisCuponesSection(cupones, { router.navigate(AppScreen.TrackingDemo) }, { negocio -> scope.launch { CuponesStore.alternarCupon(negocio) } }, { detalleNegocio = it })
 
             if (TransporteApp.busesUTPDisponibles) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(L.t("Transporte", "Transport"), style = HeadlineSm, color = OnSurface)
@@ -108,7 +112,11 @@ fun PerfilScreen(router: AppRouter) {
                         if (com.example.rutautpnative.data.conexion.ConexionInstalacionStore.receptor() == null) L.t("Sin cuenta en este teléfono", "No account on this phone") else L.t("Cuenta guardada", "Account saved")
                     }) { conexionTransporte = true }
                 SeparadorPerfil()
-                FilaPerfil(Icons.Filled.CloudOff, L.t("Modo offline", "Offline mode")) { offline = true }
+                FilaPerfil(Icons.Filled.CloudOff, L.t("Modo offline", "Offline mode"), when {
+                    offlineManual -> L.t("Activado", "On")
+                    red == ConectividadService.Estado.SIN_CONEXION -> L.t("Sin conexión · automático", "No connection · automatic")
+                    else -> L.t("Automático", "Automatic")
+                }) { offline = true }
             }
             SeccionPerfil(L.t("Accesibilidad", "Accessibility")) {
                 SwitchPerfil(Icons.Filled.SignLanguage, L.t("Modo Señas", "Sign Language Mode"), modoSenias) { activo ->
@@ -150,7 +158,7 @@ fun PerfilScreen(router: AppRouter) {
     if (tarjetas) MetodosPagoSheet { tarjetas = false }
     if (digital) CarneDigitalScreen(nombre, empresa) { digital = false }
     if (fotoCarnet) VisorFotoCarnet(empresa) { fotoCarnet = false }
-    detalleNegocio?.let { NegocioDetailCard(it, com.google.android.gms.maps.model.LatLng(it.latitud, it.longitud), onCerrar = { detalleNegocio = null }) }
+    detalleNegocio?.let { NegocioDetalleSheet(it, com.google.android.gms.maps.model.LatLng(it.latitud, it.longitud), onCerrar = { detalleNegocio = null }) }
     if (ubicacionInfo) AlertDialog(onDismissRequest = { ubicacionInfo = false }, title = { Text(L.t("Preferencia guardada", "Preference saved")) }, text = { Text(L.t("Este ajuste no cambia los permisos de GPS. El mapa y la contribución de viajes se controlan por separado.", "This setting does not change GPS permissions. Map location and trip contributions are controlled separately.")) }, confirmButton = { TextButton(onClick = { ubicacionInfo = false }) { Text(L.t("Entendido", "Got it")) } })
 }
 

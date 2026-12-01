@@ -4,9 +4,6 @@
     "Guarda los puntos que te sirvan": "Guarda los puntos que te sirven",
     "Elegir de contactos": "Elegir de Contactos",
     "Número principal": "Teléfono principal",
-    "Código UTP": "CÓDIGO UTP",
-    "Campus": "CAMPUS",
-    "Pagar": "PAGAR",
     "Abrir ajustes": "Abrir Ajustes",
     "Eliminar de guardados": "Quitar de guardados",
     "Subida más cercana": "Más cercana",
@@ -20,10 +17,8 @@
     "ESTADO DEL VIAJE": "Estado del viaje",
     "Hacia": "Hacia ",
     "Luego camina {0} m hasta tu destino": "Luego camina {0} m hasta tu destino.",
-    "vence": "Vence: ",
     "PRINCIPAL": "Principal",
     "¿Eliminar referencia?": "Eliminar referencia",
-    "Demo": "DEMO",
     "Restante: ": "Restante",
     "Por recorrer: ": "Por recorrer",
     "Paraderos: ": "PARADEROS",
@@ -41,19 +36,27 @@
     "A {0} m del lugar": "a {0} m del lugar",
     "RED": "Red",
     "ÚLTIMOS 4 DÍGITOS": "Últimos 4 dígitos",
-    "TRACKING DEMO": "DEMO DE SEGUIMIENTO",
-    "GPS OFF": "GPS DESACTIVADO",
-    "GPS ON": "GPS ACTIVO",
     "Toma el micro": "Toma el micro ",
-    "Destino: ": "DESTINO",
     "Baja en": "Baja en ",
     "Camina": "Camina ",
     "Llegada: ": "Llegada",
     "puntos GPS: ": "Puntos GPS"
   },
   "entries": {
-    "Menú": { "en": "Set menu", "fr": "Menu du jour", "pt-BR": "Prato do dia", "de": "Tagesmenü", "zh-Hans": "套餐" },
-    "Burger": { "en": "Burger", "fr": "Burger", "pt-BR": "Hambúrguer", "de": "Burger", "zh-Hans": "汉堡" },
+    "Menú": {
+      "en": "Set menu",
+      "fr": "Menu du jour",
+      "pt-BR": "Prato do dia",
+      "de": "Tagesmenü",
+      "zh-Hans": "套餐"
+    },
+    "Burger": {
+      "en": "Burger",
+      "fr": "Burger",
+      "pt-BR": "Hambúrguer",
+      "de": "Burger",
+      "zh-Hans": "汉堡"
+    },
     "A {0} de ti": {
       "en": "{0} from you",
       "fr": "À {0} de vous",
@@ -368,13 +371,6 @@
       "pt-BR": "Confirmados pela comunidade, válidos por 15 min",
       "de": "Von der Community bestätigt, 15 Min. gültig",
       "zh-Hans": "社区已确认，有效期 15 分钟"
-    },
-    "Reporte enviado": {
-      "en": "Report sent",
-      "fr": "Signalement envoyé",
-      "pt-BR": "Relato enviado",
-      "de": "Meldung gesendet",
-      "zh-Hans": "报告已发送"
     },
     "Gracias por colaborar con la comunidad.": {
       "en": "Thanks for contributing to the community.",
@@ -719,13 +715,6 @@
       "de": "Die Einstellungen konnten nicht gelöscht werden.",
       "zh-Hans": "无法清除设置。"
     },
-    "Borrar": {
-      "en": "Clear",
-      "fr": "Effacer",
-      "pt-BR": "Limpar",
-      "de": "Löschen",
-      "zh-Hans": "清除"
-    },
     "Número alternativo (opcional)": {
       "en": "Alternative phone (optional)",
       "fr": "Téléphone alternatif (facultatif)",
@@ -760,13 +749,6 @@
       "pt-BR": "Excluir contato?",
       "de": "Kontakt löschen?",
       "zh-Hans": "删除联系人？"
-    },
-    "Modalidad": {
-      "en": "Modality",
-      "fr": "Modalité",
-      "pt-BR": "Modalidade",
-      "de": "Studienform",
-      "zh-Hans": "学习形式"
     },
     "CONTACTO": {
       "en": "CONTACT",
@@ -838,41 +820,6 @@
       "de": "Die Kamera ist auf diesem Gerät nicht verfügbar.",
       "zh-Hans": "此设备的相机不可用。"
     },
-    "Inicio del recorrido": {
-      "en": "Route start",
-      "fr": "Début du parcours",
-      "pt-BR": "Início do percurso",
-      "de": "Streckenbeginn",
-      "zh-Hans": "路线起点"
-    },
-    "Cerrar recorrido": {
-      "en": "Close route",
-      "fr": "Fermer le parcours",
-      "pt-BR": "Fechar percurso",
-      "de": "Strecke schließen",
-      "zh-Hans": "关闭路线"
-    },
-    "Ir a mi ubicación": {
-      "en": "Go to my location",
-      "fr": "Aller à ma position",
-      "pt-BR": "Ir para minha localização",
-      "de": "Zu meinem Standort",
-      "zh-Hans": "前往我的位置"
-    },
-    "Ver recorrido completo": {
-      "en": "Show entire route",
-      "fr": "Afficher tout le parcours",
-      "pt-BR": "Mostrar percurso completo",
-      "de": "Gesamte Strecke anzeigen",
-      "zh-Hans": "显示完整路线"
-    },
-    "Tu ubicación": {
-      "en": "Your location",
-      "fr": "Votre position",
-      "pt-BR": "Sua localização",
-      "de": "Dein Standort",
-      "zh-Hans": "你的位置"
-    },
     "No pudimos obtener tu ubicación. Revisa el permiso de RutaUTP y vuelve a intentarlo.": {
       "en": "We could not get your location. Check RutaUTP's permission and try again.",
       "fr": "Impossible d'obtenir votre position. Vérifiez l'autorisation de RutaUTP et réessayez.",
@@ -886,13 +833,6 @@
       "pt-BR": "Alguns dados salvos não puderam ser lidos. Os originais foram preservados. Abra Perfil → Backups salvos.",
       "de": "Einige gespeicherte Daten sind nicht lesbar. Die Originale bleiben erhalten. Öffne Profil → Gespeicherte Sicherungen.",
       "zh-Hans": "部分已保存数据无法读取，原始数据已保留。请打开个人资料 → 已保存备份。"
-    },
-    "Líneas guardadas": {
-      "en": "Saved routes",
-      "fr": "Lignes enregistrées",
-      "pt-BR": "Linhas salvas",
-      "de": "Gespeicherte Linien",
-      "zh-Hans": "已收藏线路"
     },
     "No se pudo cargar el catálogo de rutas.": {
       "en": "Could not load the route catalog.",
@@ -1069,20 +1009,6 @@
       "de": "Verbunden",
       "zh-Hans": "已连接"
     },
-    "Conectando…": {
-      "en": "Connecting…",
-      "fr": "Connexion…",
-      "pt-BR": "Conectando…",
-      "de": "Verbindung wird hergestellt…",
-      "zh-Hans": "正在连接…"
-    },
-    "Sin conexión": {
-      "en": "Offline",
-      "fr": "Hors connexion",
-      "pt-BR": "Sem conexão",
-      "de": "Offline",
-      "zh-Hans": "离线"
-    },
     "Inactivo": {
       "en": "Inactive",
       "fr": "Inactif",
@@ -1110,20 +1036,6 @@
       "pt-BR": "Ocultar transportes",
       "de": "Verkehrsmittel ausblenden",
       "zh-Hans": "隐藏车辆"
-    },
-    "{0} micros": {
-      "en": "{0} buses",
-      "fr": "{0} bus",
-      "pt-BR": "{0} ônibus",
-      "de": "{0} Busse",
-      "zh-Hans": "{0} 辆公交车"
-    },
-    "Esperando posiciones de vehículos": {
-      "en": "Waiting for vehicle positions",
-      "fr": "En attente des positions des véhicules",
-      "pt-BR": "Aguardando posições dos veículos",
-      "de": "Warten auf Fahrzeugpositionen",
-      "zh-Hans": "等待车辆位置"
     },
     "No hay transportes para mostrar.": {
       "en": "No transport to show.",
@@ -1600,13 +1512,6 @@
       "pt-BR": "Próxima parada: ",
       "de": "Nächste Haltestelle: ",
       "zh-Hans": "下一站："
-    },
-    "Copiar": {
-      "en": "Copy",
-      "fr": "Copier",
-      "pt-BR": "Copiar",
-      "de": "Kopieren",
-      "zh-Hans": "复制"
     },
     "No se pudieron guardar los ajustes.": {
       "en": "Could not save settings.",
@@ -2671,6 +2576,1105 @@
       "pt-BR": "Alterar foto",
       "de": "Foto ändern",
       "zh-Hans": "更换照片"
+    },
+    "Busca una dirección o lugar": {
+      "de": "Suchen Sie eine Adresse oder einen Ort",
+      "en": "Search an address or place",
+      "fr": "Rechercher une adresse ou un lieu",
+      "pt-BR": "Pesquise um endereço ou lugar",
+      "zh-Hans": "搜索地址或地点"
+    },
+    "Buscando…": {
+      "de": "Suche…",
+      "en": "Searching…",
+      "fr": "Recherche…",
+      "pt-BR": "Procurando…",
+      "zh-Hans": "正在寻找..."
+    },
+    "Confirma solo si lo has visto. Se necesitan dos cuentas distintas en la misma ruta, motivo y zona. Los reportes vencen a los 15 minutos. El aviso señala la incidencia; el recorrido alterno aún no está verificado.": {
+      "de": "Bestätigen Sie nur das, was Sie gesehen haben. Zwei verschiedene Konten müssen dieselbe Route, denselben Grund und dasselbe Gebiet melden. Berichte verfallen nach 15 Minuten. Die Warnung identifiziert den Vorfall; Der alternative Pfad wurde nicht überprüft.",
+      "en": "Confirm only what you've seen. Two different accounts must report the same route, reason and area. Reports expire after 15 minutes. The alert identifies the incident; the alternative path hasn't been verified.",
+      "fr": "Confirmez uniquement ce que vous avez vu. Deux comptes différents doivent signaler le même itinéraire, le même motif et la même zone. Les rapports expirent après 15 minutes. L'alerte identifie l'incident ; le chemin alternatif n'a pas été vérifié.",
+      "pt-BR": "Confirme apenas o que você viu. Duas contas diferentes devem informar a mesma rota, motivo e área. Os relatórios expiram após 15 minutos. O alerta identifica o incidente; o caminho alternativo não foi verificado.",
+      "zh-Hans": "仅确认您所看到的内容。两个不同的账户必须报告相同的路线、原因和区域。报告将在 15 分钟后过期。警报识别事件；替代路径尚未得到验证。"
+    },
+    "Copiar código ": {
+      "de": "Code kopieren ",
+      "en": "Copy code ",
+      "fr": "Copier le code ",
+      "pt-BR": "Copiar código ",
+      "zh-Hans": "复制代码 "
+    },
+    "Cupón demo": {
+      "de": "Demo-Gutschein",
+      "en": "Demo coupon",
+      "fr": "Coupon de démonstration",
+      "pt-BR": "Cupom de demonstração",
+      "zh-Hans": "演示优惠券"
+    },
+    "Cupón vencido": {
+      "de": "Gutschein abgelaufen",
+      "en": "Coupon expired",
+      "fr": "Coupon expiré",
+      "pt-BR": "Cupom expirou",
+      "zh-Hans": "优惠券已过期"
+    },
+    "DEMO DE SEGUIMIENTO": {
+      "de": "TRACKING-DEMO",
+      "en": "TRACKING DEMO",
+      "fr": "DÉMO DE SUIVI",
+      "pt-BR": "DEMONSTRAÇÃO DE RASTREAMENTO",
+      "zh-Hans": "追踪演示"
+    },
+    "DESTINO": {
+      "de": "ZIEL",
+      "en": "DESTINATION",
+      "fr": "DESTINATION",
+      "pt-BR": "DESTINO",
+      "zh-Hans": "目的地"
+    },
+    "Dirección o lugar en Trujillo": {
+      "de": "Adresse oder Ort in Trujillo",
+      "en": "Address or place in Trujillo",
+      "fr": "Adresse ou lieu à Trujillo",
+      "pt-BR": "Endereço ou local em Trujillo",
+      "zh-Hans": "地址或地点在 Trujillo"
+    },
+    "Elige la billetera que quieres mostrar.": {
+      "de": "Wählen Sie die Brieftasche aus, die Sie anzeigen möchten.",
+      "en": "Choose the wallet you want to show.",
+      "fr": "Choisissez le portefeuille que vous souhaitez afficher.",
+      "pt-BR": "Escolha a carteira que deseja mostrar.",
+      "zh-Hans": "选择您要显示的钱包。"
+    },
+    "Es una demostración: el código lleva los datos de una cuenta inventada y ninguna app de pagos lo leerá como un cobro. No se mueve dinero real.": {
+      "de": "Dies ist eine Demo: Der Code enthält die Details eines erstellten Kontos und wird von keiner Zahlungs-App als Belastung gelesen. Es bewegt sich kein echtes Geld.",
+      "en": "This is a demo: the code carries the details of a made-up account and no payment app will read it as a charge. No real money moves.",
+      "fr": "Il s'agit d'une démo : le code contient les détails d'un compte créé et aucune application de paiement ne le lira comme un frais. Aucun mouvement d'argent réel.",
+      "pt-BR": "Esta é uma demonstração: o código contém os detalhes de uma conta inventada e nenhum aplicativo de pagamento irá lê-lo como uma cobrança. Não há movimentação de dinheiro real.",
+      "zh-Hans": "这是一个演示：代码包含虚构帐户的详细信息，任何支付应用程序都不会将其读取为收费。没有真正的资金流动。"
+    },
+    "Escanea el QR del cobrador y se descuenta el pasaje ({0}) del saldo de demostración.": {
+      "de": "Scannen Sie den QR-Code des Fahrgeldkassierers. Der Fahrpreis ({0}) wird vom Demo-Guthaben abgezogen.",
+      "en": "Scan the collector's QR and the fare ({0}) is deducted from the demo balance.",
+      "fr": "Scannez le QR du receveur : le tarif ({0}) sera déduit du solde de démonstration.",
+      "pt-BR": "Escaneie o QR do cobrador e a passagem ({0}) será descontada do saldo de demonstração.",
+      "zh-Hans": "扫描收款员的二维码，将从演示余额中扣除车费（{0}）。"
+    },
+    "Escanear un QR": {
+      "de": "Scannen Sie einen QR",
+      "en": "Scan a QR",
+      "fr": "Scanner un QR",
+      "pt-BR": "Digitalize um QR",
+      "zh-Hans": "扫描二维码"
+    },
+    "Escribe el nombre del lugar o su dirección. Al encontrarlo, lo seleccionaremos como destino del viaje.": {
+      "de": "Geben Sie einen Ortsnamen oder eine Adresse ein. Sobald es gefunden wurde, wird es als Ihr Reiseziel ausgewählt.",
+      "en": "Enter a place name or address. Once found, it will be selected as your trip destination.",
+      "fr": "Saisissez un nom de lieu ou une adresse. Une fois trouvé, il sera sélectionné comme destination de votre voyage.",
+      "pt-BR": "Insira um nome de local ou endereço. Uma vez encontrado, ele será selecionado como destino de viagem.",
+      "zh-Hans": "输入地名或地址。一旦找到，它将被选为您的旅行目的地。"
+    },
+    "GPS ACTIVO": {
+      "de": "GPS EIN",
+      "en": "GPS ON",
+      "fr": "GPS activé",
+      "pt-BR": "GPS LIGADO",
+      "zh-Hans": "GPS 开启"
+    },
+    "GPS DESACTIVADO": {
+      "de": "GPS AUS",
+      "en": "GPS OFF",
+      "fr": "GPS désactivé",
+      "pt-BR": "GPS DESLIGADO",
+      "zh-Hans": "GPS 关闭"
+    },
+    "Mi QR para recibir": {
+      "de": "Mein QR-Code zum Empfangen",
+      "en": "My QR to receive",
+      "fr": "Mon QR pour recevoir",
+      "pt-BR": "Meu QR para receber",
+      "zh-Hans": "我的收款二维码"
+    },
+    "Muestra este código para recibir una transferencia.": {
+      "de": "Zeigen Sie diesen Code vor, um eine Überweisung zu erhalten.",
+      "en": "Show this code to receive a transfer.",
+      "fr": "Montrez ce code pour recevoir un virement.",
+      "pt-BR": "Mostre este código para receber uma transferência.",
+      "zh-Hans": "显示此代码即可接收转账。"
+    },
+    "NEGOCIO DEMO · PROMOCIÓN DE EJEMPLO": {
+      "de": "DEMO-GESCHÄFT · MUSTERANGEBOT",
+      "en": "DEMO BUSINESS · SAMPLE OFFER",
+      "fr": "ENTREPRISE DE DÉMO · EXEMPLE D'OFFRE",
+      "pt-BR": "NEGÓCIO DEMO · OFERTA DE AMOSTRA",
+      "zh-Hans": "演示业务·样品优惠"
+    },
+    "No encontramos ese lugar en Trujillo.": {
+      "de": "Kein passender Ort in Trujillo gefunden.",
+      "en": "No matching place found in Trujillo.",
+      "fr": "Aucun lieu correspondant trouvé dans Trujillo.",
+      "pt-BR": "Nenhum local correspondente encontrado em Trujillo.",
+      "zh-Hans": "在 Trujillo 中找不到匹配的地方。"
+    },
+    "No pudimos buscar ese destino. Comprueba tu conexión.": {
+      "de": "Dieses Ziel konnte nicht gesucht werden. Überprüfen Sie Ihre Verbindung.",
+      "en": "Could not search for that destination. Check your connection.",
+      "fr": "Impossible de rechercher cette destination. Vérifiez votre connexion.",
+      "pt-BR": "Não foi possível pesquisar esse destino. Verifique sua conexão.",
+      "zh-Hans": "无法搜索该目的地。检查您的连接。"
+    },
+    "Obras, cierres o cambios de ruta": {
+      "de": "Straßenarbeiten, Sperrungen oder Routenänderungen",
+      "en": "Roadworks, closures or route changes",
+      "fr": "Travaux routiers, fermetures ou changements d'itinéraire",
+      "pt-BR": "Obras rodoviárias, fechamentos ou mudanças de rota",
+      "zh-Hans": "道路施工、封闭或路线变更"
+    },
+    "PAGAR": {
+      "de": "ZAHLEN",
+      "en": "PAY",
+      "fr": "PAYER",
+      "pt-BR": "PAGAR",
+      "zh-Hans": "支付"
+    },
+    "QR de cobro de demostración": {
+      "de": "Demo-QR-Code zum Empfangen",
+      "en": "Demo payment QR",
+      "fr": "QR de réception de démonstration",
+      "pt-BR": "QR de recebimento de demonstração",
+      "zh-Hans": "演示收款二维码"
+    },
+    "Reporte recibido. El cambio ya cuenta con al menos dos cuentas distintas.": {
+      "de": "Bericht erhalten. Mindestens zwei verschiedene Konten unterstützen diese Änderung mittlerweile.",
+      "en": "Report received. At least two different accounts now support this change.",
+      "fr": "Rapport reçu. Au moins deux comptes différents prennent désormais en charge ce changement.",
+      "pt-BR": "Relatório recebido. Pelo menos duas contas diferentes agora suportam esta mudança.",
+      "zh-Hans": "报告已收到。现在至少有两个不同的帐户支持此更改。"
+    },
+    "Reporte recibido. Queda pendiente: hace falta otra cuenta que confirme el mismo cambio.": {
+      "de": "Bericht erhalten und ausstehend: Ein anderes Konto muss dieselbe Änderung bestätigen.",
+      "en": "Report received and pending: another account must confirm the same change.",
+      "fr": "Rapport reçu et en attente : un autre compte doit confirmer le même changement.",
+      "pt-BR": "Relatório recebido e pendente: outra conta deverá confirmar a mesma alteração.",
+      "zh-Hans": "报告已收到并待处理：另一个帐户必须确认相同的更改。"
+    },
+    "SIN GPS": {
+      "de": "KEIN GPS",
+      "en": "NO GPS",
+      "fr": "PAS DE GPS",
+      "pt-BR": "SEM GPS",
+      "zh-Hans": "无 GPS 定位"
+    },
+    "Si lo activas, la app analizará tu ubicación y actividad física para detectar viajes. Tras confirmar uno, enviará al servicio configurado ubicación y precisión, fecha, ruta y línea, velocidad, rumbo y actividad física, junto a la cuenta de esta instalación y un identificador de viaje. La cuenta permite relacionar distintos viajes. El servidor puede conservar un historial sin borrado automático, según su configuración. La contribución se pausa en segundo plano o con la pantalla bloqueada. Desactivarla detiene futuros envíos, sin borrar lo ya recibido.": {
+      "de": "Wenn Sie diese Option aktivieren, analysiert die App Ihren Standort und Ihre Bewegungsaktivität, um Fahrten zu erkennen. Nach der Bestätigung werden Standort und Genauigkeit, Zeit, Route und Linie, Geschwindigkeit, Richtung und Bewegungsaktivität zusammen mit dem Konto dieser Installation und einer Fahrtkennung an den konfigurierten Dienst gesendet. Das Konto ermöglicht die Verknüpfung verschiedener Fahrten. Abhängig von seiner Konfiguration speichert der Server möglicherweise einen Verlauf ohne automatisches Löschen. Der Beitrag pausiert im Hintergrund oder bei gesperrtem Bildschirm. Wenn Sie die Funktion deaktivieren, werden zukünftige Uploads gestoppt, ohne dass bereits empfangene Daten gelöscht werden.",
+      "en": "If you turn this on, the app will analyse your location and motion activity to detect trips. After confirming one, it will send location and accuracy, time, route and line, speed, heading and motion activity to the configured service, along with this installation's account and a trip identifier. The account allows different trips to be linked. Depending on its configuration, the server may keep a history without automatic deletion. Contribution pauses in the background or while the screen is locked. Turning it off stops future uploads without deleting data already received.",
+      "fr": "Si vous l'activez, l'application analysera votre position et votre activité de mouvement pour détecter les déplacements. Après en avoir confirmé un, il enverra l'emplacement et la précision, l'heure, l'itinéraire et la ligne, la vitesse, le cap et l'activité de mouvement au service configuré, ainsi que le compte de cette installation et un identifiant de voyage. Le compte permet d'enchaîner différents voyages. Selon sa configuration, le serveur peut conserver un historique sans suppression automatique. La contribution s'interrompt en arrière-plan ou lorsque l'écran est verrouillé. Le désactiver arrête les futurs téléchargements sans supprimer les données déjà reçues.",
+      "pt-BR": "Se você ativar esta opção, o aplicativo analisará sua localização e atividade de movimento para detectar viagens. Após a confirmação, enviará localização e precisão, hora, rota e linha, velocidade, rumo e atividade de movimento para o serviço configurado, juntamente com a conta desta instalação e um identificador de viagem. A conta permite vincular diferentes viagens. Dependendo da sua configuração, o servidor poderá manter um histórico sem exclusão automática. A contribuição é pausada em segundo plano ou enquanto a tela está bloqueada. Desligá-lo interrompe uploads futuros sem excluir os dados já recebidos.",
+      "zh-Hans": "如果您打开此功能，该应用程序将分析您的位置和运动活动以检测行程。确认后，它将向配置的服务发送位置和准确性、时间、路线和线路、速度、航向和运动活动，以及该安装的帐户和行程标识符。该帐户允许链接不同的行程。根据其配置，服务器可能会保留历史记录而不自动删除。贡献在后台或屏幕锁定时暂停。关闭它会停止将来的上传，而不删除已接收的数据。"
+    },
+    "Solo tras confirmar un viaje se enviarán ubicación, fecha, ruta y datos de movimiento al servicio configurado, asociados a la cuenta de esta instalación y al identificador del viaje. La cuenta permite relacionar distintos viajes. El servidor puede conservar un historial sin borrado automático, según su configuración. El envío se pausa en segundo plano o con la pantalla bloqueada. Desactivar detiene futuros envíos; no borra lo recibido.": {
+      "de": "Erst nach Bestätigung einer Fahrt werden Orts-, Zeit-, Routen- und Bewegungsdaten an den konfigurierten Dienst gesendet, verknüpft mit dem Konto dieser Installation und der Fahrtkennung. Das Konto ermöglicht die Verknüpfung verschiedener Fahrten. Abhängig von seiner Konfiguration speichert der Server möglicherweise einen Verlauf ohne automatisches Löschen. Uploads werden im Hintergrund oder bei gesperrtem Bildschirm angehalten. Wenn Sie dies deaktivieren, werden zukünftige Uploads gestoppt. Bereits empfangene Daten werden nicht gelöscht.",
+      "en": "Only after confirming a trip will location, time, route and motion data be sent to the configured service, linked to this installation's account and the trip identifier. The account allows different trips to be linked. Depending on its configuration, the server may keep a history without automatic deletion. Uploads pause in the background or while the screen is locked. Turning this off stops future uploads; it does not delete data already received.",
+      "fr": "Ce n'est qu'après avoir confirmé un voyage que les données de localisation, d'heure, d'itinéraire et de mouvement seront envoyées au service configuré, lié au compte de cette installation et à l'identifiant du voyage. Le compte permet d'enchaîner différents voyages. Selon sa configuration, le serveur peut conserver un historique sans suppression automatique. Les téléchargements s'interrompent en arrière-plan ou pendant que l'écran est verrouillé. La désactivation de cette option arrête les futurs téléchargements ; il ne supprime pas les données déjà reçues.",
+      "pt-BR": "Só após a confirmação de uma viagem é que serão enviados para o serviço configurado os dados de localização, hora, percurso e movimento, associados à conta desta instalação e ao identificador da viagem. A conta permite vincular diferentes viagens. Dependendo da sua configuração, o servidor poderá manter um histórico sem exclusão automática. Os uploads são pausados ​​em segundo plano ou enquanto a tela está bloqueada. Desativar isso interrompe uploads futuros; não exclui dados já recebidos.",
+      "zh-Hans": "只有在确认行程后，位置、时间、路线和运动数据才会发送到已配置的服务，并链接到该安装的帐户和行程标识符。该帐户允许链接不同的行程。根据其配置，服务器可能会保留历史记录而不自动删除。上传在后台或屏幕锁定时暂停。关闭此功能会停止以后的上传；它不会删除已经收到的数据。"
+    },
+    "Titular": {
+      "de": "Kontoinhaber",
+      "en": "Holder",
+      "fr": "Titulaire",
+      "pt-BR": "Titular",
+      "zh-Hans": "账户持有人"
+    },
+    "Tu viaje, paso a paso": {
+      "de": "Ihre Reise, Schritt für Schritt",
+      "en": "Your journey, step by step",
+      "fr": "Votre voyage, étape par étape",
+      "pt-BR": "Sua jornada, passo a passo",
+      "zh-Hans": "你的旅程，一步一步"
+    },
+    "Tus lugares guardados de la pestaña Guardado. UTP siempre aparece.": {
+      "de": "Ihre gespeicherten Orte. UTP erscheint immer.",
+      "en": "Your saved places. UTP always appears.",
+      "fr": "Vos lieux enregistrés. UTP apparaît toujours.",
+      "pt-BR": "Seus lugares salvos. UTP sempre aparece.",
+      "zh-Hans": "您保存的地点。 UTP 总是出现。"
+    },
+    "Vence: ": {
+      "de": "Läuft ab: ",
+      "en": "Expires: ",
+      "fr": "Expire : ",
+      "pt-BR": "Expira: ",
+      "zh-Hans": "到期时间： "
+    },
+    "{0} cuentas · vigente hasta ": {
+      "de": "{0} Konten · gültig bis ",
+      "en": "{0} accounts · valid until ",
+      "fr": "{0} comptes · valable jusqu'à ",
+      "pt-BR": "{0} contas · válido até ",
+      "zh-Hans": "{0} 个账户 · 有效期至 "
+    },
+    "Pagar": {
+      "de": "ZAHLEN",
+      "en": "PAY",
+      "fr": "PAYER",
+      "pt-BR": "PAGAR",
+      "zh-Hans": "支付"
+    },
+    "vence": {
+      "de": "Läuft ab: ",
+      "en": "Expires: ",
+      "fr": "Expire : ",
+      "pt-BR": "Expira: ",
+      "zh-Hans": "到期时间： "
+    },
+    "TRACKING DEMO": {
+      "de": "TRACKING-DEMO",
+      "en": "TRACKING DEMO",
+      "fr": "DÉMO DE SUIVI",
+      "pt-BR": "DEMONSTRAÇÃO DE RASTREAMENTO",
+      "zh-Hans": "追踪演示"
+    },
+    "GPS OFF": {
+      "de": "GPS AUS",
+      "en": "GPS OFF",
+      "fr": "GPS désactivé",
+      "pt-BR": "GPS DESLIGADO",
+      "zh-Hans": "GPS 关闭"
+    },
+    "GPS ON": {
+      "de": "GPS EIN",
+      "en": "GPS ON",
+      "fr": "GPS activé",
+      "pt-BR": "GPS LIGADO",
+      "zh-Hans": "GPS 开启"
+    },
+    "Destino: ": {
+      "de": "ZIEL",
+      "en": "DESTINATION",
+      "fr": "DESTINATION",
+      "pt-BR": "DESTINO",
+      "zh-Hans": "目的地"
+    },
+    "Seguimiento de viaje": {
+      "en": "Trip tracking",
+      "fr": "Suivi du trajet",
+      "pt-BR": "Acompanhamento da viagem",
+      "de": "Fahrtverfolgung",
+      "zh-Hans": "行程跟踪"
+    },
+    "Durante un viaje, RutaUTP seguirá usando tu ubicación y enviando los mismos datos aunque bloquees la pantalla o cambies de app. Android mostrará una notificación mientras siga activo. Se detiene al terminar el viaje y consume más batería. Puedes desactivarlo cuando quieras.": {
+      "en": "During a trip, RutaUTP will keep using your location and sending the same data even if you lock the screen or switch apps. Android shows a notification while active. It stops at the end of the trip and uses more battery. You can turn it off at any time.",
+      "fr": "Pendant un trajet, RutaUTP continuera à utiliser votre position et à envoyer les mêmes données même si vous verrouillez l’écran ou changez d’application. Android affiche une notification tant que le suivi est actif. Il s’arrête à la fin du trajet et consomme davantage de batterie. Vous pouvez le désactiver à tout moment.",
+      "pt-BR": "Durante uma viagem, o RutaUTP continuará usando sua localização e enviando os mesmos dados mesmo se você bloquear a tela ou trocar de aplicativo. O Android exibirá uma notificação enquanto estiver ativo. Ele para ao final da viagem e consome mais bateria. Você pode desativá-lo a qualquer momento.",
+      "de": "Während einer Fahrt verwendet RutaUTP deinen Standort weiter und sendet dieselben Daten, auch wenn du den Bildschirm sperrst oder die App wechselst. Android zeigt eine Benachrichtigung an, solange die Funktion aktiv ist. Sie endet mit der Fahrt und benötigt mehr Akku. Du kannst sie jederzeit deaktivieren.",
+      "zh-Hans": "在行程中，即使锁屏或切换应用，RutaUTP 也会继续使用你的位置并发送相同的数据。功能启用时，Android 会显示通知。行程结束后将停止，并且会消耗更多电量。你可以随时关闭。"
+    },
+    "Úsalo con mala señal o para ahorrar datos: el Mapa busca entre paraderos y lugares guardados y estima las caminatas al instante. Si pierdes la conexión, se aplica solo.": {
+      "en": "Use it with a poor signal or to save data: the Map searches stops and saved places and estimates walks instantly. If you lose the connection, it applies automatically.",
+      "fr": "Utilisez-le en cas de signal faible ou pour économiser des données : la carte recherche les arrêts et lieux enregistrés et estime immédiatement les trajets à pied. Le mode s’applique automatiquement en cas de perte de connexion.",
+      "pt-BR": "Use-o com sinal fraco ou para economizar dados: o mapa busca pontos e lugares salvos e estima as caminhadas imediatamente. Se perder a conexão, ele é aplicado automaticamente.",
+      "de": "Nutze ihn bei schwachem Signal oder um Daten zu sparen: Die Karte sucht nach Haltestellen und gespeicherten Orten und schätzt Fußwege sofort. Bei einem Verbindungsverlust wird er automatisch aktiviert.",
+      "zh-Hans": "信号较弱或需要节省流量时可启用：地图会搜索站点和已保存的地点，并立即估算步行路程。失去网络连接时会自动应用。"
+    },
+    "Esta opción requiere más caminata de la habitual. Revisa los otros recorridos.": {
+      "en": "This option requires more walking than usual. Check the other routes.",
+      "fr": "Cette option nécessite plus de marche que d’habitude. Consultez les autres itinéraires.",
+      "pt-BR": "Esta opção exige mais caminhada que o habitual. Confira os outros trajetos.",
+      "de": "Diese Option erfordert mehr Fußweg als üblich. Prüfe die anderen Routen.",
+      "zh-Hans": "此选项需要比平时步行更远。请查看其他路线。"
+    },
+    "{0} líneas afectadas": {
+      "en": "{0} affected lines",
+      "fr": "{0} lignes concernées",
+      "pt-BR": "{0} linhas afetadas",
+      "de": "{0} betroffene Linien",
+      "zh-Hans": "{0} 条受影响的线路"
+    },
+    "Tramo afectado": {
+      "en": "Affected stretch",
+      "fr": "Tronçon concerné",
+      "pt-BR": "Trecho afetado",
+      "de": "Betroffener Abschnitt",
+      "zh-Hans": "受影响路段"
+    },
+    "Calle nueva": {
+      "en": "New street",
+      "fr": "Nouvelle rue",
+      "pt-BR": "Nova via",
+      "de": "Neue Straße",
+      "zh-Hans": "新道路"
+    },
+    "Vía alterna (opcional)": {
+      "en": "Alternative street (optional)",
+      "fr": "Rue alternative (facultatif)",
+      "pt-BR": "Via alternativa (opcional)",
+      "de": "Ausweichstraße (optional)",
+      "zh-Hans": "替代道路（可选）"
+    },
+    "Elegir dónde retoma la ruta": {
+      "en": "Choose where the route resumes",
+      "fr": "Choisir où reprend l’itinéraire",
+      "pt-BR": "Escolher onde retoma a rota",
+      "de": "Wählen, wo die Route weitergeht",
+      "zh-Hans": "选择恢复原路线的位置"
+    },
+    "Cambiar punto de regreso": {
+      "en": "Change return point",
+      "fr": "Modifier le point de retour",
+      "pt-BR": "Alterar ponto de retorno",
+      "de": "Rückkehrpunkt ändern",
+      "zh-Hans": "更改返回点"
+    },
+    "Terminar grabación": {
+      "en": "Stop recording",
+      "fr": "Arrêter l’enregistrement",
+      "pt-BR": "Encerrar gravação",
+      "de": "Aufzeichnung beenden",
+      "zh-Hans": "停止记录"
+    },
+    "Grabar desvío": {
+      "en": "Record detour",
+      "fr": "Enregistrer la déviation",
+      "pt-BR": "Gravar desvio",
+      "de": "Umleitung aufzeichnen",
+      "zh-Hans": "记录绕行路线"
+    },
+    "Quitar recorrido grabado": {
+      "en": "Remove recorded route",
+      "fr": "Supprimer le trajet enregistré",
+      "pt-BR": "Remover trajeto gravado",
+      "de": "Aufgezeichnete Route entfernen",
+      "zh-Hans": "移除记录的路线"
+    },
+    "Dónde retoma la ruta": {
+      "en": "Where the route resumes",
+      "fr": "Reprise de l’itinéraire",
+      "pt-BR": "Onde retoma a rota",
+      "de": "Wo die Route weitergeht",
+      "zh-Hans": "恢复原路线的位置"
+    },
+    "Lugar de Google Maps": {
+      "en": "Google Maps place",
+      "fr": "Lieu Google Maps",
+      "pt-BR": "Lugar do Google Maps",
+      "de": "Google-Maps-Ort",
+      "zh-Hans": "Google 地图地点"
+    },
+    "Anterior": {
+      "en": "Previous",
+      "fr": "Précédent",
+      "pt-BR": "Anterior",
+      "de": "Zurück",
+      "zh-Hans": "上一项"
+    },
+    "Siguiente": {
+      "en": "Next",
+      "fr": "Suivant",
+      "pt-BR": "Próximo",
+      "de": "Weiter",
+      "zh-Hans": "下一项"
+    },
+    "Ya subí": {
+      "en": "I'm on board",
+      "fr": "Je suis monté",
+      "pt-BR": "Já embarquei",
+      "de": "Ich bin eingestiegen",
+      "zh-Hans": "我已上车"
+    },
+    "Pasaste tu paradero de bajada": {
+      "en": "You passed your exit stop",
+      "fr": "Vous avez dépassé votre arrêt",
+      "pt-BR": "Você passou do seu ponto de descida",
+      "de": "Du hast deine Ausstiegshaltestelle verpasst",
+      "zh-Hans": "你已错过下车站点"
+    },
+    "Puedes elegir otro paradero.": {
+      "en": "You can choose another stop.",
+      "fr": "Vous pouvez choisir un autre arrêt.",
+      "pt-BR": "Você pode escolher outro ponto.",
+      "de": "Du kannst eine andere Haltestelle wählen.",
+      "zh-Hans": "你可以选择另一个站点。"
+    },
+    "Tu paradero ya no está en el recorrido vigente. Elige otro.": {
+      "en": "Your stop is no longer on the current route. Choose another one.",
+      "fr": "Votre arrêt n’est plus sur l’itinéraire actuel. Choisissez-en un autre.",
+      "pt-BR": "Seu ponto não está mais no trajeto atual. Escolha outro.",
+      "de": "Deine Haltestelle liegt nicht mehr auf der aktuellen Route. Wähle eine andere.",
+      "zh-Hans": "你的站点已不在当前路线上。请选择另一个。"
+    },
+    "Elegir paradero de bajada": {
+      "en": "Choose exit stop",
+      "fr": "Choisir l’arrêt de descente",
+      "pt-BR": "Escolher ponto de descida",
+      "de": "Ausstiegshaltestelle wählen",
+      "zh-Hans": "选择下车站点"
+    },
+    "¿Finalizar navegación?": {
+      "en": "End navigation?",
+      "fr": "Terminer la navigation ?",
+      "pt-BR": "Finalizar navegação?",
+      "de": "Navigation beenden?",
+      "zh-Hans": "结束导航吗？"
+    },
+    "Se cerrará la guía de esta ruta.": {
+      "en": "This route guide will close.",
+      "fr": "Le guide de cet itinéraire sera fermé.",
+      "pt-BR": "O guia desta rota será fechado.",
+      "de": "Die Routenführung wird geschlossen.",
+      "zh-Hans": "此路线指南将关闭。"
+    },
+    "Leer QR desde fotos": {
+      "en": "Read QR from photos",
+      "fr": "Lire un QR depuis les photos",
+      "pt-BR": "Ler QR das fotos",
+      "de": "QR aus Fotos lesen",
+      "zh-Hans": "从照片读取二维码"
+    },
+    "No encontramos un código QR en la imagen.": {
+      "en": "No QR code was found in the image.",
+      "fr": "Aucun code QR trouvé dans l’image.",
+      "pt-BR": "Nenhum código QR foi encontrado na imagem.",
+      "de": "Kein QR-Code im Bild gefunden.",
+      "zh-Hans": "图片中未找到二维码。"
+    },
+    "Buscar negocios en ruta": {
+      "en": "Find businesses along the route",
+      "fr": "Trouver des commerces sur le trajet",
+      "pt-BR": "Buscar comércios na rota",
+      "de": "Geschäfte entlang der Route finden",
+      "zh-Hans": "查找沿途商家"
+    },
+    "Afiliación de demostración": {
+      "en": "Demo enrollment",
+      "fr": "Inscription de démonstration",
+      "pt-BR": "Cadastro de demonstração",
+      "de": "Demo-Anmeldung",
+      "zh-Hans": "演示注册"
+    },
+    "Operación simulada, sin dinero real.": {
+      "en": "Simulated operation, no real money.",
+      "fr": "Opération simulée, sans argent réel.",
+      "pt-BR": "Operação simulada, sem dinheiro real.",
+      "de": "Simulierter Vorgang ohne echtes Geld.",
+      "zh-Hans": "模拟操作，不涉及真实资金。"
+    },
+    "Afiliar cuenta de ejemplo": {
+      "en": "Enroll sample account",
+      "fr": "Inscrire un compte de démonstration",
+      "pt-BR": "Cadastrar conta de exemplo",
+      "de": "Beispielkonto anmelden",
+      "zh-Hans": "注册示例账户"
+    },
+    "Solicitud vence en {0} s": {
+      "en": "Request expires in {0} s",
+      "fr": "La demande expire dans {0} s",
+      "pt-BR": "Solicitação expira em {0} s",
+      "de": "Anfrage läuft in {0} s ab",
+      "zh-Hans": "请求将在 {0} 秒后过期"
+    },
+    "Afiliar": {
+      "en": "Enroll",
+      "fr": "Inscrire",
+      "pt-BR": "Cadastrar",
+      "de": "Anmelden",
+      "zh-Hans": "注册"
+    },
+    "Confirmar recarga": {
+      "en": "Confirm top-up",
+      "fr": "Confirmer la recharge",
+      "pt-BR": "Confirmar recarga",
+      "de": "Aufladung bestätigen",
+      "zh-Hans": "确认充值"
+    },
+    "Constancia de recarga": {
+      "en": "Top-up receipt",
+      "fr": "Reçu de recharge",
+      "pt-BR": "Comprovante de recarga",
+      "de": "Aufladebeleg",
+      "zh-Hans": "充值凭证"
+    },
+    "Revelar cupón": {
+      "en": "Reveal coupon",
+      "fr": "Révéler le coupon",
+      "pt-BR": "Revelar cupom",
+      "de": "Gutschein aufdecken",
+      "zh-Hans": "揭开优惠券"
+    },
+    "Activa el permiso de ubicación para verte en el mapa.": {
+      "en": "Turn on location permission to see yourself on the map.",
+      "fr": "Activez l’autorisation de localisation pour vous voir sur la carte.",
+      "pt-BR": "Ative a permissão de localização para se ver no mapa.",
+      "de": "Aktiviere die Standortberechtigung, um dich auf der Karte zu sehen.",
+      "zh-Hans": "开启位置权限即可在地图上看到自己。"
+    },
+    "Ampliación {0} %": {
+      "en": "Zoom {0} %",
+      "fr": "Zoom {0} %",
+      "pt-BR": "Zoom {0} %",
+      "de": "Zoom {0} %",
+      "zh-Hans": "缩放 {0}%"
+    },
+    "Ampliar": {
+      "en": "Zoom in",
+      "fr": "Agrandir",
+      "pt-BR": "Ampliar",
+      "de": "Vergrößern",
+      "zh-Hans": "放大"
+    },
+    "Ampliar foto": {
+      "en": "Enlarge photo",
+      "fr": "Agrandir la photo",
+      "pt-BR": "Ampliar foto",
+      "de": "Foto vergrößern",
+      "zh-Hans": "放大照片"
+    },
+    "Antes de restaurar guardamos una copia de tus datos actuales, para que puedas deshacerlo.": {
+      "en": "Before restoring we save a copy of your current data so you can undo it.",
+      "fr": "Avant la restauration, nous enregistrons une copie de vos données actuelles pour que vous puissiez annuler.",
+      "pt-BR": "Antes de restaurar, salvamos uma cópia dos seus dados atuais para que você possa desfazer.",
+      "de": "Vor dem Wiederherstellen speichern wir eine Kopie deiner aktuellen Daten, damit du es rückgängig machen kannst.",
+      "zh-Hans": "恢复前我们会保存一份当前数据的副本，方便你撤销。"
+    },
+    "Archivo no válido": {
+      "en": "Invalid file",
+      "fr": "Fichier non valide",
+      "pt-BR": "Arquivo inválido",
+      "de": "Ungültige Datei",
+      "zh-Hans": "文件无效"
+    },
+    "Ayuda cercana": {
+      "en": "Help nearby",
+      "fr": "Aide à proximité",
+      "pt-BR": "Ajuda por perto",
+      "de": "Hilfe in der Nähe",
+      "zh-Hans": "附近求助"
+    },
+    "Crea un respaldo para recuperar tus datos si cambias de opinión o reinicias una sección. También aparecerán aquí las copias que la app guarda antes de restablecer datos.": {
+      "en": "Create a backup to recover your data if you change your mind or reset a section. Copies the app saves before resetting data will also appear here.",
+      "fr": "Créez une sauvegarde pour récupérer vos données si vous changez d’avis ou réinitialisez une section. Les copies que l’app enregistre avant de réinitialiser des données apparaîtront aussi ici.",
+      "pt-BR": "Crie um backup para recuperar seus dados se mudar de ideia ou redefinir uma seção. As cópias que o app salva antes de redefinir dados também aparecerão aqui.",
+      "de": "Erstelle eine Sicherung, um deine Daten wiederherzustellen, wenn du es dir anders überlegst oder einen Bereich zurücksetzt. Kopien, die die App vor dem Zurücksetzen speichert, erscheinen ebenfalls hier.",
+      "zh-Hans": "创建备份，以便在你改变主意或重置某个部分时恢复数据。应用在重置数据前保存的副本也会显示在这里。"
+    },
+    "Datos restaurados. Guardamos una copia de los anteriores por si quieres deshacerlo.": {
+      "en": "Data restored. We saved a copy of the previous data in case you want to undo it.",
+      "fr": "Données restaurées. Nous avons enregistré une copie des précédentes au cas où vous voudriez annuler.",
+      "pt-BR": "Dados restaurados. Salvamos uma cópia dos anteriores caso você queira desfazer.",
+      "de": "Daten wiederhergestellt. Wir haben eine Kopie der vorherigen gespeichert, falls du es rückgängig machen möchtest.",
+      "zh-Hans": "数据已恢复。我们保存了之前数据的副本，以便你撤销。"
+    },
+    "El autor no sabrá quién la reportó. En esta versión de prueba el reporte se guarda solo en este teléfono durante la sesión y no se envía a moderación.": {
+      "en": "The author won't know who reported it. In this trial version the report is kept only on this phone for the session and isn't sent for moderation.",
+      "fr": "L’auteur ne saura pas qui l’a signalée. Dans cette version d’essai, le signalement est conservé uniquement sur ce téléphone pendant la session et n’est pas envoyé en modération.",
+      "pt-BR": "O autor não saberá quem denunciou. Nesta versão de teste, a denúncia fica salva só neste celular durante a sessão e não é enviada para moderação.",
+      "de": "Die verfassende Person erfährt nicht, wer den Beitrag gemeldet hat. In dieser Testversion bleibt die Meldung nur während der Sitzung auf diesem Telefon und wird nicht zur Moderation gesendet.",
+      "zh-Hans": "作者不会知道是谁举报的。在此试用版本中，举报仅在本次会话期间保存在这部手机上，不会提交审核。"
+    },
+    "El punto debe estar a menos de 200 m del recorrido.": {
+      "en": "The point must be within 200 m of the route.",
+      "fr": "Le point doit se trouver à moins de 200 m du trajet.",
+      "pt-BR": "O ponto deve estar a menos de 200 m do trajeto.",
+      "de": "Der Punkt muss weniger als 200 m von der Strecke entfernt sein.",
+      "zh-Hans": "该点必须在路线 200 米以内。"
+    },
+    "Empresas": {
+      "en": "Companies",
+      "fr": "Entreprises",
+      "pt-BR": "Empresas",
+      "de": "Unternehmen",
+      "zh-Hans": "公司"
+    },
+    "En Perfil, crea, importa, restaura o exporta copias de tus datos. En la lista, el botón Más opciones permite exportar o eliminar un respaldo.": {
+      "en": "In Profile, create, import, restore or export copies of your data. In the list, the More options button lets you export or delete a backup.",
+      "fr": "Dans Profil, créez, importez, restaurez ou exportez des copies de vos données. Dans la liste, le bouton Plus d’options permet d’exporter ou de supprimer une sauvegarde.",
+      "pt-BR": "Em Perfil, crie, importe, restaure ou exporte cópias dos seus dados. Na lista, o botão Mais opções permite exportar ou excluir um backup.",
+      "de": "Unter Profil kannst du Kopien deiner Daten erstellen, importieren, wiederherstellen oder exportieren. In der Liste kannst du über die Schaltfläche Weitere Optionen eine Sicherung exportieren oder löschen.",
+      "zh-Hans": "在“个人资料”中，可以创建、导入、恢复或导出数据副本。在列表中，可通过“更多选项”按钮导出或删除备份。"
+    },
+    "En Seguridad, elige una publicación y abre el menú de TalkBack para escuchar sus acciones: Útil, No útil, Ampliar foto y Reportar publicación.": {
+      "en": "In Safety, choose a post and open the TalkBack menu to hear its actions: Useful, Not useful, Enlarge photo and Report post.",
+      "fr": "Dans Sécurité, choisissez une publication et ouvrez le menu TalkBack pour entendre ses actions : Utile, Pas utile, Agrandir la photo et Signaler la publication.",
+      "pt-BR": "Em Segurança, escolha uma publicação e abra o menu do TalkBack para ouvir as ações: Útil, Não útil, Ampliar foto e Denunciar publicação.",
+      "de": "Wähle unter Sicherheit einen Beitrag und öffne das TalkBack-Menü, um seine Aktionen zu hören: Hilfreich, Nicht hilfreich, Foto vergrößern und Beitrag melden.",
+      "zh-Hans": "在“安全”中选择一条帖子，打开 TalkBack 菜单即可听到其操作：有用、没用、放大照片和举报帖子。"
+    },
+    "Exportar": {
+      "en": "Export",
+      "fr": "Exporter",
+      "pt-BR": "Exportar",
+      "de": "Exportieren",
+      "zh-Hans": "导出"
+    },
+    "Guarda tus lugares, líneas, accesos de Seguridad, cupones, lugares de subida, contacto de emergencia, datos personales y preferencias. No incluye fotos, tarjetas, monedero, notificaciones ni la conexión de transporte.": {
+      "en": "Saves your places, lines, safety shortcuts, coupons, boarding spots, emergency contact, personal details and preferences. Photos, cards, wallet, notifications and the transport connection aren't included.",
+      "fr": "Enregistre vos lieux, lignes, raccourcis de sécurité, coupons, lieux de montée, contact d’urgence, données personnelles et préférences. Les photos, cartes, le portefeuille, les notifications et la connexion de transport ne sont pas inclus.",
+      "pt-BR": "Salva seus lugares, linhas, atalhos de Segurança, cupons, pontos de embarque, contato de emergência, dados pessoais e preferências. Não inclui fotos, cartões, carteira, notificações nem a conexão de transporte.",
+      "de": "Sichert deine Orte, Linien, Sicherheitsverknüpfungen, Gutscheine, Einstiegsorte, deinen Notfallkontakt, persönliche Daten und Einstellungen. Fotos, Karten, Geldbörse, Benachrichtigungen und die Verkehrsverbindung sind nicht enthalten.",
+      "zh-Hans": "保存你的地点、线路、安全快捷入口、优惠券、上车地点、紧急联系人、个人资料和偏好设置。不包括照片、卡片、钱包、通知和交通连接。"
+    },
+    "La clave de Google no permite esta búsqueda. Revísala en Conexión de transporte.": {
+      "en": "The Google key doesn't allow this search. Check it in Transport connection.",
+      "fr": "La clé Google ne permet pas cette recherche. Vérifiez-la dans Connexion de transport.",
+      "pt-BR": "A chave do Google não permite esta busca. Verifique-a em Conexão de transporte.",
+      "de": "Der Google-Schlüssel erlaubt diese Suche nicht. Prüfe ihn unter Verkehrsverbindung.",
+      "zh-Hans": "Google 密钥不允许此搜索。请在“交通连接”中检查。"
+    },
+    "Lugares antes de restablecer": {
+      "en": "Places before reset",
+      "fr": "Lieux avant réinitialisation",
+      "pt-BR": "Lugares antes de redefinir",
+      "de": "Orte vor dem Zurücksetzen",
+      "zh-Hans": "重置前的地点"
+    },
+    "Monedero antes de restablecer": {
+      "en": "Wallet before reset",
+      "fr": "Portefeuille avant réinitialisation",
+      "pt-BR": "Carteira antes de redefinir",
+      "de": "Geldbörse vor dem Zurücksetzen",
+      "zh-Hans": "重置前的钱包"
+    },
+    "Muestra las empresas y sus sedes": {
+      "en": "Shows companies and their workplaces",
+      "fr": "Affiche les entreprises et leurs sites",
+      "pt-BR": "Mostra as empresas e suas sedes",
+      "de": "Zeigt Unternehmen und ihre Standorte",
+      "zh-Hans": "显示公司及其工作地点"
+    },
+    "Más opciones de ": {
+      "en": "More options for ",
+      "fr": "Plus d’options pour ",
+      "pt-BR": "Mais opções de ",
+      "de": "Weitere Optionen für ",
+      "zh-Hans": "更多选项："
+    },
+    "No pudimos obtener tu ubicación.": {
+      "en": "We couldn't get your location.",
+      "fr": "Nous n’avons pas pu obtenir votre position.",
+      "pt-BR": "Não conseguimos obter sua localização.",
+      "de": "Wir konnten deinen Standort nicht ermitteln.",
+      "zh-Hans": "无法获取你的位置。"
+    },
+    "No se pudo completar la operación. Revisa el espacio disponible.": {
+      "en": "The operation couldn't be completed. Check available storage.",
+      "fr": "L’opération n’a pas pu aboutir. Vérifiez l’espace disponible.",
+      "pt-BR": "Não foi possível concluir a operação. Verifique o espaço disponível.",
+      "de": "Der Vorgang konnte nicht abgeschlossen werden. Prüfe den verfügbaren Speicher.",
+      "zh-Hans": "无法完成操作。请检查可用存储空间。"
+    },
+    "No se puede deshacer.": {
+      "en": "This can't be undone.",
+      "fr": "Cette action est irréversible.",
+      "pt-BR": "Não é possível desfazer.",
+      "de": "Dies kann nicht rückgängig gemacht werden.",
+      "zh-Hans": "此操作无法撤销。"
+    },
+    "Notificaciones antes de restablecer": {
+      "en": "Notifications before reset",
+      "fr": "Notifications avant réinitialisation",
+      "pt-BR": "Notificações antes de redefinir",
+      "de": "Benachrichtigungen vor dem Zurücksetzen",
+      "zh-Hans": "重置前的通知"
+    },
+    "PERSONALIZACIÓN": {
+      "en": "PERSONALIZATION",
+      "fr": "PERSONNALISATION",
+      "pt-BR": "PERSONALIZAÇÃO",
+      "de": "PERSONALISIERUNG",
+      "zh-Hans": "个性化"
+    },
+    "Para buscar lugares cercanos, configura la búsqueda de Google en Perfil > Conexión de transporte.": {
+      "en": "To find nearby places, set up Google search in Profile > Transport connection.",
+      "fr": "Pour trouver des lieux à proximité, configurez la recherche Google dans Profil > Connexion de transport.",
+      "pt-BR": "Para buscar lugares próximos, configure a busca do Google em Perfil > Conexão de transporte.",
+      "de": "Um Orte in der Nähe zu finden, richte die Google-Suche unter Profil > Verkehrsverbindung ein.",
+      "zh-Hans": "要查找附近地点，请在“个人资料 > 交通连接”中设置 Google 搜索。"
+    },
+    "Reducir": {
+      "en": "Zoom out",
+      "fr": "Réduire",
+      "pt-BR": "Reduzir",
+      "de": "Verkleinern",
+      "zh-Hans": "缩小"
+    },
+    "Respaldo creado.": {
+      "en": "Backup created.",
+      "fr": "Sauvegarde créée.",
+      "pt-BR": "Backup criado.",
+      "de": "Sicherung erstellt.",
+      "zh-Hans": "备份已创建。"
+    },
+    "Respaldo eliminado.": {
+      "en": "Backup deleted.",
+      "fr": "Sauvegarde supprimée.",
+      "pt-BR": "Backup excluído.",
+      "de": "Sicherung gelöscht.",
+      "zh-Hans": "备份已删除。"
+    },
+    "Respaldo importado. Ábrelo para elegir qué restaurar.": {
+      "en": "Backup imported. Open it to choose what to restore.",
+      "fr": "Sauvegarde importée. Ouvrez-la pour choisir quoi restaurer.",
+      "pt-BR": "Backup importado. Abra-o para escolher o que restaurar.",
+      "de": "Sicherung importiert. Öffne sie, um auszuwählen, was wiederhergestellt werden soll.",
+      "zh-Hans": "备份已导入。打开它以选择要恢复的内容。"
+    },
+    "Restablecer secciones": {
+      "en": "Reset sections",
+      "fr": "Réinitialiser des sections",
+      "pt-BR": "Redefinir seções",
+      "de": "Bereiche zurücksetzen",
+      "zh-Hans": "重置部分"
+    },
+    "Restablecer un grupo guarda primero sus datos originales y después lo devuelve a sus valores iniciales.": {
+      "en": "Resetting a group first saves its original data and then returns it to initial values.",
+      "fr": "Réinitialiser un groupe enregistre d’abord ses données d’origine, puis le remet à ses valeurs initiales.",
+      "pt-BR": "Redefinir um grupo primeiro salva seus dados originais e depois o devolve aos valores iniciais.",
+      "de": "Beim Zurücksetzen einer Gruppe werden zuerst ihre ursprünglichen Daten gesichert und dann die Anfangswerte wiederhergestellt.",
+      "zh-Hans": "重置某组数据时会先保存其原始数据，再恢复为初始值。"
+    },
+    "Restaurar seleccionado": {
+      "en": "Restore selected",
+      "fr": "Restaurer la sélection",
+      "pt-BR": "Restaurar selecionados",
+      "de": "Auswahl wiederherstellen",
+      "zh-Hans": "恢复所选内容"
+    },
+    "Sin conexión. Esta búsqueda usa Google Maps y necesita internet.": {
+      "en": "No connection. This search uses Google Maps and needs internet.",
+      "fr": "Pas de connexion. Cette recherche utilise Google Maps et nécessite Internet.",
+      "pt-BR": "Sem conexão. Esta busca usa o Google Maps e precisa de internet.",
+      "de": "Keine Verbindung. Diese Suche verwendet Google Maps und benötigt Internet.",
+      "zh-Hans": "无网络连接。此搜索使用 Google 地图，需要联网。"
+    },
+    "TalkBack avisa cuando se pierde o se recupera la conexión. Sin internet, el buscador del Mapa ofrece paraderos y lugares guardados. El Modo offline se activa en Perfil.": {
+      "en": "TalkBack tells you when the connection is lost or restored. Without internet, the Map search offers stops and saved places. Turn on Offline mode in Profile.",
+      "fr": "TalkBack vous prévient quand la connexion est perdue ou rétablie. Sans Internet, la recherche de la Carte propose les arrêts et les lieux enregistrés. Le mode hors ligne s’active dans Profil.",
+      "pt-BR": "O TalkBack avisa quando a conexão cai ou volta. Sem internet, a busca do Mapa oferece paradas e lugares salvos. O modo off-line é ativado em Perfil.",
+      "de": "TalkBack meldet, wenn die Verbindung verloren geht oder wiederhergestellt wird. Ohne Internet bietet die Kartensuche Haltestellen und gespeicherte Orte an. Den Offline-Modus aktivierst du unter Profil.",
+      "zh-Hans": "TalkBack 会在网络断开或恢复时提示。没有网络时，地图搜索会提供站点和已保存的地点。离线模式可在“个人资料”中开启。"
+    },
+    "Toca dos veces la foto para abrirla a pantalla completa. Usa las acciones Ampliar y Reducir del menú de TalkBack, y el botón Cerrar para salir.": {
+      "en": "Double-tap the photo to open it full screen. Use the Zoom in and Zoom out actions in the TalkBack menu, and the Close button to exit.",
+      "fr": "Touchez deux fois la photo pour l’ouvrir en plein écran. Utilisez les actions Agrandir et Réduire du menu TalkBack, et le bouton Fermer pour quitter.",
+      "pt-BR": "Toque duas vezes na foto para abri-la em tela cheia. Use as ações Ampliar e Reduzir do menu do TalkBack e o botão Fechar para sair.",
+      "de": "Tippe zweimal auf das Foto, um es im Vollbild zu öffnen. Verwende die Aktionen Vergrößern und Verkleinern im TalkBack-Menü und die Schaltfläche Schließen zum Beenden.",
+      "zh-Hans": "双击照片可全屏打开。使用 TalkBack 菜单中的“放大”和“缩小”操作，点按“关闭”按钮退出。"
+    },
+    "{0} datos de la copia no se restaurarán: no son datos que la app permita restaurar.": {
+      "en": "{0} items in the copy won't be restored: the app doesn't allow restoring them.",
+      "fr": "{0} éléments de la copie ne seront pas restaurés : l’app ne permet pas de les restaurer.",
+      "pt-BR": "{0} itens da cópia não serão restaurados: o app não permite restaurá-los.",
+      "de": "{0} Elemente der Kopie werden nicht wiederhergestellt: Die App erlaubt das nicht.",
+      "zh-Hans": "副本中有 {0} 项不会被恢复：应用不允许恢复这些数据。"
+    },
+    "¿Restaurar estos datos?": {
+      "en": "Restore this data?",
+      "fr": "Restaurer ces données ?",
+      "pt-BR": "Restaurar estes dados?",
+      "de": "Diese Daten wiederherstellen?",
+      "zh-Hans": "要恢复这些数据吗？"
+    },
+    "Lun-Dom 10:00-17:00": {
+      "en": "Mon-Sun 10:00-17:00",
+      "fr": "lun.-dim. 10:00-17:00",
+      "pt-BR": "seg-dom 10:00-17:00",
+      "de": "Mo-So 10:00-17:00",
+      "zh-Hans": "周一-周日 10:00-17:00"
+    },
+    "Lun-Dom 16:00-23:00": {
+      "en": "Mon-Sun 16:00-23:00",
+      "fr": "lun.-dim. 16:00-23:00",
+      "pt-BR": "seg-dom 16:00-23:00",
+      "de": "Mo-So 16:00-23:00",
+      "zh-Hans": "周一-周日 16:00-23:00"
+    },
+    "Lun-Dom 16:00-23:59": {
+      "en": "Mon-Sun 16:00-23:59",
+      "fr": "lun.-dim. 16:00-23:59",
+      "pt-BR": "seg-dom 16:00-23:59",
+      "de": "Mo-So 16:00-23:59",
+      "zh-Hans": "周一-周日 16:00-23:59"
+    },
+    "Lun-Dom 17:00-23:30": {
+      "en": "Mon-Sun 17:00-23:30",
+      "fr": "lun.-dim. 17:00-23:30",
+      "pt-BR": "seg-dom 17:00-23:30",
+      "de": "Mo-So 17:00-23:30",
+      "zh-Hans": "周一-周日 17:00-23:30"
+    },
+    "Lun-Sáb 07:00-19:00": {
+      "en": "Mon-Sat 07:00-19:00",
+      "fr": "lun.-sam. 07:00-19:00",
+      "pt-BR": "seg-sáb 07:00-19:00",
+      "de": "Mo-Sa 07:00-19:00",
+      "zh-Hans": "周一-周六 07:00-19:00"
+    },
+    "Lun-Sáb 07:30-21:00 · Dom 08:00-14:00": {
+      "en": "Mon-Sat 07:30-21:00 · Sun 08:00-14:00",
+      "fr": "lun.-sam. 07:30-21:00 · dim. 08:00-14:00",
+      "pt-BR": "seg-sáb 07:30-21:00 · dom 08:00-14:00",
+      "de": "Mo-Sa 07:30-21:00 · So 08:00-14:00",
+      "zh-Hans": "周一-周六 07:30-21:00 · 周日 08:00-14:00"
+    },
+    "Lun-Sáb 08:00-20:00": {
+      "en": "Mon-Sat 08:00-20:00",
+      "fr": "lun.-sam. 08:00-20:00",
+      "pt-BR": "seg-sáb 08:00-20:00",
+      "de": "Mo-Sa 08:00-20:00",
+      "zh-Hans": "周一-周六 08:00-20:00"
+    },
+    "Lun-Sáb 12:00-16:00": {
+      "en": "Mon-Sat 12:00-16:00",
+      "fr": "lun.-sam. 12:00-16:00",
+      "pt-BR": "seg-sáb 12:00-16:00",
+      "de": "Mo-Sa 12:00-16:00",
+      "zh-Hans": "周一-周六 12:00-16:00"
+    },
+    "Lun-Sáb 13:00-23:30 · Dom 12:00-22:00": {
+      "en": "Mon-Sat 13:00-23:30 · Sun 12:00-22:00",
+      "fr": "lun.-sam. 13:00-23:30 · dim. 12:00-22:00",
+      "pt-BR": "seg-sáb 13:00-23:30 · dom 12:00-22:00",
+      "de": "Mo-Sa 13:00-23:30 · So 12:00-22:00",
+      "zh-Hans": "周一-周六 13:00-23:30 · 周日 12:00-22:00"
+    },
+    "Lun-Vie 11:30-15:30 · Sáb 12:00-15:00": {
+      "en": "Mon-Fri 11:30-15:30 · Sat 12:00-15:00",
+      "fr": "lun.-ven. 11:30-15:30 · sam. 12:00-15:00",
+      "pt-BR": "seg-sex 11:30-15:30 · sáb 12:00-15:00",
+      "de": "Mo-Fr 11:30-15:30 · Sa 12:00-15:00",
+      "zh-Hans": "周一-周五 11:30-15:30 · 周六 12:00-15:00"
+    },
+    "☕️ 2.º café a mitad de precio": {
+      "en": "☕️ 2nd coffee at half price",
+      "fr": "☕️ Le deuxième café à moitié prix",
+      "pt-BR": "☕️ Segundo café pela metade do preço",
+      "de": "☕️ Zweiter Kaffee zum halben Preis",
+      "zh-Hans": "☕️ 第二杯咖啡半价"
+    },
+    "☕️ Café + postre a S/ 10": {
+      "en": "☕️ Coffee + dessert for S/ 10",
+      "fr": "☕️ Café et dessert à S/ 10",
+      "pt-BR": "☕️ Café com sobremesa por S/ 10",
+      "de": "☕️ Kaffee und Dessert für S/ 10",
+      "zh-Hans": "☕️ 咖啡配甜点，S/ 10"
+    },
+    "☕️ Capuchino gratis con tu sándwich": {
+      "en": "☕️ Free cappuccino with your sandwich",
+      "fr": "☕️ Cappuccino offert avec votre sandwich",
+      "pt-BR": "☕️ Cappuccino grátis com seu sanduíche",
+      "de": "☕️ Gratis Cappuccino zum Sandwich",
+      "zh-Hans": "☕️ 三明治赠送卡布奇诺"
+    },
+    "🍔 2x1 en hamburguesas clásicas": {
+      "en": "🍔 2-for-1 classic burgers",
+      "fr": "🍔 Deux burgers classiques pour le prix d’un",
+      "pt-BR": "🍔 Dois hambúrgueres clássicos pelo preço de um",
+      "de": "🍔 Zwei klassische Burger zum Preis von einem",
+      "zh-Hans": "🍔 经典汉堡买一送一"
+    },
+    "🍔 Hamburguesa + papas a S/ 12": {
+      "en": "🍔 Burger + fries for S/ 12",
+      "fr": "🍔 Burger et frites à S/ 12",
+      "pt-BR": "🍔 Hambúrguer com fritas por S/ 12",
+      "de": "🍔 Burger mit Pommes für S/ 12",
+      "zh-Hans": "🍔 汉堡配薯条，S/ 12"
+    },
+    "🍕 2x1 en pizzas medianas": {
+      "de": "🍕 2x1 auf mittelgroßen Pizzen",
+      "en": "🍕 2-for-1 medium pizzas",
+      "fr": "🍕 2x1 sur pizzas moyennes",
+      "pt-BR": "🍕 2x1 em pizzas médias",
+      "zh-Hans": "🍕 2x1 适合中号披萨"
+    },
+    "🍕 Pizza personal + gaseosa a S/ 15": {
+      "en": "🍕 Personal pizza + soda for S/ 15",
+      "fr": "🍕 Pizza individuelle et soda à S/ 15",
+      "pt-BR": "🍕 Pizza individual com refrigerante por S/ 15",
+      "de": "🍕 Einzelpizza und Limonade für S/ 15",
+      "zh-Hans": "🍕 单人披萨配汽水，S/ 15"
+    },
+    "🍗 1/4 de pollo + chicha a S/ 14": {
+      "en": "🍗 1/4 chicken + chicha for S/ 14",
+      "fr": "🍗 Quart de poulet et chicha à S/ 14",
+      "pt-BR": "🍗 1/4 de frango com chicha por S/ 14",
+      "de": "🍗 Viertelhähnchen mit Chicha für S/ 14",
+      "zh-Hans": "🍗 四分之一只鸡配奇恰饮料，S/ 14"
+    },
+    "🍗 20 % dscto. en el combo familiar": {
+      "en": "🍗 20% off the family combo",
+      "fr": "🍗 20 % de réduction sur la formule familiale",
+      "pt-BR": "🍗 20% de desconto no combo família",
+      "de": "🍗 20 % Rabatt auf das Familienmenü",
+      "zh-Hans": "🍗 家庭套餐享 8 折"
+    },
+    "🍗 2x1 en 1/4 de pollo + papas": {
+      "de": "🍗 2x1 auf 1/4 Hähnchen + Pommes",
+      "en": "🍗 2-for-1 on 1/4 chicken + fries",
+      "fr": "🍗 2x1 sur 1/4 poulet + frites",
+      "pt-BR": "🍗 2x1 em 1/4 de frango + batata frita",
+      "zh-Hans": "🍗 2x1 1/4 鸡肉 + 薯条"
+    },
+    "🍗 Papas y ensalada gratis con tu 1/2 pollo": {
+      "en": "🍗 Free fries and salad with your 1/2 chicken",
+      "fr": "🍗 Frites et salade offertes avec votre demi-poulet",
+      "pt-BR": "🍗 Fritas e salada grátis com seu meio frango",
+      "de": "🍗 Pommes und Salat gratis zum halben Hähnchen",
+      "zh-Hans": "🍗 半只鸡赠送薯条和沙拉"
+    },
+    "🍟 Salchipapa XL + gaseosa a S/ 12": {
+      "en": "🍟 XL salchipapa + soda for S/ 12",
+      "fr": "🍟 Salchipapa XL et soda à S/ 12",
+      "pt-BR": "🍟 Salchipapa XL com refrigerante por S/ 12",
+      "de": "🍟 XL-Salchipapa und Limonade für S/ 12",
+      "zh-Hans": "🍟 超大份香肠薯条配汽水，S/ 12"
+    },
+    "🍟 Salchipapa clásica a S/ 7": {
+      "en": "🍟 Classic salchipapa for S/ 7",
+      "fr": "🍟 Salchipapa classique à S/ 7",
+      "pt-BR": "🍟 Salchipapa clássica por S/ 7",
+      "de": "🍟 Klassische Salchipapa für S/ 7",
+      "zh-Hans": "🍟 经典香肠薯条，S/ 7"
+    },
+    "🍦 20 % dscto. en copas heladas": {
+      "en": "🍦 20% off sundaes",
+      "fr": "🍦 20 % de réduction sur les coupes glacées",
+      "pt-BR": "🍦 20% de desconto nas taças de sorvete",
+      "de": "🍦 20 % Rabatt auf Eisbecher",
+      "zh-Hans": "🍦 冰淇淋圣代享 8 折"
+    },
+    "🍦 2x1 en conos los martes": {
+      "en": "🍦 2-for-1 cones on Tuesdays",
+      "fr": "🍦 Deux cornets pour le prix d’un le mardi",
+      "pt-BR": "🍦 Duas casquinhas pelo preço de uma às terças",
+      "de": "🍦 Dienstags zwei Eistüten zum Preis von einer",
+      "zh-Hans": "🍦 周二甜筒买一送一"
+    },
+    "🍦 Doble bola al precio de una": {
+      "en": "🍦 Double scoop for the price of one",
+      "fr": "🍦 Deux boules au prix d’une",
+      "pt-BR": "🍦 Duas bolas pelo preço de uma",
+      "de": "🍦 Zwei Kugeln Eis zum Preis von einer",
+      "zh-Hans": "🍦 双球冰淇淋享单球价"
+    },
+    "🍲 2.º menú a mitad de precio": {
+      "en": "🍲 2nd set menu at half price",
+      "fr": "🍲 Le deuxième menu à moitié prix",
+      "pt-BR": "🍲 Segundo prato feito pela metade do preço",
+      "de": "🍲 Zweites Tagesmenü zum halben Preis",
+      "zh-Hans": "🍲 第二份套餐半价"
+    },
+    "🍲 Menú de 3 tiempos a S/ 9": {
+      "de": "🍲 3-Gänge-Menü für S/ 9",
+      "en": "🍲 3-course set menu for S/ 9",
+      "fr": "🍲 Menu à 3 plats pour S/ 9",
+      "pt-BR": "🍲 Menu fixo de 3 pratos para S/ 9",
+      "zh-Hans": "🍲 S/ 9 的 3 道菜套餐"
+    },
+    "🍲 Refresco gratis con tu menú": {
+      "en": "🍲 Free drink with your set menu",
+      "fr": "🍲 Boisson offerte avec votre menu",
+      "pt-BR": "🍲 Bebida grátis com seu prato feito",
+      "de": "🍲 Gratis Getränk zum Tagesmenü",
+      "zh-Hans": "🍲 套餐赠送饮料"
+    },
+    "🐟 15 % dscto. en el trío marino": {
+      "en": "🐟 15% off the seafood trio",
+      "fr": "🐟 15 % de réduction sur le trio de la mer",
+      "pt-BR": "🐟 15% de desconto no trio de frutos do mar",
+      "de": "🐟 15 % Rabatt auf das Meeresfrüchte-Trio",
+      "zh-Hans": "🐟 海鲜三拼享 8.5 折"
+    },
+    "🐟 Ceviche + chicha a S/ 18": {
+      "en": "🐟 Ceviche + chicha for S/ 18",
+      "fr": "🐟 Ceviche et chicha à S/ 18",
+      "pt-BR": "🐟 Ceviche com chicha por S/ 18",
+      "de": "🐟 Ceviche und Chicha für S/ 18",
+      "zh-Hans": "🐟 酸橘汁腌鱼配奇恰饮料，S/ 18"
+    },
+    "🐟 Leche de tigre gratis con tu ceviche": {
+      "en": "🐟 Free leche de tigre with your ceviche",
+      "fr": "🐟 Leche de tigre offerte avec votre ceviche",
+      "pt-BR": "🐟 Leche de tigre grátis com seu ceviche",
+      "de": "🐟 Gratis Leche de Tigre zum Ceviche",
+      "zh-Hans": "🐟 点酸橘汁腌鱼赠送一杯虎奶汁"
+    },
+    "🥐 6 panes + 1 gratis": {
+      "en": "🥐 6 rolls + 1 free",
+      "fr": "🥐 6 petits pains achetés, 1 offert",
+      "pt-BR": "🥐 Compre 6 pães e ganhe 1",
+      "de": "🥐 6 Brötchen kaufen, 1 gratis dazu",
+      "zh-Hans": "🥐 面包买六送一"
+    },
+    "🥐 Café gratis con tu desayuno": {
+      "en": "🥐 Free coffee with your breakfast",
+      "fr": "🥐 Café offert avec le petit-déjeuner",
+      "pt-BR": "🥐 Café grátis com seu café da manhã",
+      "de": "🥐 Gratis Kaffee zum Frühstück",
+      "zh-Hans": "🥐 早餐赠送咖啡"
+    },
+    "🥐 Torta en tajada a S/ 4": {
+      "en": "🥐 Cake slice for S/ 4",
+      "fr": "🥐 Part de gâteau à S/ 4",
+      "pt-BR": "🥐 Fatia de bolo por S/ 4",
+      "de": "🥐 Stück Kuchen für S/ 4",
+      "zh-Hans": "🥐 切片蛋糕，S/ 4"
+    },
+    "🥟 3 empanadas a S/ 9": {
+      "en": "🥟 3 empanadas for S/ 9",
+      "fr": "🥟 3 empanadas à S/ 9",
+      "pt-BR": "🥟 3 empanadas por S/ 9",
+      "de": "🥟 3 Empanadas für S/ 9",
+      "zh-Hans": "🥟 3 个馅饼，S/ 9"
+    },
+    "🥟 Empanada + café a S/ 6": {
+      "en": "🥟 Empanada + coffee for S/ 6",
+      "fr": "🥟 Empanada et café à S/ 6",
+      "pt-BR": "🥟 Empanada com café por S/ 6",
+      "de": "🥟 Empanada und Kaffee für S/ 6",
+      "zh-Hans": "🥟 馅饼配咖啡，S/ 6"
+    },
+    "🥡 Aeropuerto para 2 a S/ 25": {
+      "en": "🥡 Aeropuerto for 2 at S/ 25",
+      "fr": "🥡 Aeropuerto pour deux à S/ 25",
+      "pt-BR": "🥡 Aeropuerto para duas pessoas por S/ 25",
+      "de": "🥡 Aeropuerto für zwei Personen für S/ 25",
+      "zh-Hans": "🥡 双人份 Aeropuerto 炒饭面，S/ 25"
+    },
+    "🥡 Chaufa + wantán frito a S/ 15": {
+      "en": "🥡 Fried rice + fried wonton for S/ 15",
+      "fr": "🥡 Riz chaufa et wontons frits à S/ 15",
+      "pt-BR": "🥡 Arroz chaufa com wonton frito por S/ 15",
+      "de": "🥡 Chaufa-Reis mit frittierten Wan-Tan für S/ 15",
+      "zh-Hans": "🥡 秘鲁炒饭配炸馄饨，S/ 15"
+    },
+    "🥡 Sopa wantán gratis con tu combinado": {
+      "en": "🥡 Free wonton soup with your combo",
+      "fr": "🥡 Soupe de wontons offerte avec votre formule",
+      "pt-BR": "🥡 Sopa de wonton grátis com seu combinado",
+      "de": "🥡 Gratis Wan-Tan-Suppe zum Kombigericht",
+      "zh-Hans": "🥡 组合餐赠送馄饨汤"
+    },
+    "🥤 2x1 en batidos de fruta": {
+      "en": "🥤 2-for-1 fruit smoothies",
+      "fr": "🥤 Deux smoothies aux fruits pour le prix d’un",
+      "pt-BR": "🥤 Dois smoothies de frutas pelo preço de um",
+      "de": "🥤 Zwei Fruchtsmoothies zum Preis von einem",
+      "zh-Hans": "🥤 水果冰沙买一送一"
+    },
+    "🥤 Jugo surtido a S/ 6": {
+      "en": "🥤 Mixed juice for S/ 6",
+      "fr": "🥤 Jus multifruits à S/ 6",
+      "pt-BR": "🥤 Suco de frutas mistas por S/ 6",
+      "de": "🥤 Mehrfruchtsaft für S/ 6",
+      "zh-Hans": "🥤 混合果汁，S/ 6"
+    },
+    "🥤 Sándwich + jugo a S/ 10": {
+      "en": "🥤 Sandwich + juice for S/ 10",
+      "fr": "🥤 Sandwich et jus à S/ 10",
+      "pt-BR": "🥤 Sanduíche com suco por S/ 10",
+      "de": "🥤 Sandwich und Saft für S/ 10",
+      "zh-Hans": "🥤 三明治配果汁，S/ 10"
     }
   }
 }

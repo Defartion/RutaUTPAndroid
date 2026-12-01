@@ -1,5 +1,6 @@
 package com.example.rutautpnative.ui.screens
 
+import android.animation.ValueAnimator
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,6 +22,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.rutautpnative.data.geo.Geocodificacion
 import com.example.rutautpnative.data.gtfs.RutaGTFS
@@ -97,83 +100,236 @@ private fun LineaRow(ruta: RutaGTFS, onClick: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/// Mapa a pantalla completa de un lugar guardado (LugarDetailSheet de iOS
+/// fc8563a): el lugar en el mapa, tipo de mapa, mi ubicación y una ficha con
+/// «Cómo llegar», «Transporte cercano», editar y quitar.
 @Composable
 internal fun LugarDetailSheet(lugar: LugarGuardado, router: AppRouter, onEditar: () -> Unit, onEliminar: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var intento by remember { mutableIntStateOf(0) }
+    var buscandoCoord by remember { mutableStateOf(true) }
+    var coordenada by remember { mutableStateOf<LatLng?>(null) }
+    var tipoMapa by remember { mutableStateOf(com.google.maps.android.compose.MapType.NORMAL) }
+    var menuTipo by remember { mutableStateOf(false) }
+    var fichaExpandida by remember { mutableStateOf(true) }
+    var confirmarEliminar by remember { mutableStateOf(false) }
+    var navegando by remember { mutableStateOf(false) }
+    var buscandoUbicacion by remember { mutableStateOf(false) }
+    var aviso by remember { mutableStateOf<String?>(null) }
+    val permisoUbicacion = com.example.rutautpnative.data.ubicacion.LocationService.estaAutorizado
+    val camara = com.google.maps.android.compose.rememberCameraPositionState()
 
-    // Resuelve la coordenada del lugar: la guardada, o la geocodificacion de
-    // su direccion ("direccion, Trujillo, Peru") si aun no tiene — mismo
-    // comportamiento del LugarDetailSheet de iOS.
-    fun resolverCoordenada(alResolver: (Double, Double) -> Unit) {
-        val lat = lugar.lat
-        val lon = lugar.lon
-        if (lat != null && lon != null) {
-            alResolver(lat, lon)
-        } else {
-            scope.launch {
-                val punto = Geocodificacion.coordenadaDe("${lugar.direccion}, Trujillo, Perú", context)
-                if (punto != null) {
-                    alResolver(punto.latitude, punto.longitude)
-                } else {
-                    Toast.makeText(
-                        context,
-                        L.t("No se pudo ubicar la dirección de este lugar.", "Couldn't locate this place's address."),
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
+    fun mover(destino: LatLng) {
+        scope.launch {
+            val update = com.google.android.gms.maps.CameraUpdateFactory.newLatLngZoom(destino, 16.5f)
+            if (ValueAnimator.areAnimatorsEnabled()) {
+                runCatching { camara.animate(update, 300) }
+            } else {
+                camara.move(update)
             }
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = AppSurface) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            val isUTP = lugar.nombre == "UTP"
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(56.dp).clip(CircleShape).background(if (isUTP) AppPrimary else PrimaryContainer.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
-                    Icon(com.example.rutautpnative.ui.components.iconoParaLugar(lugar), null, tint = if (isUTP) Color.White else AppPrimary, modifier = Modifier.size(28.dp))
+    // La coordenada guardada o, si aún no tiene, la geocodificación de su dirección.
+    LaunchedEffect(intento) {
+        buscandoCoord = true
+        val lat = lugar.lat
+        val lon = lugar.lon
+        val punto = if (lat != null && lon != null && lat.isFinite() && lon.isFinite()) LatLng(lat, lon)
+        else if (lugar.direccion.isNotBlank()) Geocodificacion.coordenadaDe("${lugar.direccion}, Trujillo, Perú", context)
+        else null
+        coordenada = punto
+        punto?.let { camara.move(com.google.android.gms.maps.CameraUpdateFactory.newLatLngZoom(it, 16.5f)) }
+        buscandoCoord = false
+    }
+
+    fun abrirDestino(transporte: Boolean) {
+        val c = coordenada ?: return
+        if (navegando) return
+        navegando = true
+        val destino = DestinoPendiente(lugar.nombre, c.latitude, c.longitude)
+        if (transporte) router.lugarCercanoPendiente = destino else router.destinoPendiente = destino
+        onDismiss()
+        router.navigate(if (transporte) AppScreen.Rutas else AppScreen.MapaPrincipal)
+    }
+
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(Modifier.fillMaxSize().background(AppBackground)) {
+            val c = coordenada
+            if (c != null) {
+                com.google.maps.android.compose.GoogleMap(
+                    modifier = Modifier.fillMaxSize(),
+                    cameraPositionState = camara,
+                    properties = com.google.maps.android.compose.MapProperties(mapType = tipoMapa, isMyLocationEnabled = permisoUbicacion),
+                    uiSettings = com.google.maps.android.compose.MapUiSettings(
+                        zoomControlsEnabled = false, mapToolbarEnabled = false, myLocationButtonEnabled = false, compassEnabled = true
+                    ),
+                    contentPadding = PaddingValues(top = 64.dp, bottom = 220.dp)
+                ) {
+                    com.google.maps.android.compose.Marker(
+                        state = com.google.maps.android.compose.rememberMarkerState(key = lugar.id, position = c),
+                        title = lugar.nombre
+                    )
                 }
-                Spacer(Modifier.width(16.dp))
-                Column {
-                    Text(lugar.nombre, style = HeadlineMd, color = OnSurface)
-                    Text(lugar.direccion, style = BodySm, color = OnSurfaceVariant)
+            } else {
+                Column(
+                    Modifier.fillMaxSize().padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)
+                ) {
+                    if (buscandoCoord) {
+                        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                        Text(L.t("Localizando el lugar…", "Locating this place…"), style = BodySm, color = OnSurfaceVariant)
+                    } else {
+                        Icon(Icons.Filled.LocationOff, null, tint = OnSurfaceVariant, modifier = Modifier.size(32.dp))
+                        Text(L.t("No pudimos localizar esta dirección.", "We could not locate this address."), style = BodySm, color = OnSurface)
+                        TextButton(onClick = { intento++ }, modifier = Modifier.heightIn(min = 44.dp)) { Text(L.t("Reintentar", "Try again")) }
+                    }
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            Divider()
-            Spacer(Modifier.height(16.dp))
-            // "Como llegar": publica destinoPendiente y el Mapa calcula la
-            // ruta desde la posicion real del usuario (consumido en MapaScreen).
-            Button(onClick = {
-                resolverCoordenada { lat, lon ->
-                    router.destinoPendiente = DestinoPendiente(lugar.nombre, lat, lon)
-                    router.navigate(AppScreen.MapaPrincipal)
-                    onDismiss()
+
+            //----Controles superiores: cerrar | tipo de mapa · mi ubicación · centrar----
+            Row(
+                Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                Surface(shape = CircleShape, color = AppSurface.copy(alpha = 0.92f), shadowElevation = 2.dp) {
+                    IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, L.t("Cerrar", "Close"), tint = OnSurface) }
                 }
-            }, modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = AppPrimary)) {
-                Icon(Icons.Filled.Map, null); Spacer(Modifier.width(8.dp)); Text(L.t("Ver ruta desde mi posición", "See route from my location"), style = BodyMdMedium, color = Color.White)
-            }
-            Spacer(Modifier.height(10.dp))
-            // "Transporte cerca de este lugar": filtro de Rutas por paraderos a
-            // <300 m del punto (lugarCercanoPendiente, consumido en RutasScreen).
-            Button(onClick = {
-                resolverCoordenada { lat, lon ->
-                    router.lugarCercanoPendiente = DestinoPendiente(lugar.nombre, lat, lon)
-                    router.navigate(AppScreen.Rutas)
-                    onDismiss()
+                Spacer(Modifier.weight(1f))
+                if (c != null) Surface(shape = RoundedCornerShape(50), color = AppSurface.copy(alpha = 0.92f), shadowElevation = 2.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box {
+                            val nombreTipo = when (tipoMapa) {
+                                com.google.maps.android.compose.MapType.SATELLITE -> L.t("Satelital", "Satellite")
+                                com.google.maps.android.compose.MapType.HYBRID -> L.t("Híbrido", "Hybrid")
+                                else -> L.t("Estándar", "Standard")
+                            }
+                            IconButton(onClick = { menuTipo = true }, modifier = Modifier.semantics { stateDescription = nombreTipo }) {
+                                Icon(Icons.Filled.Layers, L.t("Cambiar tipo de mapa", "Change map style"), tint = OnSurface)
+                            }
+                            DropdownMenu(expanded = menuTipo, onDismissRequest = { menuTipo = false }) {
+                                listOf(
+                                    com.google.maps.android.compose.MapType.NORMAL to L.t("Estándar", "Standard"),
+                                    com.google.maps.android.compose.MapType.SATELLITE to L.t("Satelital", "Satellite"),
+                                    com.google.maps.android.compose.MapType.HYBRID to L.t("Híbrido", "Hybrid")
+                                ).forEach { (tipo, nombre) ->
+                                    DropdownMenuItem(
+                                        text = { Text(nombre) },
+                                        trailingIcon = { if (tipoMapa == tipo) Icon(Icons.Filled.Check, null) },
+                                        onClick = { tipoMapa = tipo; menuTipo = false }
+                                    )
+                                }
+                            }
+                        }
+                        Box(Modifier.width(1.dp).height(20.dp).background(OutlineVariant))
+                        IconButton(enabled = !buscandoUbicacion, onClick = {
+                            if (!com.example.rutautpnative.data.ubicacion.LocationService.estaAutorizado) {
+                                aviso = L.t("Activa el permiso de ubicación para verte en el mapa.", "Turn on location permission to see yourself on the map.")
+                                return@IconButton
+                            }
+                            buscandoUbicacion = true
+                            com.example.rutautpnative.data.ubicacion.UbicacionUnaVez.solicitar(context, scope) { punto ->
+                                buscandoUbicacion = false
+                                if (punto != null) { aviso = null; mover(punto) }
+                                else aviso = L.t("No pudimos obtener tu ubicación.", "We couldn't get your location.")
+                            }
+                        }) {
+                            if (buscandoUbicacion) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                            else Icon(Icons.Filled.MyLocation, L.t("Mi ubicación", "My location"), tint = OnSurface)
+                        }
+                        Box(Modifier.width(1.dp).height(20.dp).background(OutlineVariant))
+                        IconButton(onClick = { mover(c) }) {
+                            Icon(Icons.Filled.Place, L.t("Centrar en el lugar guardado", "Center on saved place"), tint = OnSurface)
+                        }
+                    }
                 }
-            }, modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = PrimaryContainer)) {
-                Icon(Icons.Filled.DirectionsBus, null, tint = OnPrimaryContainer); Spacer(Modifier.width(8.dp)); Text(L.t("Buscar transporte cercano", "Find nearby transport"), style = BodyMdMedium, color = OnPrimaryContainer)
             }
-            Spacer(Modifier.height(10.dp))
-            OutlinedButton(onClick = onEditar, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text(L.t("Editar lugar", "Edit place")) }
-            Spacer(Modifier.height(10.dp))
-            Button(onClick = onEliminar, enabled = !lugar.esFijo, modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = ErrorContainer)) {
-                Icon(Icons.Filled.Delete, null, tint = OnErrorContainer); Spacer(Modifier.width(8.dp)); Text(L.t("Eliminar de guardados", "Remove from saved"), style = BodyMdMedium, color = OnErrorContainer)
+
+            //----Ficha inferior----
+            Surface(
+                color = AppSurface, shadowElevation = 6.dp,
+                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+            ) {
+                Column(
+                    Modifier.navigationBarsPadding().heightIn(max = 420.dp).verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    aviso?.let { Text(it, style = BodyXs, color = OnSurfaceVariant) }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            Modifier.weight(1f)
+                                .clickable(onClickLabel = if (fichaExpandida) L.t("Ocultar detalles", "Hide details") else L.t("Mostrar detalles", "Show details")) {
+                                    fichaExpandida = !fichaExpandida
+                                },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(Modifier.size(44.dp).clip(CircleShape).background(AcentoInterfaz.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                                Icon(com.example.rutautpnative.ui.components.iconoParaLugar(lugar), null, tint = AcentoInterfaz, modifier = Modifier.size(22.dp))
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(lugar.nombre, style = HeadlineSm, color = OnSurface)
+                                if (fichaExpandida && lugar.direccion.isNotBlank()) Text(lugar.direccion, style = BodySm, color = OnSurfaceVariant)
+                            }
+                            Icon(if (fichaExpandida) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp, null, tint = OnSurfaceVariant)
+                        }
+                        if (!lugar.esFijo) {
+                            IconButton(onClick = onEditar) { Icon(Icons.Filled.Edit, L.t("Editar lugar", "Edit place"), tint = OnSurfaceVariant) }
+                            IconButton(onClick = { confirmarEliminar = true }) {
+                                Icon(Icons.Filled.Delete, L.t("Quitar de mis lugares", "Remove from my places"), tint = OnSurfaceVariant)
+                            }
+                        }
+                    }
+                    if (fichaExpandida) {
+                        if (lugar.esFijo || lugar.esFrecuente) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (lugar.esFijo) EtiquetaLugar(Icons.Filled.PushPin, L.t("Mi sede de trabajo", "My workplace"))
+                            if (lugar.esFrecuente) EtiquetaLugar(Icons.Filled.Star, L.t("Frecuente", "Frequent"))
+                        }
+                        val habilitado = coordenada != null && !navegando
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Button(
+                                onClick = { abrirDestino(transporte = false) }, enabled = habilitado,
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryFill, contentColor = OnPrimaryFill)
+                            ) {
+                                Icon(Icons.Filled.Directions, null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                                Text(L.t("Cómo llegar", "How to get there"), style = BodySmMedium)
+                            }
+                            OutlinedButton(
+                                onClick = { abrirDestino(transporte = true) }, enabled = habilitado,
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(Icons.Filled.DirectionsBus, null, tint = AcentoInterfaz, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                                Text(L.t("Transporte cercano", "Nearby transit"), style = BodySmMedium, color = AcentoInterfaz)
+                            }
+                        }
+                        Text(L.t("Líneas con paradero a menos de 300 m del lugar.", "Routes with a stop within 300 m of this place."),
+                            style = BodyXs, color = OnSurfaceVariant)
+                    }
+                }
             }
-            Spacer(Modifier.height(24.dp))
         }
+    }
+    if (confirmarEliminar) AlertDialog(
+        onDismissRequest = { confirmarEliminar = false },
+        title = { Text(L.t("¿Quitar este lugar de guardados?", "Remove this saved place?")) },
+        confirmButton = { TextButton(onClick = { confirmarEliminar = false; onEliminar() }) { Text(L.t("Quitar lugar", "Remove place"), color = AppError) } },
+        dismissButton = { TextButton(onClick = { confirmarEliminar = false }) { Text(L.t("Cancelar", "Cancel")) } }
+    )
+}
+
+@Composable
+private fun EtiquetaLugar(icono: androidx.compose.ui.graphics.vector.ImageVector, texto: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Icon(icono, null, tint = OnSurfaceVariant, modifier = Modifier.size(14.dp))
+        Text(texto, style = BodyXsMedium, color = OnSurfaceVariant)
     }
 }
 

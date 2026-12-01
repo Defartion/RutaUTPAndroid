@@ -2,7 +2,10 @@ package com.example.rutautpnative.data.tracking
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.Intent
 import android.location.Location
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.example.rutautpnative.data.geo.PolylineMatching
 import com.example.rutautpnative.data.gtfs.GTFSRepository
 import com.example.rutautpnative.data.ubicacion.LocationService
@@ -44,6 +47,7 @@ object PassiveTrackingCoordinator {
 
     private const val PREFS = "rutautp.tracking"
     private const val LLAVE_CONSENTIMIENTO = "rutautp.passive-tracking-consent"
+    private const val LLAVE_SEGUNDO_PLANO = "rutautp.passive-tracking-background.v1"
 
     // 60 x 2 s = ~2 min de "viaje" antes del descenso simulado.
     private const val PASOS_VIAJE_DEMO = 60
@@ -62,6 +66,10 @@ object PassiveTrackingCoordinator {
     //----Estado observable por la UI----
     private val _consentimiento = MutableStateFlow(false)
     val consentimiento: StateFlow<Boolean> = _consentimiento.asStateFlow()
+    private val _segundoPlanoPermitido = MutableStateFlow(false)
+    val segundoPlanoPermitido = _segundoPlanoPermitido.asStateFlow()
+    private var servicioSolicitado = false
+    private var servicioActivo = false
 
     private val _ejecutando = MutableStateFlow(false)
     val ejecutando: StateFlow<Boolean> = _ejecutando.asStateFlow()
@@ -130,6 +138,7 @@ object PassiveTrackingCoordinator {
         if (appContext != null) return
         appContext = context.applicationContext
         prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        _segundoPlanoPermitido.value = prefs?.getBoolean(LLAVE_SEGUNDO_PLANO, false) == true
 
         val config = MQTTConfiguration.paraContribucion()?.takeIf { it.puedeContribuir }
         publicador = config?.let { MQTTObservationPublisher(it, context) }
@@ -158,6 +167,55 @@ object PassiveTrackingCoordinator {
     /// usuario ya habia dado su consentimiento. No hace nada si no.
     fun reanudarSiConsentido() {
         if (_consentimiento.value) arrancar()
+    }
+
+    fun establecerSegundoPlano(permitido: Boolean) {
+        _segundoPlanoPermitido.value = permitido
+        prefs?.edit()?.putBoolean(LLAVE_SEGUNDO_PLANO, permitido)?.apply()
+        actualizarServicioSegundoPlano()
+    }
+
+    private fun puedeContinuarSegundoPlano(): Boolean {
+        val contexto = appContext ?: return false
+        return _segundoPlanoPermitido.value && _consentimiento.value && publicador != null &&
+            LocationService.estaAutorizado && NotificationManagerCompat.from(contexto).areNotificationsEnabled() &&
+            (_rutaViajeSeleccionada.value != null || sesionID != null)
+    }
+
+    private fun actualizarServicioSegundoPlano() {
+        val contexto = appContext ?: return
+        val intent = Intent(contexto, SeguimientoSegundoPlanoService::class.java)
+        if (!puedeContinuarSegundoPlano()) {
+            servicioSolicitado = false
+            servicioActivo = false
+            contexto.stopService(intent)
+            if (!enPrimerPlano) pausarParaSegundoPlano()
+        } else if (enPrimerPlano && !servicioSolicitado) {
+            servicioSolicitado = true
+            try {
+                ContextCompat.startForegroundService(contexto, intent)
+            } catch (_: Exception) {
+                servicioSolicitado = false
+            }
+        }
+    }
+
+    internal fun activarServicioSegundoPlano(): Boolean {
+        if (!servicioSolicitado || !puedeContinuarSegundoPlano()) return false
+        servicioActivo = true
+        if (!enPrimerPlano) {
+            arrancar()
+            val sesion = sesionID
+            val linea = _lineaConfirmada.value
+            if (sesion != null && linea != null) publicador?.start(sesion, linea)
+        }
+        return true
+    }
+
+    internal fun servicioSegundoPlanoFinalizado() {
+        servicioActivo = false
+        servicioSolicitado = false
+        if (!enPrimerPlano) pausarParaSegundoPlano()
     }
 
     /// Interruptor del toggle de Ajustes (con el consentimiento YA mostrado
@@ -232,7 +290,7 @@ object PassiveTrackingCoordinator {
     //----Procesamiento de una muestra GPS (equivalente a process(_:activity:))----
 
     private fun procesar(location: Location) {
-        if (!enPrimerPlano || !_consentimiento.value) return
+        if ((!enPrimerPlano && !(servicioActivo && puedeContinuarSegundoPlano())) || !_consentimiento.value) return
         if (!location.hasAccuracy() || location.accuracy > 50f || location.accuracy < 0f || System.currentTimeMillis() - location.time > 30_000 || location.time > System.currentTimeMillis() + 10_000) return
         // latestLocation del iOS: lo leen el selector de lineas cercanas y el
         // mapa del punto de subida (siempre fresco, viaje o no).
@@ -284,6 +342,7 @@ object PassiveTrackingCoordinator {
                 val sesion = UUID.randomUUID().toString()
                 sesionID = sesion
                 publicador?.start(sesion, match.linea)
+                actualizarServicioSegundoPlano()
                 _mensajeEstado.value =
                     L.f("Abordaje probable: línea {0}", "Likely boarding: line {0}", (match.linea).toString())
             }
@@ -350,6 +409,7 @@ object PassiveTrackingCoordinator {
     /// porque el viaje sigue vigente y debe poder reanudarse.
     fun pausarParaSegundoPlano() {
         enPrimerPlano = false
+        if (servicioActivo && puedeContinuarSegundoPlano()) return
         startJob?.cancel()
         guardia.incrementAndGet()
         gpsJob?.cancel()
@@ -364,7 +424,9 @@ object PassiveTrackingCoordinator {
     /// Reanuda con el MISMO sessionId si el viaje detectado sigue vigente.
     fun reanudarSesionSiPosible() {
         enPrimerPlano = true
+        if (servicioActivo && puedeContinuarSegundoPlano()) return
         if (_consentimiento.value) arrancar()
+        actualizarServicioSegundoPlano()
         val sesion = sesionID ?: return
         val linea = _lineaConfirmada.value ?: return
         if (_estadoDeteccion.value != EstadoDeteccionPasajero.ONBOARD) return
@@ -390,6 +452,7 @@ object PassiveTrackingCoordinator {
         _estadoDeteccion.value = EstadoDeteccionPasajero.IDLE
         _lineaConfirmada.value = null
         _rutaViajeSeleccionada.value = ruta
+        actualizarServicioSegundoPlano()
         com.example.rutautpnative.navigation.ViajesActivos.estado.actualizar(
             com.example.rutautpnative.navigation.TipoViaje.DECLARADO, true)
         _viajeIniciadoEn.value = System.currentTimeMillis() / 1000.0
@@ -418,6 +481,7 @@ object PassiveTrackingCoordinator {
             com.example.rutautpnative.navigation.TipoViaje.DECLARADO, false)
         terminarSesion()
         _rutaViajeSeleccionada.value = null
+        actualizarServicioSegundoPlano()
         _viajeIniciadoEn.value = null
         _lugarSubida.value = null
         _puntoSubida.value = null
@@ -437,6 +501,7 @@ object PassiveTrackingCoordinator {
         ocupacionViaje?.stop()
         sesionID = null
         rutaConfirmadaID = null
+        actualizarServicioSegundoPlano()
     }
 
     //----Detencion total----
@@ -455,6 +520,7 @@ object PassiveTrackingCoordinator {
         // Desactivar la contribucion limpia tambien la seleccion de viaje
         // (iOS idem): no se restaura tras cerrar el proceso.
         _rutaViajeSeleccionada.value = null
+        actualizarServicioSegundoPlano()
         _viajeIniciadoEn.value = null
         _lugarSubida.value = null
         _puntoSubida.value = null
