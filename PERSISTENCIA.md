@@ -68,6 +68,14 @@ credencial MQTT. No se incluyen credenciales de servicio Firebase en Android.
   checkpoint no concede una autorización de simulación: hace falta control vigente.
 - `files/recuperacion/*.json`: respaldos anteriores al restablecimiento explícito
   de lugares, líneas, monedero o notificaciones. Se pueden exportar desde Perfil.
+- `files/recuperacion/{manual,automatica,importada}-<uuid>.json`: respaldos manuales
+  (`RespaldoDatos`), con `version`, `tipo`, `fecha`, `claves` y `valores`. Solo
+  incluyen y restauran `lugares_json`, `lineas_json`, `elegidos`, `orden`,
+  `cupones_ids`, `rutautp.boarding-place-notes.v1`, el contacto de emergencia,
+  `perfil_telefono`, `perfil_correoPersonal`, `idioma_codigo`, `isDarkMode`,
+  `senias_modo_activado` y `perfil_compartirUbicacion`. Restaurar guarda antes una
+  copia `automatica` de los valores sustituidos. Nunca incluyen credenciales,
+  tarjetas, monedero, fotos ni la empresa o la sede.
 
 Un JSON ilegible de esos cuatro grupos se conserva y bloquea su sobrescritura
 normal. El restablecimiento solicitado primero archiva el contenido y después
