@@ -40,3 +40,18 @@ Validación: compilación y pruebas en la integración continua al subir la fase
   - En vivo, por 15 minutos o 1 hora, con un enlace que termina con el viaje, al vencer o al dejar de compartir. Se revoca en el servicio y se puede compartir o copiar.
   - También se puede enviar un punto fijo de Google Maps. El servicio se configura con `RUTA_UBICACION_URL` en `local.properties`; sin él solo se envía el punto fijo.
   - Diferencias: la hoja para compartir de Android no informa si se envió, así que cancelar el primer envío no cierra la sesión, y no lleva la tarjeta de vista previa de iOS. Con la app en segundo plano las lecturas siguen solo si está activa la ayuda en segundo plano del viaje.
+
+## Fase 9 — TalkBack y presentación
+
+- `fe6f5c5`: en el mapa, TalkBack lee primero «Abrir menú» y los controles, y después el mapa (`mapaDespuesDeControles`).
+  - El menú lateral abre como diálogo de Android, con título de panel: los controles del mapa quedan fuera del recorrido mientras está abierto.
+  - Al cerrarlo, el foco vuelve al botón del menú, en el mapa y durante un viaje (`FocoAccesible`, espera de 350 ms).
+- `54543bf`: Navegación, Explorar recorrido, Demo de seguimiento, Paraderos iluminados, el selector de ubicación, el punto de subida y el detalle de un lugar guardado leen el mapa después de cabeceras y controles.
+  - El foco va al título de la alerta de llegada, del resumen de la demo, del resultado del escáner QR, de la constancia de recarga, de la billetera y de la ficha del micro (`recordarFocoDeTitulo`).
+  - La alerta de llegada y el resumen de la demo son diálogos.
+  - «Atrás» cierra la ficha del micro y el escáner del carné; mientras se confirma un pago, no se puede cerrar.
+- `8db5ec1` y `5a8a308`: son cambios del backend y de la guía de la presentación (la subida por Piérola, las incidencias simuladas y las sesiones de 30 minutos). Android recibe esos datos por el canal de cambios de ruta. Los 10 micros por defecto quedaron en la fase 7.
+
+## Cierre
+
+Los 12 commits de iOS posteriores a `fc8563a`, hasta `a1d10e5`, quedan adaptados en las fases 7 a 9. Falta comprobarlos en un teléfono, igual que el balanceo de las burbujas de negocios (fase 4).

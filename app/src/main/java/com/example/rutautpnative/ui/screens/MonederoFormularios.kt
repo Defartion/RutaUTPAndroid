@@ -1,5 +1,6 @@
 package com.example.rutautpnative.ui.screens
 
+import com.example.rutautpnative.ui.components.recordarFocoDeTitulo
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -68,7 +69,12 @@ fun RecargarSaldoSheet(onDismiss: () -> Unit) {
             }
         }
         AlertDialog(onDismissRequest = { if (!procesando) solicitud = null },
-            title = { Text(if (pendiente.billetera == PagoQR.Billetera.YAPO && !afiliado) L.t("Afiliación de demostración", "Demo enrollment") else pendiente.billetera.nombreMarca) },
+            title = {
+                val titulo = if (pendiente.billetera == PagoQR.Billetera.YAPO && !afiliado) {
+                    L.t("Afiliación de demostración", "Demo enrollment")
+                } else pendiente.billetera.nombreMarca
+                Text(titulo, modifier = recordarFocoDeTitulo(titulo))
+            },
             text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(L.t("Operación simulada, sin dinero real.", "Simulated operation, no real money."))
                 Text(soles(pendiente.centimos), style = HeadlineMd)
@@ -91,7 +97,7 @@ fun RecargarSaldoSheet(onDismiss: () -> Unit) {
             }, dismissButton = { TextButton(enabled = !procesando, onClick = { solicitud = null }) { Text(L.t("Cancelar", "Cancel")) } })
     }
     constancia?.let { movimiento -> AlertDialog(onDismissRequest = { constancia = null },
-        title = { Text(L.t("Constancia de recarga", "Top-up receipt")) },
+        title = { Text(L.t("Constancia de recarga", "Top-up receipt"), modifier = recordarFocoDeTitulo(movimiento.id)) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(soles(movimiento.importeCentimos), style = HeadlineMd)
             Text(movimiento.origen.orEmpty())
@@ -190,7 +196,10 @@ internal fun FormularioPagoQR(billetera: PagoQR.Billetera, onBilletera: (PagoQR.
 
 @Composable
 private fun CabeceraMonedero(titulo: String, accion: String, onCerrar: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { Text(titulo, style = HeadlineSm, color = OnSurface, modifier = Modifier.weight(1f).semantics { heading() }); TextButton(onClick = onCerrar) { Text(accion, style = BodyMdMedium) } }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(titulo, style = HeadlineSm, color = OnSurface, modifier = Modifier.weight(1f).then(recordarFocoDeTitulo(titulo)))
+        TextButton(onClick = onCerrar) { Text(accion, style = BodyMdMedium) }
+    }
 }
 
 @Composable

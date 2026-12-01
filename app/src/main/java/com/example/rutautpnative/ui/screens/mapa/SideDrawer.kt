@@ -20,7 +20,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.invisibleToUser
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.rutautpnative.ui.components.recordarFocoDeTitulo
 import com.example.rutautpnative.data.TemaStore
 import com.example.rutautpnative.data.tracking.PassiveTrackingCoordinator
 import com.example.rutautpnative.navigation.AppRouter
@@ -39,98 +45,108 @@ fun SideDrawer(router: AppRouter, onClose: () -> Unit) {
     // Datos personales: se abren desde el avatar del drawer (iOS idem).
     var mostrarDatosPersonales by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        // Backdrop
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.35f))
-                .clickable { onClose() }
-        )
+    val tituloMenu = L.t("Menú principal", "Main menu")
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false,
+        decorFitsSystemWindows = false)) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Backdrop
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.35f))
+                    .clickable { onClose() }
+                    .semantics { invisibleToUser() }
+            )
 
-        // Drawer panel
-        Box(
-            modifier = Modifier
-                .width(300.dp)
-                .fillMaxHeight()
-                .background(AppSurface)
-                .pointerInput(Unit) {
-                    detectHorizontalDragGestures { _, dragAmount ->
-                        if (dragAmount < -30) onClose()
-                    }
-                }
-        ) {
-            Column(modifier = Modifier.fillMaxSize().navigationBarsPadding()) {
-                // Header gradient
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(AppPrimary)
-                        .statusBarsPadding()
-                        .padding(top = 20.dp, bottom = 20.dp, start = 24.dp, end = 24.dp)
-                ) {
-                    Column {
-                        // Avatar: foto de perfil persistida (ProfileImageStore,
-                        // compartida con Perfil y Datos Personales) o iniciales.
-                        // El badge de lapiz abre Datos Personales (iOS idem).
-                        val contexto = androidx.compose.ui.platform.LocalContext.current
-                        val fotoPerfil by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(initialValue = null, com.example.rutautpnative.data.imagenes.ProfileImageStore.revision) {
-                            value = com.example.rutautpnative.data.imagenes.ProfileImageStore.cargar(contexto)
+            // Drawer panel
+            Box(
+                modifier = Modifier
+                    .width(300.dp)
+                    .fillMaxHeight()
+                    .background(AppSurface)
+                    .semantics { paneTitle = tituloMenu }
+                    .pointerInput(Unit) {
+                        detectHorizontalDragGestures { _, dragAmount ->
+                            if (dragAmount < -30) onClose()
                         }
-                        Box {
-                            Box(
-                                modifier = Modifier
-                                    .size(52.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.18f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                fotoPerfil?.let { foto ->
-                                    androidx.compose.foundation.Image(
-                                        bitmap = foto.asImageBitmap(),
-                                        contentDescription = L.t("Foto de perfil", "Profile photo"),
-                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                } ?: Text("JD", style = HeadlineMd, color = Color.White)
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .size(20.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.White)
-                                    .clickable { mostrarDatosPersonales = true },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(Icons.Filled.Edit, L.t("Datos personales", "Personal details"), tint = AppPrimary, modifier = Modifier.size(11.dp))
-                            }
+                    }
+            ) {
+                Column(modifier = Modifier.fillMaxSize().navigationBarsPadding()) {
+                    // Header gradient
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(AppPrimary)
+                            .statusBarsPadding()
+                            .padding(top = 20.dp, bottom = 20.dp, start = 24.dp, end = 24.dp)
+                    ) {
+                        IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd)) {
+                            Icon(Icons.Filled.Close, L.t("Cerrar", "Close"), tint = Color.White)
                         }
-                        Spacer(Modifier.height(10.dp))
-                        Text("Ruta UTP Trujillo", style = HeadlineSm, color = Color.White)
-                        Text(L.t("Menú principal", "Main menu"), style = BodyXs, color = Color.White.copy(alpha = 0.75f))
+                        Column {
+                            // Avatar: foto de perfil persistida (ProfileImageStore,
+                            // compartida con Perfil y Datos Personales) o iniciales.
+                            // El badge de lapiz abre Datos Personales (iOS idem).
+                            val contexto = androidx.compose.ui.platform.LocalContext.current
+                            val fotoPerfil by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(initialValue = null, com.example.rutautpnative.data.imagenes.ProfileImageStore.revision) {
+                                value = com.example.rutautpnative.data.imagenes.ProfileImageStore.cargar(contexto)
+                            }
+                            Box {
+                                Box(
+                                    modifier = Modifier
+                                        .size(52.dp)
+                                        .clip(CircleShape)
+                                        .background(Color.White.copy(alpha = 0.18f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    fotoPerfil?.let { foto ->
+                                        androidx.compose.foundation.Image(
+                                            bitmap = foto.asImageBitmap(),
+                                            contentDescription = L.t("Foto de perfil", "Profile photo"),
+                                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                    } ?: Text("JD", style = HeadlineMd, color = Color.White)
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .size(20.dp)
+                                        .clip(CircleShape)
+                                        .background(Color.White)
+                                        .clickable { mostrarDatosPersonales = true },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Filled.Edit, L.t("Datos personales", "Personal details"), tint = AppPrimary, modifier = Modifier.size(11.dp))
+                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            Text("Ruta UTP Trujillo", style = HeadlineSm, color = Color.White)
+                            Text(tituloMenu, style = BodyXs, color = Color.White.copy(alpha = 0.75f),
+                                modifier = recordarFocoDeTitulo())
+                        }
                     }
-                }
 
-                // Menu items
-                Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                    DrawerRow(Icons.Filled.Notifications, Tertiary, L.t("Notificaciones", "Notifications")) { activeSheet = DrawerSheet.NOTIFICACIONES }
-                    DrawerRow(Icons.Filled.LocationCity, Secondary, L.t("Ciudad", "City")) { activeSheet = DrawerSheet.CIUDAD }
-                    Divider(modifier = Modifier.padding(start = 56.dp))
-                    DrawerRow(Icons.Filled.Settings, OnSurfaceVariant, L.t("Ajustes", "Settings")) { activeSheet = DrawerSheet.AJUSTES }
-                    DrawerRow(Icons.Filled.Headphones, OnSurfaceVariant, L.t("Soporte", "Support")) { activeSheet = DrawerSheet.SOPORTE }
-                    DrawerRow(Icons.Filled.Info, OnSurfaceVariant, L.t("Sobre Nosotros", "About Us")) { activeSheet = DrawerSheet.SOBRE_NOSOTROS }
-                    // Tracking Demo (item TEMPORAL del drawer, como el iOS).
-                    DrawerRow(Icons.Filled.Route, Color(0xFF1E88E5), L.t("Tracking Demo", "Tracking Demo")) {
-                        router.navigate(AppScreen.TrackingDemo); onClose()
+                    // Menu items
+                    Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                        DrawerRow(Icons.Filled.Notifications, Tertiary, L.t("Notificaciones", "Notifications")) { activeSheet = DrawerSheet.NOTIFICACIONES }
+                        DrawerRow(Icons.Filled.LocationCity, Secondary, L.t("Ciudad", "City")) { activeSheet = DrawerSheet.CIUDAD }
+                        Divider(modifier = Modifier.padding(start = 56.dp))
+                        DrawerRow(Icons.Filled.Settings, OnSurfaceVariant, L.t("Ajustes", "Settings")) { activeSheet = DrawerSheet.AJUSTES }
+                        DrawerRow(Icons.Filled.Headphones, OnSurfaceVariant, L.t("Soporte", "Support")) { activeSheet = DrawerSheet.SOPORTE }
+                        DrawerRow(Icons.Filled.Info, OnSurfaceVariant, L.t("Sobre Nosotros", "About Us")) { activeSheet = DrawerSheet.SOBRE_NOSOTROS }
+                        // Tracking Demo (item TEMPORAL del drawer, como el iOS).
+                        DrawerRow(Icons.Filled.Route, Color(0xFF1E88E5), L.t("Tracking Demo", "Tracking Demo")) {
+                            router.navigate(AppScreen.TrackingDemo); onClose()
+                        }
                     }
-                }
 
-                // Logout
-                DrawerRow(Icons.Filled.ExitToApp, AppPrimary, L.t("Cerrar Sesión", "Log Out"), destructive = true) {
-                    showLogoutConfirm = true
+                    // Logout
+                    DrawerRow(Icons.Filled.ExitToApp, AppPrimary, L.t("Cerrar Sesión", "Log Out"), destructive = true) {
+                        showLogoutConfirm = true
+                    }
+                    Spacer(Modifier.height(24.dp))
                 }
-                Spacer(Modifier.height(24.dp))
             }
         }
     }

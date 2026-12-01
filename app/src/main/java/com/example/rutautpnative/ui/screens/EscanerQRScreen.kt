@@ -1,5 +1,6 @@
 package com.example.rutautpnative.ui.screens
 
+import com.example.rutautpnative.ui.components.recordarFocoDeTitulo
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -91,6 +92,7 @@ fun EscanerQRScreen(onCerrar: () -> Unit) {
     var camaraDisponible by remember { mutableStateOf(true) }
     var lectura by remember { mutableStateOf<com.example.rutautpnative.data.monedero.ResultadoQR?>(null) }
     var pagoEnCurso by remember { mutableStateOf(false) }
+    val cerrarEscaner = { if (!pagoEnCurso) onCerrar() }
     val capturaReservada = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     var resultadoPago by remember { mutableStateOf<String?>(null) }
     var camaraRef by remember { mutableStateOf<androidx.camera.core.Camera?>(null) }
@@ -171,7 +173,7 @@ fun EscanerQRScreen(onCerrar: () -> Unit) {
         }
     }
 
-    Dialog(onDismissRequest = onCerrar, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = cerrarEscaner, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(modifier = Modifier.fillMaxSize().background(FondoScanner)) {
 
             //----Preview de camara + analisis----
@@ -281,7 +283,7 @@ fun EscanerQRScreen(onCerrar: () -> Unit) {
                     .statusBarsPadding()
                     .padding(horizontal = 8.dp, vertical = 6.dp)
             ) {
-                IconButton(onClick = onCerrar) {
+                IconButton(onClick = cerrarEscaner, enabled = !pagoEnCurso) {
                     Icon(Icons.Filled.Close, L.t("Cerrar", "Close"), tint = TextoScanner)
                 }
                 Text(
@@ -319,7 +321,8 @@ fun EscanerQRScreen(onCerrar: () -> Unit) {
                 when {
                     resultado != null -> {
                         val campos = resultado ?: return@Column   // smart-cast sin !!
-                        Text(L.t("Código leído", "Code scanned"), style = HeadlineSm, color = TextoScanner)
+                        Text(L.t("Código leído", "Code scanned"), style = HeadlineSm, color = TextoScanner,
+                            modifier = if (resultadoPago == null) recordarFocoDeTitulo(campos) else Modifier)
                         Spacer(Modifier.height(6.dp))
                         Text(
                             if (campos.esPago) L.t("QR de pago", "Payment QR")
@@ -342,7 +345,8 @@ fun EscanerQRScreen(onCerrar: () -> Unit) {
 
                         resultadoPago?.let {
                             Spacer(Modifier.height(10.dp))
-                            Text(it, style = BodySm, color = if (it.contains("pagado", true)) VerdeExito else RojoError)
+                            Text(it, style = BodySm, color = if (it.contains("pagado", true)) VerdeExito else RojoError,
+                                modifier = recordarFocoDeTitulo(it))
                         }
                         Spacer(Modifier.height(12.dp))
 

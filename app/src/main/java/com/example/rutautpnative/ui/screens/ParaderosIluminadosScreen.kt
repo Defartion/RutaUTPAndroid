@@ -1,5 +1,8 @@
 package com.example.rutautpnative.ui.screens
 
+import com.example.rutautpnative.ui.components.mapaDespuesDeControles
+import com.example.rutautpnative.ui.components.ordenAccesiblePantalla
+
 import android.Manifest
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -230,9 +233,9 @@ fun ParaderosIluminadosScreen(rutas: List<RutaGTFS>, router: com.example.rutautp
     }
 
     Dialog(onDismissRequest = onCerrar, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(modifier = Modifier.fillMaxSize().background(AppBackground)) {
+        Box(modifier = Modifier.fillMaxSize().ordenAccesiblePantalla().background(AppBackground)) {
             GoogleMap(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().mapaDespuesDeControles(),
                 cameraPositionState = cameraState,
                 onMapLoaded = { mapaListo = true },
                 uiSettings = MapUiSettings(

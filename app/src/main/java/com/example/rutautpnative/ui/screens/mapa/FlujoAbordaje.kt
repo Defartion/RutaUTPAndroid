@@ -1,5 +1,8 @@
 package com.example.rutautpnative.ui.screens.mapa
 
+import com.example.rutautpnative.ui.components.mapaDespuesDeControles
+import com.example.rutautpnative.ui.components.ordenAccesiblePantalla
+
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -817,9 +820,9 @@ fun MapaPuntoSubida(
     }
 
     Dialog(onDismissRequest = onCerrar, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(modifier = Modifier.fillMaxSize().background(AppSurface)) {
+        Box(modifier = Modifier.fillMaxSize().ordenAccesiblePantalla().background(AppSurface)) {
             GoogleMap(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().mapaDespuesDeControles(),
                 cameraPositionState = camara,
                 uiSettings = MapUiSettings(zoomControlsEnabled = false, myLocationButtonEnabled = false),
                 onMapClick = { coordenada ->

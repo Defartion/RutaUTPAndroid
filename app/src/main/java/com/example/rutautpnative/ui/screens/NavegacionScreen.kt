@@ -1,5 +1,9 @@
 package com.example.rutautpnative.ui.screens
 
+import com.example.rutautpnative.ui.components.mapaDespuesDeControles
+import com.example.rutautpnative.ui.components.ordenAccesiblePantalla
+import com.example.rutautpnative.ui.components.recordarFocoDeTitulo
+
 import androidx.activity.compose.BackHandler
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
@@ -326,10 +330,10 @@ internal fun NavegacionScreen(ruta: RutaGTFS, holder: NavegacionSessionViewModel
         if (camera.isMoving && !animandoCamara) seguirUsuario = false
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(PanelOscuro)) {
+    Box(modifier = Modifier.fillMaxSize().ordenAccesiblePantalla().background(PanelOscuro)) {
 
         GoogleMap(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().mapaDespuesDeControles(),
             cameraPositionState = camera,
             uiSettings = MapUiSettings(zoomControlsEnabled = false, myLocationButtonEnabled = false)
         ) {
@@ -602,39 +606,45 @@ internal fun NavegacionScreen(ruta: RutaGTFS, holder: NavegacionSessionViewModel
 
         //----Alerta de llegada----
         if (vm.estado == EstadoNav.FINALIZADO) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xCC000000)),
-                contentAlignment = Alignment.Center
+            androidx.compose.ui.window.Dialog(
+                onDismissRequest = onFinish,
+                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                Box(
                     modifier = Modifier
-                        .padding(24.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(PanelOscuroDialogo)
-                        .padding(28.dp)
+                        .fillMaxSize()
+                        .safeDrawingPadding(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Filled.CheckCircle, null, tint = VerdeExito, modifier = Modifier.size(56.dp))
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        L.t("Fin del recorrido", "End of the route"),
-                        style = HeadlineMd, color = PanelOscuroTexto, textAlign = TextAlign.Center
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        L.t("Llegaste a", "You arrived at") + " ${vm.nombreDestino}",
-                        style = BodySm, color = PanelOscuroTextoVariante, textAlign = TextAlign.Center
-                    )
-                    Spacer(Modifier.height(18.dp))
-                    Button(
-                        onClick = onFinish,
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = VerdeExito)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .padding(24.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(PanelOscuroDialogo)
+                            .padding(28.dp)
                     ) {
-                        Text(L.t("Terminar", "Finish"), style = HeadlineSm, color = Color.White)
+                        Icon(Icons.Filled.CheckCircle, null, tint = VerdeExito, modifier = Modifier.size(56.dp))
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            L.t("Fin del recorrido", "End of the route"),
+                            style = HeadlineMd, color = PanelOscuroTexto, textAlign = TextAlign.Center,
+                            modifier = recordarFocoDeTitulo()
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            L.t("Llegaste a", "You arrived at") + " ${vm.nombreDestino}",
+                            style = BodySm, color = PanelOscuroTextoVariante, textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(18.dp))
+                        Button(
+                            onClick = onFinish,
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = VerdeExito)
+                        ) {
+                            Text(L.t("Terminar", "Finish"), style = HeadlineSm, color = Color.White)
+                        }
                     }
                 }
             }

@@ -1,5 +1,9 @@
 package com.example.rutautpnative.ui.screens
 
+import com.example.rutautpnative.ui.components.mapaDespuesDeControles
+import com.example.rutautpnative.ui.components.ordenAccesiblePantalla
+import com.example.rutautpnative.ui.components.recordarFocoDeTitulo
+
 import androidx.activity.compose.BackHandler
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.Lifecycle
@@ -645,9 +649,9 @@ internal fun TrackingDemoScreen(router: AppRouter, holder: TrackingSessionViewMo
         if (camera.isMoving) vm.refrescarNegocios(camera.position.target)
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(ColorOscuro)) {
+    Box(modifier = Modifier.fillMaxSize().ordenAccesiblePantalla().background(ColorOscuro)) {
         GoogleMap(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().mapaDespuesDeControles(),
             cameraPositionState = camera,
             uiSettings = MapUiSettings(zoomControlsEnabled = false, myLocationButtonEnabled = false),
             onMapLoaded = { vm.refrescarNegocios(camera.position.target) }
@@ -1102,34 +1106,40 @@ internal fun TrackingDemoScreen(router: AppRouter, holder: TrackingSessionViewMo
                 )
             }
             val media = if (duracionS > 0) distanciaM / duracionS else 0.0
-            Box(
-                modifier = Modifier.fillMaxSize().background(Color(0xCC000000)),
-                contentAlignment = Alignment.Center
+            val terminar = { vm.detenerViaje(cancelado = false) }
+            androidx.compose.ui.window.Dialog(
+                onDismissRequest = terminar,
+                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .padding(24.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(PanelOscuroDialogo)
-                        .padding(28.dp)
+                Box(
+                    modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Filled.CheckCircle, null, tint = Verde, modifier = Modifier.size(52.dp))
-                    Spacer(Modifier.height(12.dp))
-                    Text(L.t("Resumen del viaje", "Trip summary"), style = HeadlineMd, color = TextoOscuro, textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(10.dp))
-                    Text(L.t("Duración", "Duration") + ": ${duracionS.toInt() / 60} min ${duracionS.toInt() % 60} s", style = BodySm, color = TextoOscuroVar)
-                    Text(L.t("Distancia recorrida", "Distance traveled") + ": " + formatoDistancia(distanciaM), style = BodySm, color = TextoOscuroVar)
-                    Text(L.t("Velocidad media", "Average speed") + ": %.1f km/h".format(media * 3.6), style = BodySm, color = TextoOscuroVar)
-                    Text(L.t("Puntos GPS", "GPS points") + ": ${ses.puntosRecorridos.size}", style = BodySm, color = TextoOscuroVar)
-                    Spacer(Modifier.height(18.dp))
-                    Button(
-                        onClick = { vm.detenerViaje(cancelado = false) },
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Verde)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .padding(24.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(PanelOscuroDialogo)
+                            .padding(28.dp)
                     ) {
-                        Text(L.t("Terminar", "Finish"), style = HeadlineSm, color = Color.White)
+                        Icon(Icons.Filled.CheckCircle, null, tint = Verde, modifier = Modifier.size(52.dp))
+                        Spacer(Modifier.height(12.dp))
+                        Text(L.t("Resumen del viaje", "Trip summary"), style = HeadlineMd, color = TextoOscuro, textAlign = TextAlign.Center, modifier = recordarFocoDeTitulo())
+                        Spacer(Modifier.height(10.dp))
+                        Text(L.t("Duración", "Duration") + ": ${duracionS.toInt() / 60} min ${duracionS.toInt() % 60} s", style = BodySm, color = TextoOscuroVar)
+                        Text(L.t("Distancia recorrida", "Distance traveled") + ": " + formatoDistancia(distanciaM), style = BodySm, color = TextoOscuroVar)
+                        Text(L.t("Velocidad media", "Average speed") + ": %.1f km/h".format(media * 3.6), style = BodySm, color = TextoOscuroVar)
+                        Text(L.t("Puntos GPS", "GPS points") + ": ${ses.puntosRecorridos.size}", style = BodySm, color = TextoOscuroVar)
+                        Spacer(Modifier.height(18.dp))
+                        Button(
+                            onClick = terminar,
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Verde)
+                        ) {
+                            Text(L.t("Terminar", "Finish"), style = HeadlineSm, color = Color.White)
+                        }
                     }
                 }
             }

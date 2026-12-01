@@ -1,5 +1,8 @@
 package com.example.rutautpnative.ui.screens
 
+import com.example.rutautpnative.ui.components.mapaDespuesDeControles
+import com.example.rutautpnative.ui.components.ordenAccesiblePantalla
+
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -154,11 +157,11 @@ internal fun LugarDetailSheet(lugar: LugarGuardado, router: AppRouter, onEditar:
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Box(Modifier.fillMaxSize().background(AppBackground)) {
+        Box(Modifier.fillMaxSize().ordenAccesiblePantalla().background(AppBackground)) {
             val c = coordenada
             if (c != null) {
                 com.google.maps.android.compose.GoogleMap(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().mapaDespuesDeControles(),
                     cameraPositionState = camara,
                     properties = com.google.maps.android.compose.MapProperties(mapType = tipoMapa, isMyLocationEnabled = permisoUbicacion),
                     uiSettings = com.google.maps.android.compose.MapUiSettings(

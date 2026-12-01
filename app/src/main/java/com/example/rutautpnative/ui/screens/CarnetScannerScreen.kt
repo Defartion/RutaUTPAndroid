@@ -1,5 +1,6 @@
 package com.example.rutautpnative.ui.screens
 
+import androidx.activity.compose.BackHandler
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -50,6 +51,8 @@ fun CarnetScannerScreen(
     val cameraPermission = rememberPermissionState(android.Manifest.permission.CAMERA)
     var didCapture by remember { mutableStateOf(false) }
     var showCheckmark by remember { mutableStateOf(false) }
+    val cancelar = { if (!showCheckmark) onDismiss() }
+    BackHandler(onBack = cancelar)
 
     LaunchedEffect(Unit) {
         if (!cameraPermission.status.isGranted) {
@@ -117,7 +120,7 @@ fun CarnetScannerScreen(
                                 .background(Color.White.copy(alpha = 0.15f))
                                 .padding(horizontal = 14.dp, vertical = 8.dp)
                         ) {
-                            TextButton(onClick = onDismiss) {
+                            TextButton(onClick = cancelar, enabled = !showCheckmark) {
                                 Text(L.t("Cancelar", "Cancel"), style = BodyMdMedium, color = Color.White)
                             }
                         }

@@ -1,6 +1,8 @@
 package com.example.rutautpnative.ui.screens.mapa
 
 import com.google.maps.android.compose.MarkerState
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.focusable
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,6 +21,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -50,6 +55,10 @@ import com.example.rutautpnative.data.ubicacion.LocationService
 import com.example.rutautpnative.model.LugarGuardado
 import com.example.rutautpnative.model.TipoReporte
 import com.example.rutautpnative.ui.components.BottomNavBar
+import com.example.rutautpnative.ui.components.FocoAccesible
+import com.example.rutautpnative.ui.components.mapaDespuesDeControles
+import com.example.rutautpnative.ui.components.ordenAccesiblePantalla
+import com.example.rutautpnative.ui.components.recordarFocoDeTitulo
 import com.example.rutautpnative.ui.components.senableAccion
 import com.example.rutautpnative.ui.components.iconoParaCategoria
 import com.example.rutautpnative.ui.idioma.L
@@ -100,6 +109,8 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
     var altoBarraInferior by remember { mutableStateOf(100.dp) }
     var altoPanelInferior by remember { mutableStateOf(158.dp) }
     var mostrarDrawer by remember { mutableStateOf(false) }
+    val focoMenu = remember { FocusRequester() }
+    var restaurarFocoMenu by remember { mutableStateOf(false) }
     var showReportarSheet by remember { mutableStateOf(false) }
     var mostrarCambiosRuta by remember { mutableStateOf(false) }
     var mostrarLeyenda by remember { mutableStateOf(false) }
@@ -251,6 +262,13 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
     val viajeIniciadoEn by PassiveTrackingCoordinator.viajeIniciadoEn.collectAsState()
     val viajeActivo = rutaViaje != null
     val detalleBusVisible = mostrarMicros && vm.busSeleccionado != null && !viajeActivo && !modoColocarMarcador
+    LaunchedEffect(mostrarDrawer, detalleBusVisible, modoColocarMarcador, restaurarFocoMenu) {
+        if (!mostrarDrawer && !detalleBusVisible && !modoColocarMarcador && restaurarFocoMenu) {
+            FocoAccesible.mover(focoMenu)
+            restaurarFocoMenu = false
+        }
+    }
+    BackHandler(enabled = detalleBusVisible && !mostrarDrawer) { vm.seleccionarBus(null) }
     val corredorPromociones = remember(vm.itinerario, vm.caminataDirecta, rutaViaje, avisos) {
         // A pie, las ofertas siguen el camino: puede encontrarse algo al paso.
         vm.itinerario?.let(TransitPlanner::puntosCombinados) ?: rutaViaje?.shape ?: vm.caminataDirecta?.coordenadas.orEmpty()
@@ -373,11 +391,12 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
 
     if (mostrarAlternativas) AlternativasRutaSheet(vm) { mostrarAlternativas = false }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().ordenAccesiblePantalla()) {
         // Mapa
         GoogleMap(
             modifier = Modifier
                 .fillMaxSize()
+                .mapaDespuesDeControles()
                 .padding(top = with(LocalDensity.current) {
                     WindowInsets.statusBars.getTop(this).toDp()
                 }),
@@ -633,6 +652,8 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                 // con flota real, badge de frescura de las posiciones.
                 MapaHeader(
                     onMenuClick = { mostrarDrawer = true },
+                    // Enfocable también en modo táctil: el foco vuelve aquí al cerrar el menú.
+                    menuModifier = Modifier.ordenBotonMenu().focusRequester(focoMenu).focusable(),
                     titulo = if (TransporteApp.busesUTPActivos) L.t("Buses UTP", "UTP buses") else null,
                     fuenteReal = mostrarMicros && vm.fuenteFlota == FuenteFlota.REAL,
                     datosRecientes = vm.hayPosicionesRealesRecientes
@@ -691,14 +712,16 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                         .statusBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
-                    Box(
+                    IconButton(
+                        onClick = { mostrarDrawer = true },
                         modifier = Modifier
+                            .ordenBotonMenu()
+                            .focusRequester(focoMenu)
+                            .focusable()
                             .size(44.dp)
                             .shadow(4.dp, CircleShape)
                             .clip(CircleShape)
                             .background(AppSurface)
-                            .clickable { mostrarDrawer = true },
-                        contentAlignment = Alignment.Center
                     ) {
                         Icon(Icons.Filled.Menu, L.t("Abrir menú", "Open menu"), tint = OnSurface, modifier = Modifier.size(20.dp))
                     }
@@ -964,18 +987,12 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
             }
         }
 
-        // del lado
-        AnimatedVisibility(
-            visible = mostrarDrawer,
-            enter = slideInHorizontally { -it },
-            exit = slideOutHorizontally { -it }
-        ) {
-            SideDrawer(
-                router = router,
-                onClose = { mostrarDrawer = false }
-            )
-        }
     }
+
+    if (mostrarDrawer) SideDrawer(router = router, onClose = {
+        restaurarFocoMenu = true
+        mostrarDrawer = false
+    })
 
     if (mostrarLeyenda) MapaLeyendaSheet(vm) { mostrarLeyenda = false }
     if (mostrarBuscarDestino) BuscarDestinoSheet(vm) { mostrarBuscarDestino = false }
@@ -1128,9 +1145,10 @@ private fun EstadoContribucion(modifier: Modifier = Modifier) {
 
 // Header
 @Composable
-internal fun MapaHeader(onMenuClick: () -> Unit, titulo: String? = null, fuenteReal: Boolean = false, datosRecientes: Boolean = false) {
+internal fun MapaHeader(onMenuClick: () -> Unit, titulo: String? = null, fuenteReal: Boolean = false,
+    datosRecientes: Boolean = false, menuModifier: Modifier = Modifier) {
     Row(Modifier.fillMaxWidth().statusBarsPadding().background(AppSurface).padding(horizontal = 20.dp, vertical = 8.dp).heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        IconButton(onClick = onMenuClick) { Icon(Icons.Filled.Menu, L.t("Abrir menú", "Open menu"), tint = AcentoInterfaz) }
+        IconButton(onClick = onMenuClick, modifier = menuModifier) { Icon(Icons.Filled.Menu, L.t("Abrir menú", "Open menu"), tint = AcentoInterfaz) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(titulo ?: L.t("Mapa", "Map"), style = HeadlineLg, color = OnSurface)
             if (fuenteReal) Text(if (datosRecientes) L.t("DATOS RECIENTES", "RECENT DATA") else L.t("ESPERANDO DATOS", "WAITING FOR DATA"), style = BodyXs, color = OnSurfaceVariant)
@@ -1138,6 +1156,8 @@ internal fun MapaHeader(onMenuClick: () -> Unit, titulo: String? = null, fuenteR
         Icon(Icons.Filled.Map, null, tint = AcentoInterfaz)
     }
 }
+
+private fun Modifier.ordenBotonMenu(): Modifier = semantics(mergeDescendants = true) { traversalIndex = -1f }
 
 // Panel de busqueda
 @Composable
@@ -1431,7 +1451,8 @@ private fun BusDetailPopup(
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(bus.empresa.ifBlank { L.t("Línea", "Line") + " ${bus.linea}" }, style = HeadlineSm, color = OnSurface)
+                Text(bus.empresa.ifBlank { L.t("Línea", "Line") + " ${bus.linea}" }, style = HeadlineSm, color = OnSurface,
+                    modifier = recordarFocoDeTitulo(bus.id))
                 Text(
                     if (bus.variante.isBlank()) bus.tipo else "${bus.tipo} · ${bus.ramalTexto}",
                     style = BodySm, color = OnSurfaceVariant

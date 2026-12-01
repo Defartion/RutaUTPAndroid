@@ -1,5 +1,8 @@
 package com.example.rutautpnative.ui.screens
 
+import com.example.rutautpnative.ui.components.mapaDespuesDeControles
+import com.example.rutautpnative.ui.components.ordenAccesiblePantalla
+
 import android.Manifest
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -115,9 +118,9 @@ fun MapaUbicacionPicker(
         onDismissRequest = onCerrar,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize().ordenAccesiblePantalla()) {
             GoogleMap(
-                modifier = Modifier.fillMaxSize().semantics {
+                modifier = Modifier.fillMaxSize().mapaDespuesDeControles().semantics {
                     contentDescription = L.t("Ajustar el punto", "Adjust the point")
                     customActions = listOf(
                         CustomAccessibilityAction(L.t("Mover al norte", "Move north")) { centrarEn(LatLng(centro.latitude + .001, centro.longitude)); true },

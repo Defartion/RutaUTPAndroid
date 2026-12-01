@@ -1,5 +1,8 @@
 package com.example.rutautpnative.ui.screens
 
+import com.example.rutautpnative.ui.components.mapaDespuesDeControles
+import com.example.rutautpnative.ui.components.ordenAccesiblePantalla
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -115,9 +118,9 @@ fun ExploradorRutaScreen(ruta: RutaGTFS, onCerrar: () -> Unit) {
         onDispose { owner.lifecycle.removeObserver(observer); solicitud?.cancel() }
     }
     Dialog(onDismissRequest = onCerrar, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(AppBackground).statusBarsPadding().navigationBarsPadding()) {
+        BoxWithConstraints(Modifier.fillMaxSize().ordenAccesiblePantalla().background(AppBackground).statusBarsPadding().navigationBarsPadding()) {
             val alturaPanel = maxHeight * .36f
-            GoogleMap(modifier = Modifier.fillMaxSize(), cameraPositionState = camera, onMapLoaded = { mapaListo = true },
+            GoogleMap(modifier = Modifier.fillMaxSize().mapaDespuesDeControles(), cameraPositionState = camera, onMapLoaded = { mapaListo = true },
                 contentPadding = PaddingValues(top = 100.dp, start = 24.dp, end = 24.dp, bottom = alturaPanel + 76.dp),
                 properties = MapProperties(isMyLocationEnabled = permiso),
                 uiSettings = MapUiSettings(compassEnabled = false, mapToolbarEnabled = false, zoomControlsEnabled = false, myLocationButtonEnabled = false)) {
