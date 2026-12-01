@@ -1,30 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Micro del ícono de iOS (AppIcon), centrado en la zona segura del ícono
+     adaptable. También sirve de capa monocromática y de ícono pequeño de las
+     notificaciones: Android solo usa su silueta. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path android:pathData="M31,63.928c0,0 6.4,-11 12.1,-13.1c7.2,-2.6 26,-1.4 26,-1.4l38.1,38.1L107,108.928l-32,-1L31,63.928z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:endX="85.84757"
-                android:endY="92.4963"
-                android:startX="42.9492"
-                android:startY="49.59793"
-                android:type="linear">
-                <item
-                    android:color="#44000000"
-                    android:offset="0.0" />
-                <item
-                    android:color="#00000000"
-                    android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
-    <path
-        android:fillColor="#FFFFFF"
-        android:fillType="nonZero"
-        android:pathData="M65.3,45.828l3.8,-6.6c0.2,-0.4 0.1,-0.9 -0.3,-1.1c-0.4,-0.2 -0.9,-0.1 -1.1,0.3l-3.9,6.7c-6.3,-2.8 -13.4,-2.8 -19.7,0l-3.9,-6.7c-0.2,-0.4 -0.7,-0.5 -1.1,-0.3C38.8,38.328 38.7,38.828 38.9,39.228l3.8,6.6C36.2,49.428 31.7,56.028 31,63.928h46C76.3,56.028 71.8,49.428 65.3,45.828zM43.4,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2c-0.3,-0.7 -0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C45.3,56.528 44.5,57.328 43.4,57.328L43.4,57.328zM64.6,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2s-0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C66.5,56.528 65.6,57.328 64.6,57.328L64.6,57.328z"
-        android:strokeWidth="1"
-        android:strokeColor="#00000000" />
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <group
+        android:pivotX="512"
+        android:pivotY="512"
+        android:scaleX="0.75"
+        android:scaleY="0.75"
+        android:translateX="0.375"
+        android:translateY="12">
+        <path
+            android:fillColor="#A50A1B"
+            android:fillType="evenOdd"
+            android:pathData="M266,310 A100,100 0 0 1 366,210 L658,210 A100,100 0 0 1 758,310 L758,677 A40,40 0 0 1 718,717 L306,717 A40,40 0 0 1 266,677 Z M409,248 L615,248 A22.5,22.5 0 0 1 615,293 L409,293 A22.5,22.5 0 0 1 409,248 Z M337,327 L687,327 A32,32 0 0 1 719,359 L719,504 A32,32 0 0 1 687,536 L337,536 A32,32 0 0 1 305,504 L305,359 A32,32 0 0 1 337,327 Z M330,600 L360,600 A25,25 0 0 1 360,650 L330,650 A25,25 0 0 1 330,600 Z M663,600 L693,600 A25,25 0 0 1 693,650 L663,650 A25,25 0 0 1 663,600 Z M442,600 L581,600 A11,11 0 0 1 581,622 L442,622 A11,11 0 0 1 442,600 Z M442,640 L581,640 A11,11 0 0 1 581,662 L442,662 A11,11 0 0 1 442,640 Z" />
+        <path
+            android:fillColor="#A50A1B"
+            android:pathData="M297,710 L387,710 L387,762 A20,20 0 0 1 367,782 L317,782 A20,20 0 0 1 297,762 Z" />
+        <path
+            android:fillColor="#A50A1B"
+            android:pathData="M636,710 L727,710 L727,762 A20,20 0 0 1 707,782 L656,782 A20,20 0 0 1 636,762 Z" />
+        <path
+            android:fillColor="#A50A1B"
+            android:pathData="M252,357 L252,453 L223,453 A15,15 0 0 1 208,438 L208,372 A15,15 0 0 1 223,357 Z" />
+        <path
+            android:fillColor="#A50A1B"
+            android:pathData="M772,357 L801,357 A15,15 0 0 1 816,372 L816,438 A15,15 0 0 1 801,453 L772,453 Z" />
+    </group>
 </vector>

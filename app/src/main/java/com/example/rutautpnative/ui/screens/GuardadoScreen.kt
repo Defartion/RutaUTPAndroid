@@ -1,6 +1,5 @@
 package com.example.rutautpnative.ui.screens
 
-import android.animation.ValueAnimator
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -107,6 +106,7 @@ private fun LineaRow(ruta: RutaGTFS, onClick: () -> Unit) {
 internal fun LugarDetailSheet(lugar: LugarGuardado, router: AppRouter, onEditar: () -> Unit, onEliminar: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val reducir = com.example.rutautpnative.ui.components.reducirMovimiento()
     var intento by remember { mutableIntStateOf(0) }
     var buscandoCoord by remember { mutableStateOf(true) }
     var coordenada by remember { mutableStateOf<LatLng?>(null) }
@@ -123,11 +123,7 @@ internal fun LugarDetailSheet(lugar: LugarGuardado, router: AppRouter, onEditar:
     fun mover(destino: LatLng) {
         scope.launch {
             val update = com.google.android.gms.maps.CameraUpdateFactory.newLatLngZoom(destino, 16.5f)
-            if (ValueAnimator.areAnimatorsEnabled()) {
-                runCatching { camara.animate(update, 300) }
-            } else {
-                camara.move(update)
-            }
+            if (reducir) camara.move(update) else runCatching { camara.animate(update, 300) }
         }
     }
 

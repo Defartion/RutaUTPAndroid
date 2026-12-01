@@ -33,6 +33,8 @@ import com.example.rutautpnative.ui.idioma.L
 import com.example.rutautpnative.ui.theme.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.io.DataInputStream
@@ -103,7 +105,10 @@ fun ModeloRuta3DDiferido(ruta: RutaGTFS) {
     val ventana = LocalView.current
     var visible by remember(ruta.id) { mutableStateOf(false) }
     var montado by remember(ruta.id) { mutableStateOf(false) }
-    LaunchedEffect(visible) { if (visible && !montado) { delay(350); montado = true } }
+    // El visor se prepara al terminar la entrada del detalle, sin esperar a que
+    // el panel se vea: al llegar a él, el modelo ya está dibujado (1106f27 de
+    // iOS). Fuera de la pantalla queda en pausa para no gastar batería.
+    LaunchedEffect(ruta.id) { if (!montado) { delay(250); montado = true } }
     Column(Modifier.fillMaxWidth().onGloballyPositioned { coordenadas ->
         val bounds = coordenadas.boundsInWindow()
         val altoVisible = (minOf(bounds.bottom, ventana.height.toFloat()) - maxOf(bounds.top, 0f)).coerceAtLeast(0f)
@@ -146,13 +151,63 @@ private fun recordarVariante3D(): MutableState<Boolean> {
     return estado
 }
 
+//----Modelos leídos una vez por sesión (CatalogoModelos3D de iOS 1106f27)----
+// Leer una malla es la parte lenta de mostrar el modelo: se guarda la base sin
+// pintar y cada visor la identifica con su línea. La pintura copia los datos,
+// así que la base nunca se modifica y la comparten todas las líneas.
+internal object CatalogoModelos3D {
+    private val bases = java.util.concurrent.ConcurrentHashMap<String, Pair<MeshTransporte, PartesModelo3D>>()
+    private val candados = java.util.concurrent.ConcurrentHashMap<String, Any>()
+
+    /// Bloquea mientras lee: se llama desde Dispatchers.IO. Dos visores que
+    /// piden el mismo modelo esperan a una sola lectura.
+    fun base(ctx: Context, nombre: String): Pair<MeshTransporte, PartesModelo3D> {
+        bases[nombre]?.let { return it }
+        synchronized(candados.getOrPut(nombre) { Any() }) {
+            bases[nombre]?.let { return it }
+            return MeshTransporte.leer(ctx, nombre).also { bases[nombre] = it }
+        }
+    }
+
+    fun cargado(nombre: String): Boolean = bases.containsKey(nombre)
+}
+
+/// Rutas deja los modelos listos antes de abrir una línea: «Reconoce tu
+/// transporte» aparece sin esperar (PrecargaTransportes3D de iOS). Empieza por
+/// la variante que eligió la persona.
+internal object PrecargaTransportes3D {
+    // Propio de la sesión: la precarga sigue aunque se salga de Rutas.
+    private val alcance = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    private var tarea: kotlinx.coroutines.Job? = null
+
+    fun preparar(ctx: Context) {
+        if (tarea?.isActive == true) return
+        val app = ctx.applicationContext
+        val detallado = app.getSharedPreferences("transportes3d", Context.MODE_PRIVATE).getBoolean("detallado", false)
+        val variantes = if (detallado) listOf("detallado_", "original_") else listOf("original_", "detallado_")
+        val nombres = variantes.flatMap { v -> listOf("micro", "combi", "colectivo").map { v + it } }
+        tarea = alcance.launch {
+            for (nombre in nombres) {
+                if (!kotlinx.coroutines.currentCoroutineContext().isActive) return@launch
+                // Un modelo que falta o no se puede leer se reintenta al abrir su visor.
+                runCatching { CatalogoModelos3D.base(app, nombre) }
+            }
+        }
+    }
+}
+
 internal data class MeshTransporte(val vertices: FloatBuffer, val cantidad: Int, val cartel: CartelModelo3D? = null) {
     val radio: Float by lazy { radioModelo3D(vertices, cantidad) }
     companion object {
-        // AAPT descomprime los assets .gz y los empaqueta sin ese sufijo.
         fun cargar(ctx: Context, nombre: String, identidad: IdentidadModelo3D?, contorno: Int): MeshTransporte {
+            val (mesh, partes) = CatalogoModelos3D.base(ctx, nombre)
+            return identificarModelo3D(mesh, partes, nombre, identidad, contorno).also { it.radio }
+        }
+
+        // AAPT descomprime los assets .gz y los empaqueta sin ese sufijo.
+        internal fun leer(ctx: Context, nombre: String): Pair<MeshTransporte, PartesModelo3D> {
             val mesh = ctx.assets.open("transportes3d/$nombre.mesh").use { raw ->
-            DataInputStream(raw).use { input ->
+            DataInputStream(raw.buffered()).use { input ->
                 require(input.readInt() == 0x52555433)
                 val n = input.readInt()
                 require(n in 3..300_000 && n % 3 == 0)
@@ -164,7 +219,7 @@ internal data class MeshTransporte(val vertices: FloatBuffer, val cantidad: Int,
             }
             }
             val partes = ctx.assets.open("transportes3d/$nombre.partes.json").bufferedReader().use { Json.decodeFromString<PartesModelo3D>(it.readText()) }
-            return identificarModelo3D(mesh, partes, nombre, identidad, contorno).also { it.radio }
+            return mesh to partes
         }
     }
 }

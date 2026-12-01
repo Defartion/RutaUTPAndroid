@@ -61,6 +61,14 @@ Revisión de las fases anteriores: el catálogo de negocios v7 dejaba 43 textos 
 
 Validación de la fase: compilación y pruebas pendientes para la ejecución final.
 
-## Fases siguientes
+## Fase 6 — Modelos 3D
 
-6. Precarga 3D y cierre de actualización.
+- `1106f27`: Rutas precarga los seis modelos al entrar, empezando por la variante elegida (`PrecargaTransportes3D`). Cada malla se lee una vez por sesión, con lectura en búfer (`CatalogoModelos3D`), y cada visor solo la pinta con su línea. En el detalle de una línea el visor se prepara al terminar la entrada, sin esperar a que el panel se vea, y queda en pausa fuera de la pantalla. «Cargando modelo…» aparece solo si la carga pasa de 400 ms.
+- Diferencia aceptada: iOS reutiliza la vista de RealityKit entre líneas porque arrancar su motor es lo más costoso. En Android cada visor crea su propia `GLSurfaceView`, que se crea rápido; lo que se reutiliza es el modelo ya leído.
+- `fc8563a` (3D): los USDZ cambian de bytes pero no de contenido, así que no hay cambios en Android.
+
+Validación de la fase: compilación, pruebas y comprobación en un teléfono pendientes para la ejecución final.
+
+## Cierre de la actualización
+
+Los 41 commits de iOS entre `8145276` y `fc8563a` quedan asignados y adaptados en las fases 1 a 6. Los que corresponden al backend compartido se registran en la fase 2. Queda pendiente el balanceo de las burbujas de negocios (fase 4).

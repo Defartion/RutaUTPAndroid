@@ -37,9 +37,15 @@ fun MarcoVisor3D(estado: EstadoVisor3D, onReintentar: () -> Unit, contenido: @Co
         contentAlignment = Alignment.Center) {
         if (estado != EstadoVisor3D.ERROR) contenido()
         when (estado) {
-            EstadoVisor3D.CARGANDO -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                CircularProgressIndicator(color = Color.DarkGray)
-                Text(L.t("Cargando modelo…", "Loading model…"), color = Color.DarkGray, style = BodySm)
+            // «Cargando modelo…» solo aparece si la carga se alarga: con el modelo
+            // ya en memoria el visor queda listo antes y no llega a parpadear.
+            EstadoVisor3D.CARGANDO -> {
+                var mostrar by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) { kotlinx.coroutines.delay(400); mostrar = true }
+                if (mostrar) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CircularProgressIndicator(color = Color.DarkGray)
+                    Text(L.t("Cargando modelo…", "Loading model…"), color = Color.DarkGray, style = BodySm)
+                }
             }
             EstadoVisor3D.ERROR -> Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -1,6 +1,5 @@
 package com.example.rutautpnative.ui.screens
 
-import android.animation.ValueAnimator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,6 +33,7 @@ import com.example.rutautpnative.navigation.AppRouter
 import com.example.rutautpnative.navigation.AppScreen
 import com.example.rutautpnative.navigation.DestinoPendiente
 import com.example.rutautpnative.ui.components.AppHaptics
+import com.example.rutautpnative.ui.components.reducirMovimiento
 import com.example.rutautpnative.ui.idioma.L
 import com.example.rutautpnative.ui.theme.*
 import com.google.android.gms.maps.CameraUpdateFactory
@@ -108,6 +108,7 @@ internal fun AyudaCercanaCategorias(router: AppRouter) {
 private fun AyudaCercanaSheet(categoria: CategoriaAyuda, router: AppRouter, onCerrar: () -> Unit) {
     val contexto = LocalContext.current
     val scope = rememberCoroutineScope()
+    val reducir = reducirMovimiento()
     var revision by remember { mutableIntStateOf(0) }
     var buscando by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -120,11 +121,7 @@ private fun AyudaCercanaSheet(categoria: CategoriaAyuda, router: AppRouter, onCe
     fun centrar(l: PlacesService.LugarAyuda) {
         scope.launch {
             val destino = CameraUpdateFactory.newLatLngZoom(LatLng(l.lat, l.lon), 16f)
-            if (ValueAnimator.areAnimatorsEnabled()) {
-                runCatching { camara.animate(destino, 300) }
-            } else {
-                camara.move(destino)
-            }
+            if (reducir) camara.move(destino) else runCatching { camara.animate(destino, 300) }
         }
     }
 
