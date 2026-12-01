@@ -49,7 +49,18 @@ El nuevo backend se toma del commit fijado de iOS mediante `tools/preparar_backe
 - `86364f9`, `345065e`: burbujas más grandes, cupón tipo ticket con Code 128, raspado o revelado mediante botón accesible y confeti. El balanceo persistente del marcador de iOS queda pendiente de adaptar al render de bitmaps de Maps Compose.
 - `1c6c024`: afiliación Yapo y solicitud Plun de demostración con tres minutos de vigencia, constancia y origen opcional del movimiento. El código QR de cobro propio se retira de Perfil; el lector acepta cámara o galería y usa las mismas confirmaciones de pago simulado.
 
+## Fase 5 — Comunidad, Perfil, Seguridad y accesibilidad
+
+- `206cc2d`, `58fab1b`: las publicaciones de Comunidad se reportan desde una hoja propia. La hoja ofrece seis motivos, detalles opcionales y la opción de ocultar la publicación en el feed, y el reporte se puede retirar. Las fotos se abren en un visor con ampliación por gestos y acciones de TalkBack. La tarjeta ofrece estas acciones en su menú y en el de TalkBack. En Seguridad, «Ayuda cercana» busca comisarías, centros de salud y bomberos en Google Places con la clave configurada en Conexión de transporte; los bomberos también se buscan por texto y se descartan las tiendas de extintores. El punto de subida debe estar a 200 m o menos del recorrido. Cada sección de Seguridad conserva su propio desplazamiento.
+- `fc8563a` (Perfil): identidad de muestra común (`CuentaPerfil`) y afiliación según la empresa. Datos personales muestra los datos académicos, escolares o laborales, junto con la sede elegida. En Ajustes, «Seleccionar empresa» abre las empresas y, después, sus sedes; si una empresa no tiene sedes, se puede seleccionar sin sede. En Guardado, en los accesos de Seguridad y en los recordatorios, la sede va primero y se resuelve al leer, sin reescribir los favoritos. Un lugar guardado se abre en un mapa a pantalla completa, con tipo de mapa, mi ubicación, «Cómo llegar» y «Transporte cercano». Mis cupones pasa a ser una fila que abre la colección.
+- `2623a83`: respaldos manuales (`RespaldoDatos`) que se pueden crear, importar, restaurar por categorías, exportar y eliminar. Solo se restauran las claves del catálogo y con el tipo esperado. Antes de restaurar se guarda una copia automática. Las copias de sección anteriores también se leen. iOS comparte la copia; Android la exporta al almacenamiento elegido.
+- `f3e15a8`: el número elegido en la agenda se normaliza (otros dígitos, marcas invisibles y extensiones). Un contacto nuevo reemplaza el parentesco y el número alternativo, y se pide el nombre si falta.
+- `18cbd39`: la ayuda de TalkBack añade la sección «En RutaUTP».
+
+Revisión de las fases anteriores: el catálogo de negocios v7 dejaba 43 textos sin traducción, entre promociones con emoji y horarios. Se añadieron al complemento Android y `verificar_idiomas.py` queda sin errores. El balanceo de las burbujas sigue pendiente: se propone rotar el marcador de Maps Compose desde su base, en lugar de redibujar el mapa de bits.
+
+Validación de la fase: compilación y pruebas pendientes para la ejecución final.
+
 ## Fases siguientes
 
-5. Comunidad, perfil, seguridad y accesibilidad.
 6. Precarga 3D y cierre de actualización.

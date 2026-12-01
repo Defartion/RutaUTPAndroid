@@ -3101,6 +3101,580 @@
       "pt-BR": "Revelar cupom",
       "de": "Gutschein aufdecken",
       "zh-Hans": "揭开优惠券"
+    },
+    "Activa el permiso de ubicación para verte en el mapa.": {
+      "en": "Turn on location permission to see yourself on the map.",
+      "fr": "Activez l’autorisation de localisation pour vous voir sur la carte.",
+      "pt-BR": "Ative a permissão de localização para se ver no mapa.",
+      "de": "Aktiviere die Standortberechtigung, um dich auf der Karte zu sehen.",
+      "zh-Hans": "开启位置权限即可在地图上看到自己。"
+    },
+    "Ampliación {0} %": {
+      "en": "Zoom {0} %",
+      "fr": "Zoom {0} %",
+      "pt-BR": "Zoom {0} %",
+      "de": "Zoom {0} %",
+      "zh-Hans": "缩放 {0}%"
+    },
+    "Ampliar": {
+      "en": "Zoom in",
+      "fr": "Agrandir",
+      "pt-BR": "Ampliar",
+      "de": "Vergrößern",
+      "zh-Hans": "放大"
+    },
+    "Ampliar foto": {
+      "en": "Enlarge photo",
+      "fr": "Agrandir la photo",
+      "pt-BR": "Ampliar foto",
+      "de": "Foto vergrößern",
+      "zh-Hans": "放大照片"
+    },
+    "Antes de restaurar guardamos una copia de tus datos actuales, para que puedas deshacerlo.": {
+      "en": "Before restoring we save a copy of your current data so you can undo it.",
+      "fr": "Avant la restauration, nous enregistrons une copie de vos données actuelles pour que vous puissiez annuler.",
+      "pt-BR": "Antes de restaurar, salvamos uma cópia dos seus dados atuais para que você possa desfazer.",
+      "de": "Vor dem Wiederherstellen speichern wir eine Kopie deiner aktuellen Daten, damit du es rückgängig machen kannst.",
+      "zh-Hans": "恢复前我们会保存一份当前数据的副本，方便你撤销。"
+    },
+    "Archivo no válido": {
+      "en": "Invalid file",
+      "fr": "Fichier non valide",
+      "pt-BR": "Arquivo inválido",
+      "de": "Ungültige Datei",
+      "zh-Hans": "文件无效"
+    },
+    "Ayuda cercana": {
+      "en": "Help nearby",
+      "fr": "Aide à proximité",
+      "pt-BR": "Ajuda por perto",
+      "de": "Hilfe in der Nähe",
+      "zh-Hans": "附近求助"
+    },
+    "Crea un respaldo para recuperar tus datos si cambias de opinión o reinicias una sección. También aparecerán aquí las copias que la app guarda antes de restablecer datos.": {
+      "en": "Create a backup to recover your data if you change your mind or reset a section. Copies the app saves before resetting data will also appear here.",
+      "fr": "Créez une sauvegarde pour récupérer vos données si vous changez d’avis ou réinitialisez une section. Les copies que l’app enregistre avant de réinitialiser des données apparaîtront aussi ici.",
+      "pt-BR": "Crie um backup para recuperar seus dados se mudar de ideia ou redefinir uma seção. As cópias que o app salva antes de redefinir dados também aparecerão aqui.",
+      "de": "Erstelle eine Sicherung, um deine Daten wiederherzustellen, wenn du es dir anders überlegst oder einen Bereich zurücksetzt. Kopien, die die App vor dem Zurücksetzen speichert, erscheinen ebenfalls hier.",
+      "zh-Hans": "创建备份，以便在你改变主意或重置某个部分时恢复数据。应用在重置数据前保存的副本也会显示在这里。"
+    },
+    "Datos restaurados. Guardamos una copia de los anteriores por si quieres deshacerlo.": {
+      "en": "Data restored. We saved a copy of the previous data in case you want to undo it.",
+      "fr": "Données restaurées. Nous avons enregistré une copie des précédentes au cas où vous voudriez annuler.",
+      "pt-BR": "Dados restaurados. Salvamos uma cópia dos anteriores caso você queira desfazer.",
+      "de": "Daten wiederhergestellt. Wir haben eine Kopie der vorherigen gespeichert, falls du es rückgängig machen möchtest.",
+      "zh-Hans": "数据已恢复。我们保存了之前数据的副本，以便你撤销。"
+    },
+    "El autor no sabrá quién la reportó. En esta versión de prueba el reporte se guarda solo en este teléfono durante la sesión y no se envía a moderación.": {
+      "en": "The author won't know who reported it. In this trial version the report is kept only on this phone for the session and isn't sent for moderation.",
+      "fr": "L’auteur ne saura pas qui l’a signalée. Dans cette version d’essai, le signalement est conservé uniquement sur ce téléphone pendant la session et n’est pas envoyé en modération.",
+      "pt-BR": "O autor não saberá quem denunciou. Nesta versão de teste, a denúncia fica salva só neste celular durante a sessão e não é enviada para moderação.",
+      "de": "Die verfassende Person erfährt nicht, wer den Beitrag gemeldet hat. In dieser Testversion bleibt die Meldung nur während der Sitzung auf diesem Telefon und wird nicht zur Moderation gesendet.",
+      "zh-Hans": "作者不会知道是谁举报的。在此试用版本中，举报仅在本次会话期间保存在这部手机上，不会提交审核。"
+    },
+    "El punto debe estar a menos de 200 m del recorrido.": {
+      "en": "The point must be within 200 m of the route.",
+      "fr": "Le point doit se trouver à moins de 200 m du trajet.",
+      "pt-BR": "O ponto deve estar a menos de 200 m do trajeto.",
+      "de": "Der Punkt muss weniger als 200 m von der Strecke entfernt sein.",
+      "zh-Hans": "该点必须在路线 200 米以内。"
+    },
+    "Empresas": {
+      "en": "Companies",
+      "fr": "Entreprises",
+      "pt-BR": "Empresas",
+      "de": "Unternehmen",
+      "zh-Hans": "公司"
+    },
+    "En Perfil, crea, importa, restaura o exporta copias de tus datos. En la lista, el botón Más opciones permite exportar o eliminar un respaldo.": {
+      "en": "In Profile, create, import, restore or export copies of your data. In the list, the More options button lets you export or delete a backup.",
+      "fr": "Dans Profil, créez, importez, restaurez ou exportez des copies de vos données. Dans la liste, le bouton Plus d’options permet d’exporter ou de supprimer une sauvegarde.",
+      "pt-BR": "Em Perfil, crie, importe, restaure ou exporte cópias dos seus dados. Na lista, o botão Mais opções permite exportar ou excluir um backup.",
+      "de": "Unter Profil kannst du Kopien deiner Daten erstellen, importieren, wiederherstellen oder exportieren. In der Liste kannst du über die Schaltfläche Weitere Optionen eine Sicherung exportieren oder löschen.",
+      "zh-Hans": "在“个人资料”中，可以创建、导入、恢复或导出数据副本。在列表中，可通过“更多选项”按钮导出或删除备份。"
+    },
+    "En Seguridad, elige una publicación y abre el menú de TalkBack para escuchar sus acciones: Útil, No útil, Ampliar foto y Reportar publicación.": {
+      "en": "In Safety, choose a post and open the TalkBack menu to hear its actions: Useful, Not useful, Enlarge photo and Report post.",
+      "fr": "Dans Sécurité, choisissez une publication et ouvrez le menu TalkBack pour entendre ses actions : Utile, Pas utile, Agrandir la photo et Signaler la publication.",
+      "pt-BR": "Em Segurança, escolha uma publicação e abra o menu do TalkBack para ouvir as ações: Útil, Não útil, Ampliar foto e Denunciar publicação.",
+      "de": "Wähle unter Sicherheit einen Beitrag und öffne das TalkBack-Menü, um seine Aktionen zu hören: Hilfreich, Nicht hilfreich, Foto vergrößern und Beitrag melden.",
+      "zh-Hans": "在“安全”中选择一条帖子，打开 TalkBack 菜单即可听到其操作：有用、没用、放大照片和举报帖子。"
+    },
+    "Exportar": {
+      "en": "Export",
+      "fr": "Exporter",
+      "pt-BR": "Exportar",
+      "de": "Exportieren",
+      "zh-Hans": "导出"
+    },
+    "Guarda tus lugares, líneas, accesos de Seguridad, cupones, lugares de subida, contacto de emergencia, datos personales y preferencias. No incluye fotos, tarjetas, monedero, notificaciones ni la conexión de transporte.": {
+      "en": "Saves your places, lines, safety shortcuts, coupons, boarding spots, emergency contact, personal details and preferences. Photos, cards, wallet, notifications and the transport connection aren't included.",
+      "fr": "Enregistre vos lieux, lignes, raccourcis de sécurité, coupons, lieux de montée, contact d’urgence, données personnelles et préférences. Les photos, cartes, le portefeuille, les notifications et la connexion de transport ne sont pas inclus.",
+      "pt-BR": "Salva seus lugares, linhas, atalhos de Segurança, cupons, pontos de embarque, contato de emergência, dados pessoais e preferências. Não inclui fotos, cartões, carteira, notificações nem a conexão de transporte.",
+      "de": "Sichert deine Orte, Linien, Sicherheitsverknüpfungen, Gutscheine, Einstiegsorte, deinen Notfallkontakt, persönliche Daten und Einstellungen. Fotos, Karten, Geldbörse, Benachrichtigungen und die Verkehrsverbindung sind nicht enthalten.",
+      "zh-Hans": "保存你的地点、线路、安全快捷入口、优惠券、上车地点、紧急联系人、个人资料和偏好设置。不包括照片、卡片、钱包、通知和交通连接。"
+    },
+    "La clave de Google no permite esta búsqueda. Revísala en Conexión de transporte.": {
+      "en": "The Google key doesn't allow this search. Check it in Transport connection.",
+      "fr": "La clé Google ne permet pas cette recherche. Vérifiez-la dans Connexion de transport.",
+      "pt-BR": "A chave do Google não permite esta busca. Verifique-a em Conexão de transporte.",
+      "de": "Der Google-Schlüssel erlaubt diese Suche nicht. Prüfe ihn unter Verkehrsverbindung.",
+      "zh-Hans": "Google 密钥不允许此搜索。请在“交通连接”中检查。"
+    },
+    "Lugares antes de restablecer": {
+      "en": "Places before reset",
+      "fr": "Lieux avant réinitialisation",
+      "pt-BR": "Lugares antes de redefinir",
+      "de": "Orte vor dem Zurücksetzen",
+      "zh-Hans": "重置前的地点"
+    },
+    "Monedero antes de restablecer": {
+      "en": "Wallet before reset",
+      "fr": "Portefeuille avant réinitialisation",
+      "pt-BR": "Carteira antes de redefinir",
+      "de": "Geldbörse vor dem Zurücksetzen",
+      "zh-Hans": "重置前的钱包"
+    },
+    "Muestra las empresas y sus sedes": {
+      "en": "Shows companies and their workplaces",
+      "fr": "Affiche les entreprises et leurs sites",
+      "pt-BR": "Mostra as empresas e suas sedes",
+      "de": "Zeigt Unternehmen und ihre Standorte",
+      "zh-Hans": "显示公司及其工作地点"
+    },
+    "Más opciones de ": {
+      "en": "More options for ",
+      "fr": "Plus d’options pour ",
+      "pt-BR": "Mais opções de ",
+      "de": "Weitere Optionen für ",
+      "zh-Hans": "更多选项："
+    },
+    "No pudimos obtener tu ubicación.": {
+      "en": "We couldn't get your location.",
+      "fr": "Nous n’avons pas pu obtenir votre position.",
+      "pt-BR": "Não conseguimos obter sua localização.",
+      "de": "Wir konnten deinen Standort nicht ermitteln.",
+      "zh-Hans": "无法获取你的位置。"
+    },
+    "No se pudo completar la operación. Revisa el espacio disponible.": {
+      "en": "The operation couldn't be completed. Check available storage.",
+      "fr": "L’opération n’a pas pu aboutir. Vérifiez l’espace disponible.",
+      "pt-BR": "Não foi possível concluir a operação. Verifique o espaço disponível.",
+      "de": "Der Vorgang konnte nicht abgeschlossen werden. Prüfe den verfügbaren Speicher.",
+      "zh-Hans": "无法完成操作。请检查可用存储空间。"
+    },
+    "No se puede deshacer.": {
+      "en": "This can't be undone.",
+      "fr": "Cette action est irréversible.",
+      "pt-BR": "Não é possível desfazer.",
+      "de": "Dies kann nicht rückgängig gemacht werden.",
+      "zh-Hans": "此操作无法撤销。"
+    },
+    "Notificaciones antes de restablecer": {
+      "en": "Notifications before reset",
+      "fr": "Notifications avant réinitialisation",
+      "pt-BR": "Notificações antes de redefinir",
+      "de": "Benachrichtigungen vor dem Zurücksetzen",
+      "zh-Hans": "重置前的通知"
+    },
+    "PERSONALIZACIÓN": {
+      "en": "PERSONALIZATION",
+      "fr": "PERSONNALISATION",
+      "pt-BR": "PERSONALIZAÇÃO",
+      "de": "PERSONALISIERUNG",
+      "zh-Hans": "个性化"
+    },
+    "Para buscar lugares cercanos, configura la búsqueda de Google en Perfil > Conexión de transporte.": {
+      "en": "To find nearby places, set up Google search in Profile > Transport connection.",
+      "fr": "Pour trouver des lieux à proximité, configurez la recherche Google dans Profil > Connexion de transport.",
+      "pt-BR": "Para buscar lugares próximos, configure a busca do Google em Perfil > Conexão de transporte.",
+      "de": "Um Orte in der Nähe zu finden, richte die Google-Suche unter Profil > Verkehrsverbindung ein.",
+      "zh-Hans": "要查找附近地点，请在“个人资料 > 交通连接”中设置 Google 搜索。"
+    },
+    "Reducir": {
+      "en": "Zoom out",
+      "fr": "Réduire",
+      "pt-BR": "Reduzir",
+      "de": "Verkleinern",
+      "zh-Hans": "缩小"
+    },
+    "Respaldo creado.": {
+      "en": "Backup created.",
+      "fr": "Sauvegarde créée.",
+      "pt-BR": "Backup criado.",
+      "de": "Sicherung erstellt.",
+      "zh-Hans": "备份已创建。"
+    },
+    "Respaldo eliminado.": {
+      "en": "Backup deleted.",
+      "fr": "Sauvegarde supprimée.",
+      "pt-BR": "Backup excluído.",
+      "de": "Sicherung gelöscht.",
+      "zh-Hans": "备份已删除。"
+    },
+    "Respaldo importado. Ábrelo para elegir qué restaurar.": {
+      "en": "Backup imported. Open it to choose what to restore.",
+      "fr": "Sauvegarde importée. Ouvrez-la pour choisir quoi restaurer.",
+      "pt-BR": "Backup importado. Abra-o para escolher o que restaurar.",
+      "de": "Sicherung importiert. Öffne sie, um auszuwählen, was wiederhergestellt werden soll.",
+      "zh-Hans": "备份已导入。打开它以选择要恢复的内容。"
+    },
+    "Restablecer secciones": {
+      "en": "Reset sections",
+      "fr": "Réinitialiser des sections",
+      "pt-BR": "Redefinir seções",
+      "de": "Bereiche zurücksetzen",
+      "zh-Hans": "重置部分"
+    },
+    "Restablecer un grupo guarda primero sus datos originales y después lo devuelve a sus valores iniciales.": {
+      "en": "Resetting a group first saves its original data and then returns it to initial values.",
+      "fr": "Réinitialiser un groupe enregistre d’abord ses données d’origine, puis le remet à ses valeurs initiales.",
+      "pt-BR": "Redefinir um grupo primeiro salva seus dados originais e depois o devolve aos valores iniciais.",
+      "de": "Beim Zurücksetzen einer Gruppe werden zuerst ihre ursprünglichen Daten gesichert und dann die Anfangswerte wiederhergestellt.",
+      "zh-Hans": "重置某组数据时会先保存其原始数据，再恢复为初始值。"
+    },
+    "Restaurar seleccionado": {
+      "en": "Restore selected",
+      "fr": "Restaurer la sélection",
+      "pt-BR": "Restaurar selecionados",
+      "de": "Auswahl wiederherstellen",
+      "zh-Hans": "恢复所选内容"
+    },
+    "Sin conexión. Esta búsqueda usa Google Maps y necesita internet.": {
+      "en": "No connection. This search uses Google Maps and needs internet.",
+      "fr": "Pas de connexion. Cette recherche utilise Google Maps et nécessite Internet.",
+      "pt-BR": "Sem conexão. Esta busca usa o Google Maps e precisa de internet.",
+      "de": "Keine Verbindung. Diese Suche verwendet Google Maps und benötigt Internet.",
+      "zh-Hans": "无网络连接。此搜索使用 Google 地图，需要联网。"
+    },
+    "TalkBack avisa cuando se pierde o se recupera la conexión. Sin internet, el buscador del Mapa ofrece paraderos y lugares guardados. El Modo offline se activa en Perfil.": {
+      "en": "TalkBack tells you when the connection is lost or restored. Without internet, the Map search offers stops and saved places. Turn on Offline mode in Profile.",
+      "fr": "TalkBack vous prévient quand la connexion est perdue ou rétablie. Sans Internet, la recherche de la Carte propose les arrêts et les lieux enregistrés. Le mode hors ligne s’active dans Profil.",
+      "pt-BR": "O TalkBack avisa quando a conexão cai ou volta. Sem internet, a busca do Mapa oferece paradas e lugares salvos. O modo off-line é ativado em Perfil.",
+      "de": "TalkBack meldet, wenn die Verbindung verloren geht oder wiederhergestellt wird. Ohne Internet bietet die Kartensuche Haltestellen und gespeicherte Orte an. Den Offline-Modus aktivierst du unter Profil.",
+      "zh-Hans": "TalkBack 会在网络断开或恢复时提示。没有网络时，地图搜索会提供站点和已保存的地点。离线模式可在“个人资料”中开启。"
+    },
+    "Toca dos veces la foto para abrirla a pantalla completa. Usa las acciones Ampliar y Reducir del menú de TalkBack, y el botón Cerrar para salir.": {
+      "en": "Double-tap the photo to open it full screen. Use the Zoom in and Zoom out actions in the TalkBack menu, and the Close button to exit.",
+      "fr": "Touchez deux fois la photo pour l’ouvrir en plein écran. Utilisez les actions Agrandir et Réduire du menu TalkBack, et le bouton Fermer pour quitter.",
+      "pt-BR": "Toque duas vezes na foto para abri-la em tela cheia. Use as ações Ampliar e Reduzir do menu do TalkBack e o botão Fechar para sair.",
+      "de": "Tippe zweimal auf das Foto, um es im Vollbild zu öffnen. Verwende die Aktionen Vergrößern und Verkleinern im TalkBack-Menü und die Schaltfläche Schließen zum Beenden.",
+      "zh-Hans": "双击照片可全屏打开。使用 TalkBack 菜单中的“放大”和“缩小”操作，点按“关闭”按钮退出。"
+    },
+    "{0} datos de la copia no se restaurarán: no son datos que la app permita restaurar.": {
+      "en": "{0} items in the copy won't be restored: the app doesn't allow restoring them.",
+      "fr": "{0} éléments de la copie ne seront pas restaurés : l’app ne permet pas de les restaurer.",
+      "pt-BR": "{0} itens da cópia não serão restaurados: o app não permite restaurá-los.",
+      "de": "{0} Elemente der Kopie werden nicht wiederhergestellt: Die App erlaubt das nicht.",
+      "zh-Hans": "副本中有 {0} 项不会被恢复：应用不允许恢复这些数据。"
+    },
+    "¿Restaurar estos datos?": {
+      "en": "Restore this data?",
+      "fr": "Restaurer ces données ?",
+      "pt-BR": "Restaurar estes dados?",
+      "de": "Diese Daten wiederherstellen?",
+      "zh-Hans": "要恢复这些数据吗？"
+    },
+    "Lun-Dom 10:00-17:00": {
+      "en": "Mon-Sun 10:00-17:00",
+      "fr": "lun.-dim. 10:00-17:00",
+      "pt-BR": "seg-dom 10:00-17:00",
+      "de": "Mo-So 10:00-17:00",
+      "zh-Hans": "周一-周日 10:00-17:00"
+    },
+    "Lun-Dom 16:00-23:00": {
+      "en": "Mon-Sun 16:00-23:00",
+      "fr": "lun.-dim. 16:00-23:00",
+      "pt-BR": "seg-dom 16:00-23:00",
+      "de": "Mo-So 16:00-23:00",
+      "zh-Hans": "周一-周日 16:00-23:00"
+    },
+    "Lun-Dom 16:00-23:59": {
+      "en": "Mon-Sun 16:00-23:59",
+      "fr": "lun.-dim. 16:00-23:59",
+      "pt-BR": "seg-dom 16:00-23:59",
+      "de": "Mo-So 16:00-23:59",
+      "zh-Hans": "周一-周日 16:00-23:59"
+    },
+    "Lun-Dom 17:00-23:30": {
+      "en": "Mon-Sun 17:00-23:30",
+      "fr": "lun.-dim. 17:00-23:30",
+      "pt-BR": "seg-dom 17:00-23:30",
+      "de": "Mo-So 17:00-23:30",
+      "zh-Hans": "周一-周日 17:00-23:30"
+    },
+    "Lun-Sáb 07:00-19:00": {
+      "en": "Mon-Sat 07:00-19:00",
+      "fr": "lun.-sam. 07:00-19:00",
+      "pt-BR": "seg-sáb 07:00-19:00",
+      "de": "Mo-Sa 07:00-19:00",
+      "zh-Hans": "周一-周六 07:00-19:00"
+    },
+    "Lun-Sáb 07:30-21:00 · Dom 08:00-14:00": {
+      "en": "Mon-Sat 07:30-21:00 · Sun 08:00-14:00",
+      "fr": "lun.-sam. 07:30-21:00 · dim. 08:00-14:00",
+      "pt-BR": "seg-sáb 07:30-21:00 · dom 08:00-14:00",
+      "de": "Mo-Sa 07:30-21:00 · So 08:00-14:00",
+      "zh-Hans": "周一-周六 07:30-21:00 · 周日 08:00-14:00"
+    },
+    "Lun-Sáb 08:00-20:00": {
+      "en": "Mon-Sat 08:00-20:00",
+      "fr": "lun.-sam. 08:00-20:00",
+      "pt-BR": "seg-sáb 08:00-20:00",
+      "de": "Mo-Sa 08:00-20:00",
+      "zh-Hans": "周一-周六 08:00-20:00"
+    },
+    "Lun-Sáb 12:00-16:00": {
+      "en": "Mon-Sat 12:00-16:00",
+      "fr": "lun.-sam. 12:00-16:00",
+      "pt-BR": "seg-sáb 12:00-16:00",
+      "de": "Mo-Sa 12:00-16:00",
+      "zh-Hans": "周一-周六 12:00-16:00"
+    },
+    "Lun-Sáb 13:00-23:30 · Dom 12:00-22:00": {
+      "en": "Mon-Sat 13:00-23:30 · Sun 12:00-22:00",
+      "fr": "lun.-sam. 13:00-23:30 · dim. 12:00-22:00",
+      "pt-BR": "seg-sáb 13:00-23:30 · dom 12:00-22:00",
+      "de": "Mo-Sa 13:00-23:30 · So 12:00-22:00",
+      "zh-Hans": "周一-周六 13:00-23:30 · 周日 12:00-22:00"
+    },
+    "Lun-Vie 11:30-15:30 · Sáb 12:00-15:00": {
+      "en": "Mon-Fri 11:30-15:30 · Sat 12:00-15:00",
+      "fr": "lun.-ven. 11:30-15:30 · sam. 12:00-15:00",
+      "pt-BR": "seg-sex 11:30-15:30 · sáb 12:00-15:00",
+      "de": "Mo-Fr 11:30-15:30 · Sa 12:00-15:00",
+      "zh-Hans": "周一-周五 11:30-15:30 · 周六 12:00-15:00"
+    },
+    "☕️ 2.º café a mitad de precio": {
+      "en": "☕️ 2nd coffee at half price",
+      "fr": "☕️ Le deuxième café à moitié prix",
+      "pt-BR": "☕️ Segundo café pela metade do preço",
+      "de": "☕️ Zweiter Kaffee zum halben Preis",
+      "zh-Hans": "☕️ 第二杯咖啡半价"
+    },
+    "☕️ Café + postre a S/ 10": {
+      "en": "☕️ Coffee + dessert for S/ 10",
+      "fr": "☕️ Café et dessert à S/ 10",
+      "pt-BR": "☕️ Café com sobremesa por S/ 10",
+      "de": "☕️ Kaffee und Dessert für S/ 10",
+      "zh-Hans": "☕️ 咖啡配甜点，S/ 10"
+    },
+    "☕️ Capuchino gratis con tu sándwich": {
+      "en": "☕️ Free cappuccino with your sandwich",
+      "fr": "☕️ Cappuccino offert avec votre sandwich",
+      "pt-BR": "☕️ Cappuccino grátis com seu sanduíche",
+      "de": "☕️ Gratis Cappuccino zum Sandwich",
+      "zh-Hans": "☕️ 三明治赠送卡布奇诺"
+    },
+    "🍔 2x1 en hamburguesas clásicas": {
+      "en": "🍔 2-for-1 classic burgers",
+      "fr": "🍔 Deux burgers classiques pour le prix d’un",
+      "pt-BR": "🍔 Dois hambúrgueres clássicos pelo preço de um",
+      "de": "🍔 Zwei klassische Burger zum Preis von einem",
+      "zh-Hans": "🍔 经典汉堡买一送一"
+    },
+    "🍔 Hamburguesa + papas a S/ 12": {
+      "en": "🍔 Burger + fries for S/ 12",
+      "fr": "🍔 Burger et frites à S/ 12",
+      "pt-BR": "🍔 Hambúrguer com fritas por S/ 12",
+      "de": "🍔 Burger mit Pommes für S/ 12",
+      "zh-Hans": "🍔 汉堡配薯条，S/ 12"
+    },
+    "🍕 2x1 en pizzas medianas": {
+      "de": "🍕 2x1 auf mittelgroßen Pizzen",
+      "en": "🍕 2-for-1 medium pizzas",
+      "fr": "🍕 2x1 sur pizzas moyennes",
+      "pt-BR": "🍕 2x1 em pizzas médias",
+      "zh-Hans": "🍕 2x1 适合中号披萨"
+    },
+    "🍕 Pizza personal + gaseosa a S/ 15": {
+      "en": "🍕 Personal pizza + soda for S/ 15",
+      "fr": "🍕 Pizza individuelle et soda à S/ 15",
+      "pt-BR": "🍕 Pizza individual com refrigerante por S/ 15",
+      "de": "🍕 Einzelpizza und Limonade für S/ 15",
+      "zh-Hans": "🍕 单人披萨配汽水，S/ 15"
+    },
+    "🍗 1/4 de pollo + chicha a S/ 14": {
+      "en": "🍗 1/4 chicken + chicha for S/ 14",
+      "fr": "🍗 Quart de poulet et chicha à S/ 14",
+      "pt-BR": "🍗 1/4 de frango com chicha por S/ 14",
+      "de": "🍗 Viertelhähnchen mit Chicha für S/ 14",
+      "zh-Hans": "🍗 四分之一只鸡配奇恰饮料，S/ 14"
+    },
+    "🍗 20 % dscto. en el combo familiar": {
+      "en": "🍗 20% off the family combo",
+      "fr": "🍗 20 % de réduction sur la formule familiale",
+      "pt-BR": "🍗 20% de desconto no combo família",
+      "de": "🍗 20 % Rabatt auf das Familienmenü",
+      "zh-Hans": "🍗 家庭套餐享 8 折"
+    },
+    "🍗 2x1 en 1/4 de pollo + papas": {
+      "de": "🍗 2x1 auf 1/4 Hähnchen + Pommes",
+      "en": "🍗 2-for-1 on 1/4 chicken + fries",
+      "fr": "🍗 2x1 sur 1/4 poulet + frites",
+      "pt-BR": "🍗 2x1 em 1/4 de frango + batata frita",
+      "zh-Hans": "🍗 2x1 1/4 鸡肉 + 薯条"
+    },
+    "🍗 Papas y ensalada gratis con tu 1/2 pollo": {
+      "en": "🍗 Free fries and salad with your 1/2 chicken",
+      "fr": "🍗 Frites et salade offertes avec votre demi-poulet",
+      "pt-BR": "🍗 Fritas e salada grátis com seu meio frango",
+      "de": "🍗 Pommes und Salat gratis zum halben Hähnchen",
+      "zh-Hans": "🍗 半只鸡赠送薯条和沙拉"
+    },
+    "🍟 Salchipapa XL + gaseosa a S/ 12": {
+      "en": "🍟 XL salchipapa + soda for S/ 12",
+      "fr": "🍟 Salchipapa XL et soda à S/ 12",
+      "pt-BR": "🍟 Salchipapa XL com refrigerante por S/ 12",
+      "de": "🍟 XL-Salchipapa und Limonade für S/ 12",
+      "zh-Hans": "🍟 超大份香肠薯条配汽水，S/ 12"
+    },
+    "🍟 Salchipapa clásica a S/ 7": {
+      "en": "🍟 Classic salchipapa for S/ 7",
+      "fr": "🍟 Salchipapa classique à S/ 7",
+      "pt-BR": "🍟 Salchipapa clássica por S/ 7",
+      "de": "🍟 Klassische Salchipapa für S/ 7",
+      "zh-Hans": "🍟 经典香肠薯条，S/ 7"
+    },
+    "🍦 20 % dscto. en copas heladas": {
+      "en": "🍦 20% off sundaes",
+      "fr": "🍦 20 % de réduction sur les coupes glacées",
+      "pt-BR": "🍦 20% de desconto nas taças de sorvete",
+      "de": "🍦 20 % Rabatt auf Eisbecher",
+      "zh-Hans": "🍦 冰淇淋圣代享 8 折"
+    },
+    "🍦 2x1 en conos los martes": {
+      "en": "🍦 2-for-1 cones on Tuesdays",
+      "fr": "🍦 Deux cornets pour le prix d’un le mardi",
+      "pt-BR": "🍦 Duas casquinhas pelo preço de uma às terças",
+      "de": "🍦 Dienstags zwei Eistüten zum Preis von einer",
+      "zh-Hans": "🍦 周二甜筒买一送一"
+    },
+    "🍦 Doble bola al precio de una": {
+      "en": "🍦 Double scoop for the price of one",
+      "fr": "🍦 Deux boules au prix d’une",
+      "pt-BR": "🍦 Duas bolas pelo preço de uma",
+      "de": "🍦 Zwei Kugeln Eis zum Preis von einer",
+      "zh-Hans": "🍦 双球冰淇淋享单球价"
+    },
+    "🍲 2.º menú a mitad de precio": {
+      "en": "🍲 2nd set menu at half price",
+      "fr": "🍲 Le deuxième menu à moitié prix",
+      "pt-BR": "🍲 Segundo prato feito pela metade do preço",
+      "de": "🍲 Zweites Tagesmenü zum halben Preis",
+      "zh-Hans": "🍲 第二份套餐半价"
+    },
+    "🍲 Menú de 3 tiempos a S/ 9": {
+      "de": "🍲 3-Gänge-Menü für S/ 9",
+      "en": "🍲 3-course set menu for S/ 9",
+      "fr": "🍲 Menu à 3 plats pour S/ 9",
+      "pt-BR": "🍲 Menu fixo de 3 pratos para S/ 9",
+      "zh-Hans": "🍲 S/ 9 的 3 道菜套餐"
+    },
+    "🍲 Refresco gratis con tu menú": {
+      "en": "🍲 Free drink with your set menu",
+      "fr": "🍲 Boisson offerte avec votre menu",
+      "pt-BR": "🍲 Bebida grátis com seu prato feito",
+      "de": "🍲 Gratis Getränk zum Tagesmenü",
+      "zh-Hans": "🍲 套餐赠送饮料"
+    },
+    "🐟 15 % dscto. en el trío marino": {
+      "en": "🐟 15% off the seafood trio",
+      "fr": "🐟 15 % de réduction sur le trio de la mer",
+      "pt-BR": "🐟 15% de desconto no trio de frutos do mar",
+      "de": "🐟 15 % Rabatt auf das Meeresfrüchte-Trio",
+      "zh-Hans": "🐟 海鲜三拼享 8.5 折"
+    },
+    "🐟 Ceviche + chicha a S/ 18": {
+      "en": "🐟 Ceviche + chicha for S/ 18",
+      "fr": "🐟 Ceviche et chicha à S/ 18",
+      "pt-BR": "🐟 Ceviche com chicha por S/ 18",
+      "de": "🐟 Ceviche und Chicha für S/ 18",
+      "zh-Hans": "🐟 酸橘汁腌鱼配奇恰饮料，S/ 18"
+    },
+    "🐟 Leche de tigre gratis con tu ceviche": {
+      "en": "🐟 Free leche de tigre with your ceviche",
+      "fr": "🐟 Leche de tigre offerte avec votre ceviche",
+      "pt-BR": "🐟 Leche de tigre grátis com seu ceviche",
+      "de": "🐟 Gratis Leche de Tigre zum Ceviche",
+      "zh-Hans": "🐟 点酸橘汁腌鱼赠送一杯虎奶汁"
+    },
+    "🥐 6 panes + 1 gratis": {
+      "en": "🥐 6 rolls + 1 free",
+      "fr": "🥐 6 petits pains achetés, 1 offert",
+      "pt-BR": "🥐 Compre 6 pães e ganhe 1",
+      "de": "🥐 6 Brötchen kaufen, 1 gratis dazu",
+      "zh-Hans": "🥐 面包买六送一"
+    },
+    "🥐 Café gratis con tu desayuno": {
+      "en": "🥐 Free coffee with your breakfast",
+      "fr": "🥐 Café offert avec le petit-déjeuner",
+      "pt-BR": "🥐 Café grátis com seu café da manhã",
+      "de": "🥐 Gratis Kaffee zum Frühstück",
+      "zh-Hans": "🥐 早餐赠送咖啡"
+    },
+    "🥐 Torta en tajada a S/ 4": {
+      "en": "🥐 Cake slice for S/ 4",
+      "fr": "🥐 Part de gâteau à S/ 4",
+      "pt-BR": "🥐 Fatia de bolo por S/ 4",
+      "de": "🥐 Stück Kuchen für S/ 4",
+      "zh-Hans": "🥐 切片蛋糕，S/ 4"
+    },
+    "🥟 3 empanadas a S/ 9": {
+      "en": "🥟 3 empanadas for S/ 9",
+      "fr": "🥟 3 empanadas à S/ 9",
+      "pt-BR": "🥟 3 empanadas por S/ 9",
+      "de": "🥟 3 Empanadas für S/ 9",
+      "zh-Hans": "🥟 3 个馅饼，S/ 9"
+    },
+    "🥟 Empanada + café a S/ 6": {
+      "en": "🥟 Empanada + coffee for S/ 6",
+      "fr": "🥟 Empanada et café à S/ 6",
+      "pt-BR": "🥟 Empanada com café por S/ 6",
+      "de": "🥟 Empanada und Kaffee für S/ 6",
+      "zh-Hans": "🥟 馅饼配咖啡，S/ 6"
+    },
+    "🥡 Aeropuerto para 2 a S/ 25": {
+      "en": "🥡 Aeropuerto for 2 at S/ 25",
+      "fr": "🥡 Aeropuerto pour deux à S/ 25",
+      "pt-BR": "🥡 Aeropuerto para duas pessoas por S/ 25",
+      "de": "🥡 Aeropuerto für zwei Personen für S/ 25",
+      "zh-Hans": "🥡 双人份 Aeropuerto 炒饭面，S/ 25"
+    },
+    "🥡 Chaufa + wantán frito a S/ 15": {
+      "en": "🥡 Fried rice + fried wonton for S/ 15",
+      "fr": "🥡 Riz chaufa et wontons frits à S/ 15",
+      "pt-BR": "🥡 Arroz chaufa com wonton frito por S/ 15",
+      "de": "🥡 Chaufa-Reis mit frittierten Wan-Tan für S/ 15",
+      "zh-Hans": "🥡 秘鲁炒饭配炸馄饨，S/ 15"
+    },
+    "🥡 Sopa wantán gratis con tu combinado": {
+      "en": "🥡 Free wonton soup with your combo",
+      "fr": "🥡 Soupe de wontons offerte avec votre formule",
+      "pt-BR": "🥡 Sopa de wonton grátis com seu combinado",
+      "de": "🥡 Gratis Wan-Tan-Suppe zum Kombigericht",
+      "zh-Hans": "🥡 组合餐赠送馄饨汤"
+    },
+    "🥤 2x1 en batidos de fruta": {
+      "en": "🥤 2-for-1 fruit smoothies",
+      "fr": "🥤 Deux smoothies aux fruits pour le prix d’un",
+      "pt-BR": "🥤 Dois smoothies de frutas pelo preço de um",
+      "de": "🥤 Zwei Fruchtsmoothies zum Preis von einem",
+      "zh-Hans": "🥤 水果冰沙买一送一"
+    },
+    "🥤 Jugo surtido a S/ 6": {
+      "en": "🥤 Mixed juice for S/ 6",
+      "fr": "🥤 Jus multifruits à S/ 6",
+      "pt-BR": "🥤 Suco de frutas mistas por S/ 6",
+      "de": "🥤 Mehrfruchtsaft für S/ 6",
+      "zh-Hans": "🥤 混合果汁，S/ 6"
+    },
+    "🥤 Sándwich + jugo a S/ 10": {
+      "en": "🥤 Sandwich + juice for S/ 10",
+      "fr": "🥤 Sandwich et jus à S/ 10",
+      "pt-BR": "🥤 Sanduíche com suco por S/ 10",
+      "de": "🥤 Sandwich und Saft für S/ 10",
+      "zh-Hans": "🥤 三明治配果汁，S/ 10"
     }
   }
 }

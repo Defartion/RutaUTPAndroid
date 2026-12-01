@@ -30,7 +30,13 @@ fun ContactoEmergenciaSheet(onCerrar: () -> Unit) {
     val telefono = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         result.data?.data?.let { uri -> runCatching {
             ctx.contentResolver.query(uri, arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER), null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) { nombre = cursor.getString(0).orEmpty(); numero = cursor.getString(1).orEmpty() }
+                if (cursor.moveToFirst()) {
+                    // Un contacto nuevo de la agenda reemplaza todo el formulario (f3e15a8 de iOS).
+                    nombre = cursor.getString(0).orEmpty().trim().take(120)
+                    parentesco = ""
+                    alternativo = ""
+                    numero = ContactoEmergencia.numeroDeAgenda(cursor.getString(1).orEmpty())
+                }
             }
         } }
     }
@@ -42,6 +48,8 @@ fun ContactoEmergenciaSheet(onCerrar: () -> Unit) {
             Text(L.t("Contacto de emergencia", "Emergency contact"), style = HeadlineMd)
             OutlinedButton(onClick = { runCatching { telefono.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)) } }) { Text(L.t("Elegir de contactos", "Choose from contacts")) }
             OutlinedTextField(nombre, { nombre = it.take(120) }, label = { Text(L.t("Nombre", "Name")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            // Un contacto de la agenda sin nombre deja el botón desactivado: se explica qué falta.
+            if (nombre.isBlank() && principal != null) Text(L.t("Escribe un nombre para guardar el contacto.", "Enter a name to save the contact."), style = BodyXs, color = AppError)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Parentesco.entries.forEach { valor -> FilterChip(parentesco == valor.clave, { parentesco = valor.clave }, label = { Text(valor.label) }) }
             }
