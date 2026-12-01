@@ -137,7 +137,9 @@ class ParidadIosTest {
         fun linea(id: String, lat: Double, headway: Int) = ruta().copy(id = id, headwayMin = headway,
             shape = listOf(LatLng(lat, -79.0), LatLng(lat, -78.99)),
             paraderos = listOf(ParaderoGTFS("$id-p1", "Subida", lat, -79.0), ParaderoGTFS("$id-p2", "Bajada", lat, -78.99)))
-        val cercana = linea("cercana", -8.1, 30)
+        // Espera de 5 min: más lenta que la rápida, pero dentro de rápida × 1,5 + 5 min
+        // (tiempoRazonable de iOS fc8563a), así que sigue siendo la recomendada.
+        val cercana = linea("cercana", -8.1, 10)
         val rapida = linea("rapida", -8.099, 1)
         val opciones = com.example.rutautpnative.data.routing.TransitPlanner.opciones(LatLng(-8.1, -79.0), LatLng(-8.1, -78.99), listOf(cercana, rapida), 300.0)
         assertEquals("cercana", opciones.destacadas.first { com.example.rutautpnative.data.routing.TransitPlanner.Categoria.RECOMENDADA in it.categorias }.plan.ruta.id)
