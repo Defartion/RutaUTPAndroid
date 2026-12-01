@@ -146,7 +146,7 @@ private fun CompartirUbicacionSheet(onCerrar: () -> Unit) {
                     val coordenada = LatLng(p.latitude, p.longitude)
                     if (com.example.rutautpnative.data.google.ServiciosGoogle.mapaConfigurado) key(coordenada) {
                         val camara = rememberCameraPositionState { position = CameraPosition.fromLatLngZoom(coordenada, 15.5f) }
-                        GoogleMap(Modifier.fillMaxWidth().height(175.dp).clearAndSetSemantics { }, cameraPositionState = camara,
+                        GoogleMap(modifier = Modifier.fillMaxWidth().height(175.dp).clearAndSetSemantics { }, cameraPositionState = camara,
                             googleMapOptionsFactory = { GoogleMapOptions().liteMode(true) },
                             uiSettings = MapUiSettings(zoomControlsEnabled = false, mapToolbarEnabled = false)) {
                             Marker(state = rememberMarkerState(position = coordenada))
