@@ -244,6 +244,18 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
     val viajeIniciadoEn by PassiveTrackingCoordinator.viajeIniciadoEn.collectAsState()
     val viajeActivo = rutaViaje != null
     val detalleBusVisible = mostrarMicros && vm.busSeleccionado != null && !viajeActivo && !modoColocarMarcador
+    val corredorPromociones = remember(vm.itinerario, rutaViaje, avisos) {
+        vm.itinerario?.let(TransitPlanner::puntosCombinados) ?: rutaViaje?.shape.orEmpty()
+    }
+    val negociosRuta by produceState(emptyList<com.example.rutautpnative.model.Negocio>(), corredorPromociones) {
+        value = com.example.rutautpnative.data.negocios.NegociosService.enRuta(corredorPromociones)
+    }
+    var consultarLocales by remember(corredorPromociones) { mutableStateOf(false) }
+    val localesRuta by produceState(emptyList<com.example.rutautpnative.data.places.PlacesService.Sugerencia>(), corredorPromociones, consultarLocales) {
+        value = if (consultarLocales) com.example.rutautpnative.data.places.PlacesService.localesEnRuta(corredorPromociones) else emptyList()
+    }
+    var localSeleccionado by remember { mutableStateOf<com.example.rutautpnative.data.places.PlacesService.Sugerencia?>(null) }
+    var negocioSeleccionado by remember { mutableStateOf<com.example.rutautpnative.model.Negocio?>(null) }
     var avisoViajeVisible by remember { mutableStateOf(false) }
 
     fun cancelarPreguntaViaje() {
@@ -400,6 +412,22 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                         contentAlignment = Alignment.Center) {
                         if (!alejado) Icon(iconoMotivo(motivo), etiquetaMotivo(motivo), tint = Color.White, modifier = Modifier.size(20.dp))
                     }
+                }
+            }
+            if (!detalleBusVisible && !modoColocarMarcador) negociosRuta.forEach { negocio ->
+                val seleccionado = negocioSeleccionado?.id == negocio.id
+                MarkerComposable(keys = arrayOf<Any>(negocio.id, seleccionado),
+                    state = MarkerState(LatLng(negocio.latitud, negocio.longitud)), title = negocio.nombre,
+                    onClick = { negocioSeleccionado = negocio; true }) {
+                    com.example.rutautpnative.ui.screens.NegocioBubbleMarker(negocio, seleccionado)
+                }
+            }
+            if (!detalleBusVisible && !modoColocarMarcador) localesRuta.forEach { local ->
+                MarkerComposable(keys = arrayOf<Any>(local.nombre, local.lat, local.lon),
+                    state = MarkerState(LatLng(local.lat, local.lon)), title = local.nombre,
+                    onClick = { localSeleccionado = local; true }) {
+                    Box(Modifier.size(32.dp).clip(CircleShape).background(AppSurface).border(1.dp, OutlineVariant, CircleShape),
+                        contentAlignment = Alignment.Center) { Icon(Icons.Filled.Restaurant, null, tint = OnSurfaceVariant, modifier = Modifier.size(20.dp)) }
                 }
             }
             // Marcador de referencia: campus UTP (con punto rojo si el modo
@@ -622,6 +650,8 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                         onAlternativas = { mostrarAlternativas = true },
                         opciones = vm.destacadas.map { it.plan }.ifEmpty { vm.alternativas.take(3) },
                         onOpcion = vm::seleccionarAlternativa,
+                        onConsultarLocales = if (corredorPromociones.size >= 2 && !consultarLocales &&
+                            com.example.rutautpnative.data.google.ServiciosGoogle.claveWeb() != null) { { consultarLocales = true } } else null,
                         onConfirmarAbordo = {
                             cancelarPreguntaViaje()
                             mostrarConfirmacionAbordo = true
@@ -927,6 +957,13 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
 
     if (mostrarLeyenda) MapaLeyendaSheet(vm) { mostrarLeyenda = false }
     if (mostrarBuscarDestino) BuscarDestinoSheet(vm) { mostrarBuscarDestino = false }
+    negocioSeleccionado?.let { negocio ->
+        com.example.rutautpnative.ui.screens.NegocioDetalleSheet(negocio,
+            ubicacionUsuario ?: LatLng(negocio.latitud, negocio.longitud)) { negocioSeleccionado = null }
+    }
+    localSeleccionado?.let { local -> AlertDialog(onDismissRequest = { localSeleccionado = null }, title = { Text(local.nombre) },
+        text = { Column { Text(local.direccion); Text(L.t("Lugar de Google Maps", "Google Maps place"), style = BodyXs, color = OnSurfaceVariant) } },
+        confirmButton = { TextButton(onClick = { localSeleccionado = null }) { Text(L.t("Cerrar", "Close")) } }) }
 
     if (showReportarSheet) {
         com.example.rutautpnative.ui.components.ReportarIncidenteSheet(
@@ -1244,6 +1281,7 @@ private fun ResumenItinerario(
     onAlternativas: (() -> Unit)? = null,
     opciones: List<TransitPlanner.Plan> = emptyList(),
     onOpcion: (TransitPlanner.Plan) -> Unit = {},
+    onConsultarLocales: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var detalles by remember { mutableStateOf(false) }
@@ -1292,6 +1330,7 @@ private fun ResumenItinerario(
                     }
                 }
                 onAlternativas?.let { abrir -> TextButton(onClick = abrir) { Text(L.t("Ver otras rutas", "See other routes")) } }
+                onConsultarLocales?.let { consultar -> TextButton(onClick = consultar) { Text(L.t("Buscar negocios en ruta", "Find businesses along the route")) } }
             }
             mensaje?.let { Text(it, style = BodyXs, color = OnSurfaceVariant) }
             if (itinerario == null && opciones.isNotEmpty() && onAlternativas != null) {

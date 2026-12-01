@@ -7,6 +7,7 @@ import com.example.rutautpnative.model.CatalogoSedesTrabajo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.*
 
 object PlacesService {
@@ -55,7 +56,44 @@ object PlacesService {
         if (r.codigo !in 200..299) return Consulta.Fallo
         return Consulta.Lugares(leerLugares(r.cuerpo, area))
     }
-    internal fun leerLugares(texto: String, area: CoberturaBusqueda): List<Sugerencia> {
+
+    /** Locales de comida del proveedor, sin cupones ni promociones inventadas. */
+    suspend fun localesEnRuta(recorrido: List<com.google.android.gms.maps.model.LatLng>): List<Sugerencia> = withContext(Dispatchers.IO) {
+        if (recorrido.size < 2 || com.example.rutautpnative.data.ConectividadService.soloDatosLocales) return@withContext emptyList()
+        val key = ServiciosGoogle.claveWeb() ?: return@withContext emptyList()
+        val identidad = ServiciosGoogle.identidad() ?: return@withContext emptyList()
+        val acumuladas = com.example.rutautpnative.data.geo.PolylineMatching.distanciasAcumuladas(recorrido)
+        val total = acumuladas.lastOrNull() ?: return@withContext emptyList()
+        if (total <= 0) return@withContext emptyList()
+        val cantidad = (kotlin.math.ceil(total / 450).toInt() + 1).coerceIn(2, 24)
+        val encontrados = linkedMapOf<String, Sugerencia>()
+        for (i in 0 until cantidad) {
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            val centro = com.example.rutautpnative.data.geo.PolylineMatching.puntoEnFraccion(recorrido, acumuladas, i.toDouble() / (cantidad - 1), total)
+            val body = buildJsonObject {
+                putJsonArray("includedTypes") { listOf("restaurant", "cafe", "bakery", "meal_takeaway").forEach { add(JsonPrimitive(it)) } }
+                put("maxResultCount", 20); put("rankPreference", "DISTANCE")
+                putJsonObject("locationRestriction") { putJsonObject("circle") {
+                    putJsonObject("center") { put("latitude", centro.latitude); put("longitude", centro.longitude) }
+                    put("radius", (total / (cantidad - 1) * .75).coerceIn(250.0, 1000.0))
+                } }
+            }.toString()
+            val respuesta = try {
+                GoogleHTTP.ejecutar("https://places.googleapis.com/v1/places:searchNearby", identidad, "POST", body,
+                    mapOf("X-Goog-Api-Key" to key, "X-Goog-FieldMask" to "places.displayName,places.formattedAddress,places.location"))
+            } catch (e: CancellationException) { throw e } catch (_: Exception) { continue }
+            if (respuesta.codigo in listOf(401, 403, 429)) break
+            if (respuesta.codigo !in 200..299) continue
+            val locales = runCatching { leerLugares(respuesta.cuerpo, cobertura(), 20) }.getOrDefault(emptyList())
+            for (lugar in locales) {
+                val punto = com.google.android.gms.maps.model.LatLng(lugar.lat, lugar.lon)
+                val proy = com.example.rutautpnative.data.geo.PolylineMatching.proyectarEnShape(punto, recorrido)
+                if (proy != null && proy.distanciaM <= 120) encontrados["${lugar.nombre}|${lugar.lat}|${lugar.lon}"] = lugar
+            }
+        }
+        encontrados.values.toList().take(30)
+    }
+    internal fun leerLugares(texto: String, area: CoberturaBusqueda, limite: Int = 5): List<Sugerencia> {
         val lugares = Json.parseToJsonElement(texto).jsonObject["places"]?.jsonArray.orEmpty()
         return lugares.mapNotNull { value ->
             val obj=value.jsonObject
@@ -65,7 +103,7 @@ object PlacesService {
             if (!area.contiene(lat,lon)) return@mapNotNull null
             val nombre=obj["displayName"]?.jsonObject?.get("text")?.jsonPrimitive?.content?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
             Sugerencia(nombre,obj["formattedAddress"]?.jsonPrimitive?.content.orEmpty(),lat,lon)
-        }.take(5)
+        }.take(limite)
     }
     suspend fun buscarTexto(consulta: String): Resultado = withContext(Dispatchers.IO) {
         try { when (val r=consultar(consulta)) {

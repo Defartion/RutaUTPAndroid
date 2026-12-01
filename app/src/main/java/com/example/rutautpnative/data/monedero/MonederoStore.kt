@@ -39,7 +39,8 @@ private val Context.monederoDataStore by preferencesDataStore(name = "monedero_v
 data class MovimientoMonedero(
     val id: String = UUID.randomUUID().toString(),
     val fecha: Double,             // UNIX segundos
-    val importeCentimos: Long      // signo identifica la operacion
+    val importeCentimos: Long,     // signo identifica la operacion
+    val origen: String? = null
 ) {
     val esRecarga: Boolean get() = importeCentimos > 0
     val importe: Double get() = importeCentimos / 100.0
@@ -98,10 +99,10 @@ object MonederoStore {
         return centimos.takeIf { it > 0 && abs(soles * 100 - it) <= 1e-6 }
     }
 
-    suspend fun recargar(soles: Double): Boolean = operar(soles, recarga = true)
+    suspend fun recargar(soles: Double, origen: String? = null): Boolean = operar(soles, recarga = true, origen = origen)
     suspend fun cobrarPasaje(soles: Double = TARIFA_CENTIMOS / 100.0): Boolean = operar(soles, recarga = false)
 
-    private suspend fun operar(soles: Double, recarga: Boolean): Boolean {
+    private suspend fun operar(soles: Double, recarga: Boolean, origen: String? = null): Boolean {
         val centimos = importeCentimosValido(soles) ?: return false
         cargaInicial?.join()
         return operaciones.withLock {
@@ -109,7 +110,7 @@ object MonederoStore {
             val nuevo = _saldoCentimos.value + if (recarga) centimos else -centimos
             if (nuevo !in 0..MAXIMO_CENTIMOS) return@withLock false
             val movimiento = MovimientoMonedero(fecha = System.currentTimeMillis() / 1000.0,
-                importeCentimos = if (recarga) centimos else -centimos)
+                importeCentimos = if (recarga) centimos else -centimos, origen = origen)
             val historial = (listOf(movimiento) + _movimientos.value).take(MAX_MOVIMIENTOS)
             val ctx = appContext ?: return@withLock false
             try {

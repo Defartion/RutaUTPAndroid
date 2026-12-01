@@ -43,8 +43,13 @@ El nuevo backend se toma del commit fijado de iOS mediante `tools/preparar_backe
 - `7b5acfe`: elección del paradero de bajada, avisos al pasarlo o retirarse del recorrido, pantalla encendida y confirmación al terminar.
 - `fc8563a` (Mapa): leyenda de marcadores, controles, recorrido y avisos.
 
+## Fase 4 — Negocios y monedero de demostración
+
+- `edc2414`, `4279d2a`, `b0c6dff`: catálogo actualizado, corredor de 180 m, hasta 12 negocios con cupón y ficha común en Mapa, seguimiento y Perfil. El seguimiento usa destinos fijos y sede. Los locales reales de Google se consultan a petición del usuario, con clave configurada y hasta 24 búsquedas acotadas; se muestran como lugares sin promoción.
+- `86364f9`, `345065e`: burbujas más grandes, cupón tipo ticket con Code 128, raspado o revelado mediante botón accesible y confeti. El balanceo persistente del marcador de iOS queda pendiente de adaptar al render de bitmaps de Maps Compose.
+- `1c6c024`: afiliación Yapo y solicitud Plun de demostración con tres minutos de vigencia, constancia y origen opcional del movimiento. El código QR de cobro propio se retira de Perfil; el lector acepta cámara o galería y usa las mismas confirmaciones de pago simulado.
+
 ## Fases siguientes
 
-4. Negocios, cupones y monedero de demostración.
 5. Comunidad, perfil, seguridad y accesibilidad.
 6. Precarga 3D y cierre de actualización.

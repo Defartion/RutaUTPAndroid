@@ -1,6 +1,9 @@
 package com.example.rutautpnative.ui.screens
 
 import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
@@ -143,6 +146,31 @@ fun EscanerQRScreen(onCerrar: () -> Unit) {
         analisisActivo = true
     }
 
+    var errorGaleria by remember { mutableStateOf(false) }
+    val galeria = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null || pagoEnCurso) return@rememberLauncherForActivityResult
+        scope.launch {
+            val texto = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val opciones = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opciones) }
+                    var muestra = 1
+                    while (maxOf(opciones.outWidth, opciones.outHeight) / muestra > 1600) muestra *= 2
+                    opciones.inJustDecodeBounds = false; opciones.inSampleSize = muestra
+                    val imagen = context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opciones) }
+                        ?: return@runCatching null
+                    try {
+                        val pixeles = IntArray(imagen.width * imagen.height)
+                        imagen.getPixels(pixeles, 0, imagen.width, 0, 0, imagen.width, imagen.height)
+                        val fuente = com.google.zxing.RGBLuminanceSource(imagen.width, imagen.height, pixeles)
+                        com.google.zxing.MultiFormatReader().decode(com.google.zxing.BinaryBitmap(com.google.zxing.common.HybridBinarizer(fuente))).text
+                    } finally { imagen.recycle() }
+                }.getOrNull()
+            }
+            if (texto == null) errorGaleria = true else { reanudar(); procesarLectura(texto) }
+        }
+    }
+
     Dialog(onDismissRequest = onCerrar, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(modifier = Modifier.fillMaxSize().background(FondoScanner)) {
 
@@ -260,6 +288,9 @@ fun EscanerQRScreen(onCerrar: () -> Unit) {
                     L.t("Escanear QR", "Scan QR"),
                     style = HeadlineSm, color = TextoScanner, modifier = Modifier.weight(1f)
                 )
+                IconButton(onClick = { galeria.launch("image/*") }, enabled = !pagoEnCurso) {
+                    Icon(Icons.Filled.PhotoLibrary, L.t("Leer QR desde fotos", "Read QR from photos"), tint = TextoScanner)
+                }
                 // Hueco del mismo tamano cuando no hay linterna (centra el titulo).
                 if (linternaDisponible) {
                     IconButton(onClick = { linternaEncendida = !linternaEncendida }) {
@@ -283,6 +314,8 @@ fun EscanerQRScreen(onCerrar: () -> Unit) {
                     .navigationBarsPadding()
                     .padding(16.dp)
             ) {
+                if (errorGaleria) Text(L.t("No encontramos un código QR en la imagen.", "No QR code was found in the image."),
+                    style = BodySm, color = Color.White)
                 when {
                     resultado != null -> {
                         val campos = resultado ?: return@Column   // smart-cast sin !!

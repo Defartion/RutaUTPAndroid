@@ -156,7 +156,7 @@ fun PerfilScreen(router: AppRouter) {
     if (tarjetas) MetodosPagoSheet { tarjetas = false }
     if (digital) CarneDigitalScreen(nombre, empresa) { digital = false }
     if (fotoCarnet) VisorFotoCarnet(empresa) { fotoCarnet = false }
-    detalleNegocio?.let { NegocioDetailCard(it, com.google.android.gms.maps.model.LatLng(it.latitud, it.longitud), onCerrar = { detalleNegocio = null }) }
+    detalleNegocio?.let { NegocioDetalleSheet(it, com.google.android.gms.maps.model.LatLng(it.latitud, it.longitud), onCerrar = { detalleNegocio = null }) }
     if (ubicacionInfo) AlertDialog(onDismissRequest = { ubicacionInfo = false }, title = { Text(L.t("Preferencia guardada", "Preference saved")) }, text = { Text(L.t("Este ajuste no cambia los permisos de GPS. El mapa y la contribución de viajes se controlan por separado.", "This setting does not change GPS permissions. Map location and trip contributions are controlled separately.")) }, confirmButton = { TextButton(onClick = { ubicacionInfo = false }) { Text(L.t("Entendido", "Got it")) } })
 }
 

@@ -46,18 +46,62 @@ fun RecargarSaldoSheet(onDismiss: () -> Unit) {
     var billetera by remember { mutableStateOf(PagoQR.Billetera.YAPO) }
     var error by remember { mutableStateOf(false) }
     var procesando by remember { mutableStateOf(false) }
+    var solicitud by remember { mutableStateOf<SolicitudRecargaDemo?>(null) }
+    var afiliado by remember { mutableStateOf(false) }
+    var constancia by remember { mutableStateOf<MovimientoMonedero?>(null) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { MonederoStore.reintentarLectura() }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = AppBackground) {
         FormularioRecarga(saldo, movimientos, invalido, elegido, { elegido = it }, billetera, { billetera = it }, procesando, error,
             onRecargar = {
                 if (!procesando) {
-                    procesando = true
-                    scope.launch { try { if (MonederoStore.recargar(elegido / 100.0)) onDismiss() else error = true } finally { procesando = false } }
+                    solicitud = SolicitudRecargaDemo(elegido, billetera, android.os.SystemClock.elapsedRealtime() + 180_000L)
                 }
             }, onReintentar = MonederoStore::reintentarLectura, onCerrar = onDismiss)
     }
+    solicitud?.let { pendiente ->
+        var segundos by remember(pendiente) { mutableLongStateOf(180L) }
+        LaunchedEffect(pendiente) {
+            while (segundos > 0) {
+                segundos = ((pendiente.vence - android.os.SystemClock.elapsedRealtime() + 999) / 1000).coerceAtLeast(0)
+                kotlinx.coroutines.delay(250)
+            }
+        }
+        AlertDialog(onDismissRequest = { if (!procesando) solicitud = null },
+            title = { Text(if (pendiente.billetera == PagoQR.Billetera.YAPO && !afiliado) L.t("Afiliación de demostración", "Demo enrollment") else pendiente.billetera.nombreMarca) },
+            text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(L.t("Operación simulada, sin dinero real.", "Simulated operation, no real money."))
+                Text(soles(pendiente.centimos), style = HeadlineMd)
+                if (pendiente.billetera == PagoQR.Billetera.YAPO && !afiliado) Text(L.t("Afiliar cuenta de ejemplo", "Enroll sample account"))
+                if (pendiente.billetera == PagoQR.Billetera.PLUN) Text(L.f("Solicitud vence en {0} s", "Request expires in {0} s", segundos.toString()))
+            } }, confirmButton = {
+                TextButton(enabled = !procesando && (pendiente.billetera != PagoQR.Billetera.PLUN || segundos > 0), onClick = {
+                    if (pendiente.billetera == PagoQR.Billetera.YAPO && !afiliado) { afiliado = true; return@TextButton }
+                    if (pendiente.billetera == PagoQR.Billetera.PLUN && android.os.SystemClock.elapsedRealtime() >= pendiente.vence) return@TextButton
+                    procesando = true
+                    scope.launch {
+                        try {
+                            if (MonederoStore.recargar(pendiente.centimos / 100.0, pendiente.billetera.nombreMarca)) {
+                                solicitud = null
+                                constancia = MonederoStore.movimientos.value.firstOrNull()
+                            } else { error = true; solicitud = null }
+                        } finally { procesando = false }
+                    }
+                }) { Text(if (pendiente.billetera == PagoQR.Billetera.YAPO && !afiliado) L.t("Afiliar", "Enroll") else L.t("Confirmar recarga", "Confirm top-up")) }
+            }, dismissButton = { TextButton(enabled = !procesando, onClick = { solicitud = null }) { Text(L.t("Cancelar", "Cancel")) } })
+    }
+    constancia?.let { movimiento -> AlertDialog(onDismissRequest = { constancia = null },
+        title = { Text(L.t("Constancia de recarga", "Top-up receipt")) },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(soles(movimiento.importeCentimos), style = HeadlineMd)
+            Text(movimiento.origen.orEmpty())
+            Text(SimpleDateFormat("d MMM, HH:mm", Locale.getDefault()).format(Date((movimiento.fecha * 1000).toLong())))
+            Text(L.t("Recarga de demostración", "Demo top-up"))
+            Text(movimiento.id, style = BodyXs)
+        } }, confirmButton = { TextButton(onClick = { constancia = null }) { Text(L.t("Listo", "Done")) } }) }
 }
+
+private data class SolicitudRecargaDemo(val centimos: Long, val billetera: PagoQR.Billetera, val vence: Long)
 
 @Composable
 internal fun FormularioRecarga(saldo: Long, movimientos: List<MovimientoMonedero>, invalido: Boolean, elegido: Long,
@@ -103,7 +147,7 @@ internal fun FormularioRecarga(saldo: Long, movimientos: List<MovimientoMonedero
                 movimientos.take(5).forEach { m ->
                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Icon(if (m.esRecarga) Icons.Filled.ArrowDownward else Icons.Filled.DirectionsBus, null, tint = if (m.esRecarga) Tertiary else AcentoInterfaz)
-                        Column(Modifier.weight(1f)) { Text(if (m.esRecarga) L.t("Recarga de demostración", "Demo top-up") else L.t("Pasaje (simulado)", "Fare (simulated)"), style = BodySm, color = OnSurface); Text(SimpleDateFormat("d MMM, HH:mm", Locale.getDefault()).format(Date((m.fecha * 1000).toLong())), style = BodyXs, color = OnSurfaceVariant) }
+                    Column(Modifier.weight(1f)) { Text(if (m.esRecarga) L.t("Recarga de demostración", "Demo top-up") else L.t("Pasaje (simulado)", "Fare (simulated)"), style = BodySm, color = OnSurface); m.origen?.let { Text(it, style = BodyXs, color = OnSurfaceVariant) }; Text(SimpleDateFormat("d MMM, HH:mm", Locale.getDefault()).format(Date((m.fecha * 1000).toLong())), style = BodyXs, color = OnSurfaceVariant) }
                         Text((if (m.esRecarga) "+" else "") + soles(m.importeCentimos), style = BodySmMedium, color = if (m.esRecarga) Tertiary else AppError)
                     }
                 }
@@ -118,8 +162,7 @@ fun QRPasajeSheet(onDismiss: () -> Unit) {
     var billetera by remember { mutableStateOf(PagoQR.Billetera.YAPO) }
     var escanear by remember { mutableStateOf(false) }
     val invalido by MonederoStore.datosLocalesInvalidos.collectAsState()
-    val cuenta = PagoQR.cuentaDemo.copy(billetera = billetera)
-    val qr by produceState<Bitmap?>(null, billetera) { value = withContext(Dispatchers.Default) { PagoQR.imagen(PagoQR.cargaUtil(cuenta)) } }
+    val qr: Bitmap? = null
     LaunchedEffect(Unit) { MonederoStore.reintentarLectura() }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = AppBackground) {
         FormularioPagoQR(billetera, { billetera = it }, qr, invalido, { escanear = true }, MonederoStore::reintentarLectura, onDismiss)
@@ -140,21 +183,7 @@ internal fun FormularioPagoQR(billetera: PagoQR.Billetera, onBilletera: (PagoQR.
                 Button(onClick = onEscanear, enabled = !invalido, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = OnSurface, contentColor = AppBackground)) { Icon(Icons.Filled.QrCodeScanner, null); Spacer(Modifier.width(10.dp)); Text(L.t("Escanear un QR", "Scan a QR"), style = BodyMdMedium) }
                 Text(L.f("Escanea el QR del cobrador y se descuenta el pasaje ({0}) del saldo de demostración.", "Scan the collector's QR and the fare ({0}) is deducted from the demo balance.", MonederoStore.tarifaTexto), style = BodyXs, color = OnSurfaceVariant)
             }
-            GrupoFormularioMonedero(L.t("Mi QR para recibir", "My QR to receive")) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    MarcaMonedero(billetera)
-                    Box(Modifier.widthIn(max = 244.dp).fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(20.dp)).background(Color.White).padding(12.dp), contentAlignment = Alignment.Center) {
-                        if (qr != null) Image(qr.asImageBitmap(), L.t("QR de cobro de demostración", "Demo payment QR"), Modifier.fillMaxSize()) else CircularProgressIndicator()
-                    }
-                    Text(L.t("Muestra este código para recibir una transferencia.", "Show this code to receive a transfer."), style = BodyXs, color = OnSurfaceVariant, textAlign = TextAlign.Center)
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        PagoQR.Billetera.entries.forEachIndexed { i, opcion -> SegmentedButton(billetera == opcion, { onBilletera(opcion) }, shape = SegmentedButtonDefaults.itemShape(i, PagoQR.Billetera.entries.size)) { Text(opcion.nombreMarca, style = BodySm) } }
-                    }
-                    DatoCuentaMonedero(L.t("Titular", "Holder"), cuenta.titular)
-                    DatoCuentaMonedero(L.t("Celular", "Phone"), cuenta.celularLegible)
-                }
-            }
-            Text(L.t("Es una demostración: el código lleva los datos de una cuenta inventada y ninguna app de pagos lo leerá como un cobro. No se mueve dinero real.", "This is a demo: the code carries the details of a made-up account and no payment app will read it as a charge. No real money moves."), style = BodyXs, color = OnSurfaceVariant)
+            Text(L.t("Operación simulada, sin dinero real.", "Simulated operation, no real money."), style = BodyXs, color = OnSurfaceVariant)
         }
     }
 }

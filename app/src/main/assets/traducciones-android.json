@@ -3024,6 +3024,83 @@
       "pt-BR": "O guia desta rota será fechado.",
       "de": "Die Routenführung wird geschlossen.",
       "zh-Hans": "此路线指南将关闭。"
+    },
+    "Leer QR desde fotos": {
+      "en": "Read QR from photos",
+      "fr": "Lire un QR depuis les photos",
+      "pt-BR": "Ler QR das fotos",
+      "de": "QR aus Fotos lesen",
+      "zh-Hans": "从照片读取二维码"
+    },
+    "No encontramos un código QR en la imagen.": {
+      "en": "No QR code was found in the image.",
+      "fr": "Aucun code QR trouvé dans l’image.",
+      "pt-BR": "Nenhum código QR foi encontrado na imagem.",
+      "de": "Kein QR-Code im Bild gefunden.",
+      "zh-Hans": "图片中未找到二维码。"
+    },
+    "Buscar negocios en ruta": {
+      "en": "Find businesses along the route",
+      "fr": "Trouver des commerces sur le trajet",
+      "pt-BR": "Buscar comércios na rota",
+      "de": "Geschäfte entlang der Route finden",
+      "zh-Hans": "查找沿途商家"
+    },
+    "Afiliación de demostración": {
+      "en": "Demo enrollment",
+      "fr": "Inscription de démonstration",
+      "pt-BR": "Cadastro de demonstração",
+      "de": "Demo-Anmeldung",
+      "zh-Hans": "演示注册"
+    },
+    "Operación simulada, sin dinero real.": {
+      "en": "Simulated operation, no real money.",
+      "fr": "Opération simulée, sans argent réel.",
+      "pt-BR": "Operação simulada, sem dinheiro real.",
+      "de": "Simulierter Vorgang ohne echtes Geld.",
+      "zh-Hans": "模拟操作，不涉及真实资金。"
+    },
+    "Afiliar cuenta de ejemplo": {
+      "en": "Enroll sample account",
+      "fr": "Inscrire un compte de démonstration",
+      "pt-BR": "Cadastrar conta de exemplo",
+      "de": "Beispielkonto anmelden",
+      "zh-Hans": "注册示例账户"
+    },
+    "Solicitud vence en {0} s": {
+      "en": "Request expires in {0} s",
+      "fr": "La demande expire dans {0} s",
+      "pt-BR": "Solicitação expira em {0} s",
+      "de": "Anfrage läuft in {0} s ab",
+      "zh-Hans": "请求将在 {0} 秒后过期"
+    },
+    "Afiliar": {
+      "en": "Enroll",
+      "fr": "Inscrire",
+      "pt-BR": "Cadastrar",
+      "de": "Anmelden",
+      "zh-Hans": "注册"
+    },
+    "Confirmar recarga": {
+      "en": "Confirm top-up",
+      "fr": "Confirmer la recharge",
+      "pt-BR": "Confirmar recarga",
+      "de": "Aufladung bestätigen",
+      "zh-Hans": "确认充值"
+    },
+    "Constancia de recarga": {
+      "en": "Top-up receipt",
+      "fr": "Reçu de recharge",
+      "pt-BR": "Comprovante de recarga",
+      "de": "Aufladebeleg",
+      "zh-Hans": "充值凭证"
+    },
+    "Revelar cupón": {
+      "en": "Reveal coupon",
+      "fr": "Révéler le coupon",
+      "pt-BR": "Revelar cupom",
+      "de": "Gutschein aufdecken",
+      "zh-Hans": "揭开优惠券"
     }
   }
 }

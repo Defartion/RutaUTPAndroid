@@ -8,6 +8,8 @@ import com.google.android.gms.maps.model.LatLng
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import com.example.rutautpnative.data.geo.PolylineMatching
+import com.example.rutautpnative.ui.components.cuponVigente
 
 //----Servicio de negocios promocionados----
 // Carga el catálogo UNA sola vez desde assets y lo mantiene en caché
@@ -44,6 +46,25 @@ object NegociosService {
 
     //----Todo el catálogo----
     suspend fun todos(): List<Negocio> = cargar()
+
+    suspend fun enRuta(recorrido: List<LatLng>, limite: Int = 12): List<Negocio> = withContext(Dispatchers.Default) {
+        if (recorrido.size < 2) return@withContext emptyList()
+        val seleccionados = mutableListOf<Negocio>()
+        val candidatos = cargar().mapNotNull { negocio ->
+            val cupon = negocio.cupon ?: return@mapNotNull null
+            if (!cuponVigente(cupon.vence)) return@mapNotNull null
+            val punto = LatLng(negocio.latitud, negocio.longitud)
+            val proy = PolylineMatching.proyectarEnShape(punto, recorrido) ?: return@mapNotNull null
+            if (proy.distanciaM > 180) null else Triple(negocio, proy.distanciaM, proy.fraccion)
+        }.sortedWith(compareBy({ it.second }, { it.third }))
+        for ((negocio, _, _) in candidatos) {
+            if (seleccionados.size >= limite) break
+            if (seleccionados.none { GTFSRepository.distanciaMetros(LatLng(it.latitud, it.longitud), LatLng(negocio.latitud, negocio.longitud)) < 80 }) {
+                seleccionados.add(negocio)
+            }
+        }
+        seleccionados
+    }
 
     //----Los más cercanos a un origen, dentro de un radio----
     // Filtra por radio, ordena por distancia, limita cantidad.
