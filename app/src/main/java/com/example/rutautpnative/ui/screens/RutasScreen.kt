@@ -67,6 +67,9 @@ fun RutasScreen(router: AppRouter, viewModel: RutasViewModel = viewModel()) {
         router.lugarCercanoPendiente?.let { viewModel.limpiarBusqueda(); viewModel.filtrarCercaDe(it); router.lugarCercanoPendiente = null }
     }
     BackHandler(seleccionada != null) { seleccionada = null }
+    // Los modelos 3D quedan listos antes de abrir una línea (1106f27 de iOS).
+    val contextoModelos = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) { PrecargaTransportes3D.preparar(contextoModelos) }
     Scaffold(containerColor = AppBackground, contentWindowInsets = WindowInsets(0, 0, 0, 0), bottomBar = { BottomNavBar(router) }) { padding ->
         AnimatedContent(seleccionada, modifier = Modifier.fillMaxSize().padding(padding).statusBarsPadding(), label = "ruta_detalle") { ruta ->
             if (ruta == null) RutasCatalogo(filtro.rutas, filtro.distancias, cerca, cargando, error, busqueda,
