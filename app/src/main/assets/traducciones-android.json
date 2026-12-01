@@ -52,8 +52,20 @@
     "puntos GPS: ": "Puntos GPS"
   },
   "entries": {
-    "Menú": { "en": "Set menu", "fr": "Menu du jour", "pt-BR": "Prato do dia", "de": "Tagesmenü", "zh-Hans": "套餐" },
-    "Burger": { "en": "Burger", "fr": "Burger", "pt-BR": "Hambúrguer", "de": "Burger", "zh-Hans": "汉堡" },
+    "Menú": {
+      "en": "Set menu",
+      "fr": "Menu du jour",
+      "pt-BR": "Prato do dia",
+      "de": "Tagesmenü",
+      "zh-Hans": "套餐"
+    },
+    "Burger": {
+      "en": "Burger",
+      "fr": "Burger",
+      "pt-BR": "Hambúrguer",
+      "de": "Burger",
+      "zh-Hans": "汉堡"
+    },
     "A {0} de ti": {
       "en": "{0} from you",
       "fr": "À {0} de vous",
@@ -2671,6 +2683,55 @@
       "pt-BR": "Alterar foto",
       "de": "Foto ändern",
       "zh-Hans": "更换照片"
+    },
+    "Tráfico intenso": {
+      "en": "Heavy traffic",
+      "fr": "Trafic dense",
+      "pt-BR": "Trânsito intenso",
+      "de": "Dichter Verkehr",
+      "zh-Hans": "交通拥堵"
+    },
+    "Choque en la vía": {
+      "en": "Crash on the road",
+      "fr": "Accident sur la voie",
+      "pt-BR": "Acidente na via",
+      "de": "Unfall auf der Strecke",
+      "zh-Hans": "道路事故"
+    },
+    "Reporte recibido. Ya lo confirman {0} cuentas distintas y se muestra en el mapa.": {
+      "en": "Report received. {0} different accounts now confirm it and it shows on the map.",
+      "fr": "Signalement reçu. {0} comptes différents le confirment désormais et il s’affiche sur la carte.",
+      "pt-BR": "Relato recebido. {0} contas diferentes já o confirmam e ele aparece no mapa.",
+      "de": "Meldung erhalten. {0} verschiedene Konten bestätigen sie jetzt und sie erscheint auf der Karte.",
+      "zh-Hans": "已收到报告。现已有 {0} 个不同账号确认，并已显示在地图上。"
+    },
+    "Reporte recibido. Van {0} de {1} cuentas distintas necesarias para mostrarlo en el mapa.": {
+      "en": "Report received. {0} of the {1} different accounts needed to show it on the map.",
+      "fr": "Signalement reçu. {0} des {1} comptes différents nécessaires pour l’afficher sur la carte.",
+      "pt-BR": "Relato recebido. {0} de {1} contas diferentes necessárias para mostrá-lo no mapa.",
+      "de": "Meldung erhalten. {0} von {1} verschiedenen Konten, die für die Anzeige auf der Karte nötig sind.",
+      "zh-Hans": "已收到报告。在地图上显示需要 {1} 个不同账号确认，目前已有 {0} 个。"
+    },
+    "Confirma solo si lo has visto. Un cambio se muestra en el mapa cuando lo reportan {0} cuentas distintas con el mismo motivo y en la misma zona. El tráfico vence a los 30 minutos, un choque a la hora, un cierre a las 12 horas y las obras o desvíos a las 24 horas; cada reporte nuevo los renueva. La vía alterna y el tramo los indica la comunidad.": {
+      "en": "Confirm only what you've seen. A change is shown on the map once {0} different accounts report the same reason in the same area. Traffic expires after 30 minutes, a crash after one hour, a closure after 12 hours and roadworks or detours after 24 hours; each new report renews them. The alternative street and the stretch come from the community.",
+      "fr": "Ne confirmez que ce que vous avez vu. Un changement s’affiche sur la carte lorsque {0} comptes différents signalent le même motif dans la même zone. Le trafic expire après 30 minutes, un accident après une heure, une fermeture après 12 heures et les travaux ou déviations après 24 heures ; chaque nouveau signalement les renouvelle. La rue de remplacement et le tronçon sont indiqués par la communauté.",
+      "pt-BR": "Confirme apenas o que você viu. Uma mudança aparece no mapa quando {0} contas diferentes relatam o mesmo motivo na mesma área. O trânsito expira em 30 minutos, um acidente em uma hora, uma interdição em 12 horas e obras ou desvios em 24 horas; cada novo relato os renova. A via alternativa e o trecho são indicados pela comunidade.",
+      "de": "Bestätige nur, was du selbst gesehen hast. Eine Änderung erscheint auf der Karte, sobald {0} verschiedene Konten denselben Grund im selben Bereich melden. Stau läuft nach 30 Minuten ab, ein Unfall nach einer Stunde, eine Sperrung nach 12 Stunden, Bauarbeiten oder Umleitungen nach 24 Stunden; jede neue Meldung verlängert sie. Ausweichstraße und Abschnitt stammen aus der Community.",
+      "zh-Hans": "请只确认您亲眼所见的情况。当 {0} 个不同账号在同一区域报告相同原因时，变更才会显示在地图上。拥堵在 30 分钟后失效，事故在 1 小时后失效，封闭在 12 小时后失效，施工或绕行在 24 小时后失效；每次新的报告都会延长有效期。替代道路和路段由社区提供。"
+    },
+    "No se pudo usar el recorrido grabado. Quítalo y vuelve a enviar en 30 segundos.": {
+      "en": "The recorded route couldn't be used. Remove it and send again in 30 seconds.",
+      "fr": "Le trajet enregistré n'a pas pu être utilisé. Supprimez-le et renvoyez dans 30 secondes.",
+      "pt-BR": "Não foi possível usar o trajeto gravado. Remova-o e envie de novo em 30 segundos.",
+      "de": "Die aufgezeichnete Strecke konnte nicht verwendet werden. Entferne sie und sende in 30 Sekunden erneut.",
+      "zh-Hans": "无法使用已记录的路线。请删除后在 30 秒后重新发送。"
+    },
+    "Incidencia simulada para la presentación": {
+      "en": "Simulated incident for the presentation",
+      "fr": "Incident simulé pour la présentation",
+      "pt-BR": "Incidente simulado para a apresentação",
+      "de": "Simulierter Vorfall für die Präsentation",
+      "zh-Hans": "演示用的模拟事件"
     }
   }
 }

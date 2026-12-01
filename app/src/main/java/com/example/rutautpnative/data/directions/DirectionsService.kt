@@ -87,34 +87,34 @@ object DirectionsService {
 // Decodificador del formato encoded polyline de Google, escrito aquí para no
 // agregar una dependencia extra solo por PolyUtil.
 object PolylineDecoder {
-    fun decode(encoded: String): List<LatLng> {
+    fun decode(encoded: String): List<LatLng> =
+        requireNotNull(decodeOrNull(encoded)) { "Polilínea inválida" }
+
+    fun decodeOrNull(encoded: String, maxPoints: Int = Int.MAX_VALUE): List<LatLng>? {
+        if (encoded.isEmpty()) return null
         val puntos = mutableListOf<LatLng>()
         var index = 0
         var lat = 0L
         var lng = 0L
-        val n = encoded.length
-        while (index < n) {
+        fun delta(): Long? {
             var shift = 0
             var acumulado = 0L
-            var b: Int
-            do {
-                b = encoded[index++].code - 63
+            while (index < encoded.length && shift <= 30) {
+                val b = encoded[index++].code - 63
+                if (b !in 0..63) return null
                 acumulado = acumulado or ((b and 0x1f).toLong() shl shift)
+                if (b < 0x20) {
+                    return if ((acumulado and 1L) != 0L) (acumulado shr 1).inv() else acumulado shr 1
+                }
                 shift += 5
-            } while (b >= 0x20 && index < n)
-            val dLat = if ((acumulado and 0x1L) != 0L) (acumulado shr 1).inv() else (acumulado shr 1)
-            lat += dLat
-
-            shift = 0
-            acumulado = 0L
-            do {
-                b = encoded[index++].code - 63
-                acumulado = acumulado or ((b and 0x1f).toLong() shl shift)
-                shift += 5
-            } while (b >= 0x20 && index < n)
-            val dLng = if ((acumulado and 0x1L) != 0L) (acumulado shr 1).inv() else (acumulado shr 1)
-            lng += dLng
-
+            }
+            return null
+        }
+        while (index < encoded.length) {
+            if (puntos.size >= maxPoints) return null
+            lat += delta() ?: return null
+            lng += delta() ?: return null
+            if (lat !in -9_000_000L..9_000_000L || lng !in -18_000_000L..18_000_000L) return null
             puntos.add(LatLng(lat / 1e5, lng / 1e5))
         }
         return puntos

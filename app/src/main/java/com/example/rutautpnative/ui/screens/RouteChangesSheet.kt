@@ -16,6 +16,8 @@ import androidx.compose.material.icons.filled.Construction
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Traffic
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -38,19 +40,22 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 //----Sheet de cambios de ruta (puerto del RouteChangesSheet.swift)----
-// Reportar o confirmar una incidencia (obras/cierre/desvio) sobre una linea,
-// y ver las alertas confirmadas por la comunidad, vigentes 15 minutos.
+// Reportar o confirmar incidencias y consultar los avisos vigentes.
 
 private fun etiquetaMotivo(m: RouteChangesService.MotivoCambio): String = when (m) {
     RouteChangesService.MotivoCambio.OBRAS -> L.t("Obras en la vía", "Roadworks")
     RouteChangesService.MotivoCambio.CIERRE -> L.t("Vía cerrada", "Road closed")
-    RouteChangesService.MotivoCambio.DESVIO -> L.t("El bus tomó un desvío", "The bus took a detour")
+    RouteChangesService.MotivoCambio.DESVIO -> L.t("Desvío de ruta", "Route detour")
+    RouteChangesService.MotivoCambio.TRAFICO -> L.t("Tráfico intenso", "Heavy traffic")
+    RouteChangesService.MotivoCambio.CHOQUE -> L.t("Choque en la vía", "Crash on the road")
 }
 
 private fun iconoMotivo(m: RouteChangesService.MotivoCambio): ImageVector = when (m) {
     RouteChangesService.MotivoCambio.OBRAS -> Icons.Filled.Construction
     RouteChangesService.MotivoCambio.CIERRE -> Icons.Filled.Block
     RouteChangesService.MotivoCambio.DESVIO -> Icons.Filled.AltRoute
+    RouteChangesService.MotivoCambio.TRAFICO -> Icons.Filled.Traffic
+    RouteChangesService.MotivoCambio.CHOQUE -> Icons.Filled.Warning
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -71,6 +76,7 @@ fun RouteChangesSheet(
 
     val listo by (servicio?.listo ?: remember { MutableStateFlow(false) }).collectAsState()
     val alertas by (servicio?.alertas ?: remember { MutableStateFlow(emptyList<RouteChangesService.AlertaCambio>()) }).collectAsState()
+    val quorum by (servicio?.quorum ?: remember { MutableStateFlow(RouteChangesService.MIN_CUENTAS_CONFIRMACION) }).collectAsState()
     val enviando by (servicio?.enviando ?: remember { MutableStateFlow(false) }).collectAsState()
     val resultado by (servicio?.resultado ?: remember { MutableStateFlow<String?>(null) }).collectAsState()
 
@@ -163,12 +169,13 @@ fun RouteChangesSheet(
                             }
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                L.f("{0} cuentas", "{0} accounts", (alerta.confirmations).toString()) + " · " +
+                                if (alerta.simulated == true) L.t("Incidencia simulada para la presentación", "Simulated incident for the presentation")
+                                else L.f("{0} cuentas", "{0} accounts", (alerta.confirmations).toString()) + " · " +
                                     L.t("vigente hasta", "valid until") + " ${alerta.vigenteHastaTexto}",
                                 style = BodyXs, color = OnSurfaceVariant
                             )
                             Spacer(Modifier.height(8.dp))
-                            TextButton(onClick = {
+                            if (alerta.simulated != true) TextButton(onClick = {
                                 // Precarga el formulario con esta alerta y salta a el.
                                 rutaElegidaId = alerta.routeId
                                 motivo = motivoAlerta ?: motivo
@@ -300,9 +307,10 @@ fun RouteChangesSheet(
 
             Spacer(Modifier.height(12.dp))
             Text(
-                L.t(
-                    "Se necesitan dos cuentas distintas en la misma ruta, motivo y zona. Los reportes vencen a los 15 minutos. El aviso señala la incidencia; el recorrido alterno aún no está verificado.",
-                    "Two different accounts are needed for the same route, reason and area. Reports expire after 15 minutes. The notice flags the incident; the alternate route isn't verified yet."
+                L.f(
+                    "Confirma solo si lo has visto. Un cambio se muestra en el mapa cuando lo reportan {0} cuentas distintas con el mismo motivo y en la misma zona. El tráfico vence a los 30 minutos, un choque a la hora, un cierre a las 12 horas y las obras o desvíos a las 24 horas; cada reporte nuevo los renueva. La vía alterna y el tramo los indica la comunidad.",
+                    "Confirm only what you've seen. A change is shown on the map once {0} different accounts report the same reason in the same area. Traffic expires after 30 minutes, a crash after one hour, a closure after 12 hours and roadworks or detours after 24 hours; each new report renews them. The alternative street and the stretch come from the community.",
+                    quorum.toString()
                 ),
                 style = BodyXs, color = OnSurfaceVariant
             )
