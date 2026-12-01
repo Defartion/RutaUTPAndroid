@@ -40,6 +40,7 @@ import com.example.rutautpnative.data.gtfs.TransporteApp
 import com.example.rutautpnative.model.SedeTrabajo
 import com.example.rutautpnative.data.geo.Geocodificacion
 import com.example.rutautpnative.data.routing.TransitPlanner
+import com.example.rutautpnative.data.routing.CaminataDirecta
 import com.example.rutautpnative.data.senias.SeniasOverlay
 import com.example.rutautpnative.data.tracking.MQTTObservationPublisher
 import com.example.rutautpnative.data.tracking.MQTTConfiguration
@@ -55,6 +56,7 @@ import com.example.rutautpnative.ui.idioma.L
 import com.example.rutautpnative.ui.screens.MapaUbicacionPicker
 import com.example.rutautpnative.ui.screens.RouteChangesSheet
 import com.example.rutautpnative.ui.screens.agruparAvisos
+import com.example.rutautpnative.ui.screens.MAXIMO_AVISOS_SIN_RUTA
 import com.example.rutautpnative.ui.screens.etiquetaMotivo
 import com.example.rutautpnative.ui.screens.iconoMotivo
 import com.example.rutautpnative.ui.screens.colorMotivo
@@ -103,7 +105,11 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
     var mostrarLeyenda by remember { mutableStateOf(false) }
     var grupoAvisos by remember { mutableStateOf<Set<String>>(emptySet()) }
     val avisos by RouteChangesStore.alertas.collectAsState()
-    val gruposAvisos = remember(avisos) { agruparAvisos(avisos) }
+    // Sin ruta ni viaje se muestran hasta 100 avisos, el mismo máximo de
+    // incidencias simuladas del backend (maximoCambiosSinRuta de iOS).
+    val sinGuia = vm.itinerario == null && vm.caminataDirecta == null &&
+        PassiveTrackingCoordinator.rutaViajeSeleccionada.collectAsState().value == null
+    val gruposAvisos = remember(avisos, sinGuia) { agruparAvisos(if (sinGuia) avisos.take(MAXIMO_AVISOS_SIN_RUTA) else avisos) }
     val catalogoAvisos by produceState(emptyMap<String, RutaGTFS>(), avisos.isNotEmpty(), TransporteApp.busesUTPActivos) {
         value = if (avisos.isNotEmpty()) GTFSRepository.rutas().associateBy { it.id } else emptyMap()
     }
@@ -245,8 +251,9 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
     val viajeIniciadoEn by PassiveTrackingCoordinator.viajeIniciadoEn.collectAsState()
     val viajeActivo = rutaViaje != null
     val detalleBusVisible = mostrarMicros && vm.busSeleccionado != null && !viajeActivo && !modoColocarMarcador
-    val corredorPromociones = remember(vm.itinerario, rutaViaje, avisos) {
-        vm.itinerario?.let(TransitPlanner::puntosCombinados) ?: rutaViaje?.shape.orEmpty()
+    val corredorPromociones = remember(vm.itinerario, vm.caminataDirecta, rutaViaje, avisos) {
+        // A pie, las ofertas siguen el camino: puede encontrarse algo al paso.
+        vm.itinerario?.let(TransitPlanner::puntosCombinados) ?: rutaViaje?.shape ?: vm.caminataDirecta?.coordenadas.orEmpty()
     }
     val negociosRuta by produceState(emptyList<com.example.rutautpnative.model.Negocio>(), corredorPromociones) {
         value = com.example.rutautpnative.data.negocios.NegociosService.enRuta(corredorPromociones)
@@ -375,7 +382,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                     WindowInsets.statusBars.getTop(this).toDp()
                 }),
             cameraPositionState = vm.cameraPositionState,
-            contentPadding = if (vm.itinerario != null && !detalleBusVisible) PaddingValues(
+            contentPadding = if (vm.mostrandoGuia && !detalleBusVisible) PaddingValues(
                 top = minOf(150.dp, altoPantalla * .23f), bottom = minOf(altoBarraInferior + altoPanelInferior, altoPantalla * .29f)) else PaddingValues(0.dp),
             onMapClick = {
                 focusManager.clearFocus()
@@ -384,6 +391,9 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
             properties = MapProperties(isMyLocationEnabled = false),
             uiSettings = MapUiSettings(zoomControlsEnabled = false, myLocationButtonEnabled = false)
         ) {
+            // Las líneas de una incidencia comparten la calle nueva y a menudo el
+            // tramo: cada trazo se dibuja una sola vez (48f27d7 de iOS).
+            val trazosAvisos = HashSet<Triple<String, Boolean, List<LatLng>>>()
             gruposAvisos.forEach { grupo ->
                 val aviso = grupo.first()
                 val motivo = aviso.motivo ?: return@forEach
@@ -398,11 +408,11 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                 grupo.forEach { a ->
                     val ruta = catalogoAvisos[a.routeId]
                     val tramo = ruta?.let { RecorridoVigente.tramo(a, it) }.orEmpty()
-                    if (tramo.size >= 2) Polyline(points = tramo, color = colorMotivo(motivo),
+                    if (tramo.size >= 2 && trazosAvisos.add(Triple(motivo.name, true, tramo))) Polyline(points = tramo, color = colorMotivo(motivo),
                         width = if (seleccionado) 12f else 7f, pattern = listOf(Dash(14f), Gap(9f)),
                         clickable = true, onClick = { abrir() }, zIndex = 6f)
                     val nueva = a.calleNueva
-                    if (nueva.size >= 2) Polyline(points = nueva, color = Color(0xFF075DB5),
+                    if (nueva.size >= 2 && trazosAvisos.add(Triple(motivo.name, false, nueva))) Polyline(points = nueva, color = Color(0xFF075DB5),
                         width = if (seleccionado) 12f else 7f, clickable = true, onClick = { abrir() }, zIndex = 7f)
                 }
                 MarkerComposable(keys = arrayOf<Any>(aviso.id, seleccionado, grupo.size, alejado),
@@ -504,6 +514,12 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
             // Itinerario a pie + bus (+ transbordo): caminatas punteadas y
             // tramos en bus a DOBLE trazo (blanco grueso + color de la linea),
             // como el TransitMapCanvas de iOS.
+            // Guía a pie hasta un destino a un paso: la misma caminata punteada.
+            vm.caminataDirecta?.let { directa ->
+                val dens = LocalDensity.current
+                Polyline(points = directa.coordenadas, color = Secondary, width = with(dens) { 4.dp.toPx() },
+                    pattern = listOf(Dash(with(dens) { 3.dp.toPx() }), Gap(with(dens) { 7.dp.toPx() })))
+            }
             val it = vm.itinerario
             if (it != null) {
                 val dens = LocalDensity.current
@@ -646,6 +662,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                         destino = destino.label,
                         calculando = vm.calculandoItinerario,
                         itinerario = vm.itinerario,
+                        caminata = vm.caminataDirecta,
                         mensaje = vm.mensajeRuta,
                         onQuitar = { vm.limpiar() },
                         onAlternativas = { mostrarAlternativas = true },
@@ -714,13 +731,15 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
             // durante la colocacion ambos se retiran (solo queda el overlay).
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = if (viajeActivo) Arrangement.SpaceBetween else Arrangement.End
+                horizontalArrangement = if (viajeActivo) Arrangement.SpaceBetween else Arrangement.End,
+                verticalAlignment = Alignment.Bottom
             ) {
                 if (viajeActivo) {
                     Box(
-                        // REPORTAR del modo viaje, tambien senable (Fase 6).
+                        // REPORTAR del modo viaje, tambien senable (Fase 6). Queda a la
+                        // altura de «Mi ubicación», bajo las llamadas de emergencia.
                         modifier = Modifier
-                            .padding(start = 20.dp)
+                            .padding(start = 20.dp, bottom = 15.dp)
                             .clip(CircleShape)
                             .background(AppPrimary)
                             .senableAccion("mapa.reportar") { showReportarSheet = true }
@@ -741,7 +760,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                             contentAlignment = Alignment.Center) {
                             Icon(Icons.Filled.HelpOutline, L.t("Leyenda del mapa", "Map legend"), tint = OnSurface)
                         }
-                        if (!viajeActivo && vm.itinerario == null) {
+                        if (!viajeActivo && !vm.mostrandoGuia) {
                             // Colocar marcador estilo Uber: retira la UI y fija
                             // el punto al parar la camara. Con TalkBack activo,
                             // abre el picker accesible en su lugar.
@@ -783,6 +802,8 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                                 )
                             }
                         }
+                        // Llamadas a mano durante el viaje: el 105 y los contactos.
+                        if (viajeActivo) BotonesEmergenciaViaje(Modifier.padding(end = 20.dp, bottom = 12.dp))
                         Box(
                             modifier = Modifier
                                 .padding(end = 20.dp, bottom = 8.dp)
@@ -1276,6 +1297,7 @@ private fun ResumenItinerario(
     destino: String,
     calculando: Boolean,
     itinerario: TransitPlanner.Plan?,
+    caminata: CaminataDirecta? = null,
     mensaje: String?,
     onQuitar: () -> Unit,
     onConfirmarAbordo: (() -> Unit)? = null,
@@ -1287,7 +1309,7 @@ private fun ResumenItinerario(
 ) {
     var detalles by remember { mutableStateOf(false) }
     Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = AppSurface),
-        elevation = CardDefaults.cardElevation(3.dp), modifier = modifier.fillMaxWidth()) {
+        elevation = CardDefaults.cardElevation(3.dp), modifier = modifier.fillMaxWidth().tambaleoCaminata(caminata != null)) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Place, null, tint = AppPrimary, modifier = Modifier.size(18.dp))
@@ -1300,6 +1322,12 @@ private fun ResumenItinerario(
             if (calculando) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = AppPrimary)
                 Text(L.t("Buscando paradero y transporte…", "Finding stop and route…"), style = BodySm)
+            }
+            // A un paso: ni micros ni acciones de viaje, solo los negocios por si
+            // algo queda de camino.
+            caminata?.let { directa ->
+                CaminataDirectaResumen(directa)
+                onConsultarLocales?.let { consultar -> TextButton(onClick = consultar) { Text(L.t("Buscar negocios en ruta", "Find businesses along the route")) } }
             }
             itinerario?.let { plan ->
                 val paginas = (opciones + plan).distinctBy { it.optionID }

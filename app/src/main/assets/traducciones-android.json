@@ -3675,6 +3675,90 @@
       "pt-BR": "🥤 Sanduíche com suco por S/ 10",
       "de": "🥤 Sandwich und Saft für S/ 10",
       "zh-Hans": "🥤 三明治配果汁，S/ 10"
+    },
+    " (otro número)": {
+      "en": " (other number)",
+      "fr": " (autre numéro)",
+      "pt-BR": " (outro número)",
+      "de": " (andere Nummer)",
+      "zh-Hans": "（其他号码）"
+    },
+    "Abre la app Teléfono para llamar a la Policía": {
+      "en": "Opens the Phone app to call the police",
+      "fr": "Ouvre l’app Téléphone pour appeler la police",
+      "pt-BR": "Abre o app Telefone para ligar para a polícia",
+      "de": "Öffnet die Telefon-App, um die Polizei anzurufen",
+      "zh-Hans": "打开电话应用拨打警察电话"
+    },
+    "Añadir contacto de emergencia": {
+      "en": "Add emergency contact",
+      "fr": "Ajouter un contact d’urgence",
+      "pt-BR": "Adicionar contato de emergência",
+      "de": "Notfallkontakt hinzufügen",
+      "zh-Hans": "添加紧急联系人"
+    },
+    "Añadir otro contacto": {
+      "en": "Add another contact",
+      "fr": "Ajouter un autre contact",
+      "pt-BR": "Adicionar outro contato",
+      "de": "Weiteren Kontakt hinzufügen",
+      "zh-Hans": "添加其他联系人"
+    },
+    "Contactos de emergencia": {
+      "en": "Emergency contacts",
+      "fr": "Contacts d’urgence",
+      "pt-BR": "Contatos de emergência",
+      "de": "Notfallkontakte",
+      "zh-Hans": "紧急联系人"
+    },
+    "El mismo contacto en Perfil, Seguridad y durante el viaje": {
+      "en": "The same contact in Profile, Safety and during your trip",
+      "fr": "Le même contact dans Profil, Sécurité et pendant le trajet",
+      "pt-BR": "O mesmo contato em Perfil, Segurança e durante a viagem",
+      "de": "Derselbe Kontakt in Profil, Sicherheit und während der Fahrt",
+      "zh-Hans": "在个人资料、安全和行程中使用同一联系人"
+    },
+    "Hasta 3 contactos. Los mismos en Perfil, Seguridad y durante el viaje.": {
+      "en": "Up to 3 contacts. The same in Profile, Safety and during your trip.",
+      "fr": "Jusqu’à 3 contacts. Les mêmes dans Profil, Sécurité et pendant le trajet.",
+      "pt-BR": "Até 3 contatos. Os mesmos em Perfil, Segurança e durante a viagem.",
+      "de": "Bis zu 3 Kontakte. Dieselben in Profil, Sicherheit und während der Fahrt.",
+      "zh-Hans": "最多 3 位联系人。个人资料、安全和行程中通用。"
+    },
+    "Llamar a ": {
+      "en": "Call ",
+      "fr": "Appeler ",
+      "pt-BR": "Ligar para ",
+      "de": "Anrufen: ",
+      "zh-Hans": "致电 "
+    },
+    "Llamar a mi contacto de emergencia": {
+      "en": "Call my emergency contact",
+      "fr": "Appeler mon contact d’urgence",
+      "pt-BR": "Ligar para meu contato de emergência",
+      "de": "Meinen Notfallkontakt anrufen",
+      "zh-Hans": "致电我的紧急联系人"
+    },
+    "Llamar a un contacto": {
+      "en": "Call a contact",
+      "fr": "Appeler un contact",
+      "pt-BR": "Ligar para um contato",
+      "de": "Einen Kontakt anrufen",
+      "zh-Hans": "致电联系人"
+    },
+    "Llamar al 105, emergencias": {
+      "en": "Call 105, emergency services",
+      "fr": "Appeler le 105, urgences",
+      "pt-BR": "Ligar para o 105, emergências",
+      "de": "105 anrufen, Notruf",
+      "zh-Hans": "拨打 105 紧急电话"
+    },
+    "Se quitará de Perfil, Seguridad y del viaje.": {
+      "en": "It will be removed from Profile, Safety and your trip.",
+      "fr": "Il sera retiré de Profil, Sécurité et du trajet.",
+      "pt-BR": "Será removido de Perfil, Segurança e da viagem.",
+      "de": "Er wird aus Profil, Sicherheit und der Fahrt entfernt.",
+      "zh-Hans": "将从个人资料、安全和行程中移除。"
     }
   }
 }

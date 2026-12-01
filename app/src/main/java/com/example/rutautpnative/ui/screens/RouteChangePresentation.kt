@@ -37,6 +37,10 @@ internal fun colorMotivo(m: MotivoCambio): Color = when (m) {
     MotivoCambio.CHOQUE -> Color(0xFFB4470B)
 }
 
+/** Avisos en el mapa sin ruta ni viaje: el mismo máximo de incidencias
+ *  simuladas del backend, para que la presentación se vea entera. */
+internal const val MAXIMO_AVISOS_SIN_RUTA = 100
+
 internal fun agruparAvisos(avisos: List<AlertaCambio>): List<List<AlertaCambio>> {
     val grupos = mutableListOf<MutableList<AlertaCambio>>()
     for (aviso in avisos) {

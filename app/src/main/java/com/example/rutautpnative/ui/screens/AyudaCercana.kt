@@ -230,6 +230,14 @@ private fun AyudaCercanaSheet(categoria: CategoriaAyuda, router: AppRouter, onCe
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(l.nombre, style = BodyMdMedium, color = OnSurface)
                                         Text(distancia(l), style = BodyXs, color = OnSurfaceVariant)
+                                        // Misma regla que la guía del mapa: a un paso, mejor a pie.
+                                        // Solo desde la ubicación real, no desde la referencia.
+                                        if (usaUbicacion && com.example.rutautpnative.data.routing.CaminataDirecta.convieneCaminar(centro, LatLng(l.lat, l.lon))) {
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                Icon(Icons.Filled.DirectionsWalk, null, tint = AcentoInterfaz, modifier = Modifier.size(14.dp))
+                                                Text(L.t("Puedes ir caminando", "You can walk there"), style = BodyXsMedium, color = AcentoInterfaz)
+                                            }
+                                        }
                                     }
                                     Icon(if (elegida) Icons.Filled.CheckCircle else Icons.Filled.Map, null, tint = AcentoInterfaz)
                                 }

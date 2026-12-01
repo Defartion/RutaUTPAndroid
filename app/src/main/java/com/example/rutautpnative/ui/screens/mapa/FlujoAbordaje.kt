@@ -56,6 +56,7 @@ import com.example.rutautpnative.data.tracking.PassiveTrackingCoordinator
 import com.example.rutautpnative.data.tracking.PuntoSubida
 import com.example.rutautpnative.data.tracking.RouteCandidateMatcher
 import com.example.rutautpnative.data.ubicacion.UbicacionUnaVez
+import com.example.rutautpnative.data.ubicacion.UbicacionPuntual
 import com.example.rutautpnative.ui.idioma.L
 import com.example.rutautpnative.ui.theme.*
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
@@ -222,6 +223,14 @@ fun ContenidoSeleccionViaje(
     var mostrarMapaSubida by remember { mutableStateOf(false) }
     var mostrarConsentimiento by remember { mutableStateOf(false) }
     var tareaDireccion by remember { mutableStateOf<Job?>(null) }
+    /// El punto vino de la ubicación actual, no de una elección en el mapa.
+    var puntoEsUbicacionActual by remember { mutableStateOf(false) }
+    /// La persona quitó el punto: no volver a poner su ubicación actual.
+    var puntoQuitado by remember { mutableStateOf(false) }
+    /// «Comenzar a ayudar» espera unos segundos una ubicación para la subida.
+    var esperandoUbicacion by remember { mutableStateOf(false) }
+    var tareaInicio by remember { mutableStateOf<Job?>(null) }
+    val necesitaPuntoAutomatico = puntoSubida == null && !puntoQuitado
 
     /// La calle del punto marcado es un RELLENO, no un cierre: el campo sigue
     /// editable porque la calle del sistema no siempre es la que el usuario
@@ -233,6 +242,64 @@ fun ContenidoSeleccionViaje(
             val nombre = Geocodificacion.direccionDe(LatLng(punto.latitude, punto.longitude), contexto)
             if (nombre != null) lugarSubida = nombre.take(120)
         }
+    }
+
+    /// Guarda la ubicación actual como subida si la persona no eligió otra y la
+    /// lectura queda junto a la línea: lejos de ella no se sube a este micro.
+    fun usarUbicacionActual(lectura: LatLng, ruta: RutaGTFS, escribirReferencia: Boolean) {
+        if (puntoSubida != null || puntoQuitado || seleccionada?.id != ruta.id || !puntoJuntoALinea(lectura, ruta)) return
+        val punto = PuntoSubida(lectura.latitude, lectura.longitude)
+        puntoSubida = punto
+        puntoEsUbicacionActual = true
+        // Nunca reemplazar una referencia escrita por la persona.
+        if (escribirReferencia && lugarSubida.isBlank()) escribirDireccion(punto)
+    }
+
+    /// Mientras llegaba la ubicación pudo cambiar la línea: entonces no empieza.
+    fun iniciarViaje(ruta: RutaGTFS) {
+        if (seleccionada?.id != ruta.id) return
+        val geo = GeometriaRutaDeteccion.desde(ruta) ?: return
+        val ocupacion = when (ocupacionElegida) {
+            "empty" -> EstadoOcupacion.VACIO
+            "space" -> EstadoOcupacion.CON_ESPACIO
+            "full" -> EstadoOcupacion.LLENO
+            else -> null
+        }
+        PassiveTrackingCoordinator.iniciarViajeDeclarado(geo, ocupacion, lugarSubida, puntoSubida)
+        onComenzar()
+    }
+
+    /// Sin otro lugar marcado, la ubicación actual queda como punto de subida.
+    /// Con el GPS encendido un fix llega en segundos; si no llega, el viaje
+    /// empieza igual: la subida nunca bloquea la contribución.
+    fun comenzarViaje(ruta: RutaGTFS) {
+        if (esperandoUbicacion) return
+        if (!(puntoSubida == null && !puntoQuitado) || !UbicacionPuntual.precisaConcedida(contexto)) {
+            iniciarViaje(ruta)
+            return
+        }
+        esperandoUbicacion = true
+        tareaInicio = scope.launch {
+            val lectura = UbicacionPuntual.obtener(contexto, timeoutMs = 4_000)
+            esperandoUbicacion = false
+            lectura?.let { usarUbicacionActual(it, ruta, escribirReferencia = false) }
+            iniciarViaje(ruta)
+        }
+    }
+
+    // Al elegir la línea la ubicación actual ya aparece como subida: la persona
+    // la ve y puede cambiarla o quitarla antes de comenzar (00603f1 de iOS).
+    LaunchedEffect(seleccionada?.id) {
+        tareaDireccion?.cancel()
+        tareaInicio?.cancel()
+        esperandoUbicacion = false
+        puntoSubida = null
+        lugarSubida = ""
+        puntoEsUbicacionActual = false
+        puntoQuitado = false
+        val ruta = seleccionada ?: return@LaunchedEffect
+        val lectura = UbicacionPuntual.obtener(contexto, timeoutMs = 8_000) ?: return@LaunchedEffect
+        usarUbicacionActual(lectura, ruta, escribirReferencia = true)
     }
 
     LaunchedEffect(Unit) {
@@ -258,7 +325,7 @@ fun ContenidoSeleccionViaje(
     }
 
     DisposableEffect(Unit) {
-        onDispose { tareaDireccion?.cancel() }
+        onDispose { tareaDireccion?.cancel(); tareaInicio?.cancel() }
     }
 
     val ruta = seleccionada
@@ -422,16 +489,20 @@ fun ContenidoSeleccionViaje(
             Spacer(Modifier.height(8.dp))
             OutlinedButton(
                 onClick = { mostrarMapaSubida = true },
+                enabled = !esperandoUbicacion,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Icon(Icons.Filled.Map, null, tint = AppPrimary, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(
-                    if (puntoSubida == null) L.t("Marcar en el mapa", "Mark on the map")
-                    else L.t("Ver o cambiar el punto", "View or change point"),
-                    style = BodyMdMedium, color = AppPrimary
-                )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        if (puntoSubida == null) L.t("Marcar en el mapa", "Mark on the map")
+                        else L.t("Ver o cambiar el punto", "View or change point"),
+                        style = BodyMdMedium, color = AppPrimary
+                    )
+                    if (puntoEsUbicacionActual) Text(L.t("Tu ubicación actual", "Your current location"), style = BodyXs, color = OnSurfaceVariant)
+                }
             }
             if (puntoSubida != null) {
                 Spacer(Modifier.height(6.dp))
@@ -439,7 +510,13 @@ fun ContenidoSeleccionViaje(
                     Icon(Icons.Filled.CheckCircle, null, tint = AppPrimary, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(L.t("Punto seleccionado", "Point selected"), style = BodyXs, color = AppPrimary, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { puntoSubida = null; lugarSubida = "" }) {
+                    TextButton(onClick = {
+                        tareaDireccion?.cancel()
+                        puntoSubida = null
+                        lugarSubida = ""
+                        puntoEsUbicacionActual = false
+                        puntoQuitado = true
+                    }) {
                         Text(L.t("Quitar", "Remove"), style = BodyXs, color = AppError)
                     }
                 }
@@ -460,7 +537,10 @@ fun ContenidoSeleccionViaje(
                 textStyle = BodyMd.copy(color = OnSurface)
             )
             Text(
-                L.t(
+                if (puntoEsUbicacionActual || (necesitaPuntoAutomatico && UbicacionPuntual.precisaConcedida(contexto))) L.t(
+                    "Si no marcas otro lugar, tu ubicación actual queda como punto de subida. Se guarda solo en tu teléfono.",
+                    "If you don't mark another place, your current location becomes your boarding point. It's saved only on your phone."
+                ) else L.t(
                     "Marca el lugar y la dirección se escribe sola; puedes corregirla. Es opcional y se guarda solo en tu teléfono.",
                     "Mark the spot and the address is written for you; you can edit it. This is optional and stays on your phone."
                 ),
@@ -510,25 +590,21 @@ fun ContenidoSeleccionViaje(
             Spacer(Modifier.height(18.dp))
 
             Button(
-                onClick = {
-                    val geo = GeometriaRutaDeteccion.desde(ruta) ?: return@Button
-                    val ocupacion = when (ocupacionElegida) {
-                        "empty" -> EstadoOcupacion.VACIO
-                        "space" -> EstadoOcupacion.CON_ESPACIO
-                        "full" -> EstadoOcupacion.LLENO
-                        else -> null
-                    }
-                    PassiveTrackingCoordinator.iniciarViajeDeclarado(geo, ocupacion, lugarSubida, puntoSubida)
-                    onComenzar()
-                },
-                enabled = consentimiento && configurado,
-                modifier = Modifier.fillMaxWidth().height(50.dp),
+                onClick = { comenzarViaje(ruta) },
+                enabled = consentimiento && configurado && !esperandoUbicacion,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = AppPrimary)
             ) {
-                Icon(Icons.Filled.DirectionsBus, null, tint = Color.White, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(L.t("Comenzar a ayudar", "Start helping"), style = HeadlineXs, color = Color.White)
+                if (esperandoUbicacion) {
+                    CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(L.t("Buscando tu ubicación…", "Finding your location…"), style = HeadlineXs, color = Color.White)
+                } else {
+                    Icon(Icons.Filled.DirectionsBus, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(L.t("Comenzar a ayudar", "Start helping"), style = HeadlineXs, color = Color.White)
+                }
             }
         }
     }
@@ -540,6 +616,7 @@ fun ContenidoSeleccionViaje(
             puntoInicial = puntoSubida,
             onConfirmar = { nuevo ->
                 puntoSubida = nuevo
+                puntoEsUbicacionActual = false
                 mostrarMapaSubida = false
                 escribirDireccion(nuevo)
             },
@@ -649,6 +726,11 @@ internal fun SelectorSegundoPlano() {
         dismissButton = { TextButton(onClick = { confirmar = false }) { Text(L.t("Cancelar", "Cancel")) } }
     )
 }
+
+/// Un punto describe una subida solo a 200 m o menos de la línea, la misma
+/// regla del mapa de subida (distanciaExcesiva de BoardingPointMap iOS).
+internal fun puntoJuntoALinea(punto: LatLng, ruta: RutaGTFS): Boolean =
+    com.example.rutautpnative.data.geo.PolylineMatching.proyectarEnShape(punto, ruta.shape)?.distanciaM?.let { it <= 200 } == true
 
 /// Mapa del punto de subida (BoardingPointMap iOS): shape de la linea, tocar
 /// para colocar el punto, "marcar mi ubicacion actual" y "Usar este punto".
@@ -859,9 +941,7 @@ fun MapaPuntoSubida(
                     style = BodyXs, color = OnSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))
-                val cercaDeRuta = punto?.let { p ->
-                    com.example.rutautpnative.data.geo.PolylineMatching.proyectarEnShape(LatLng(p.latitude, p.longitude), ruta.shape)?.distanciaM?.let { it <= 200 } == true
-                } == true
+                val cercaDeRuta = punto?.let { p -> puntoJuntoALinea(LatLng(p.latitude, p.longitude), ruta) } == true
                 if (punto != null && !cercaDeRuta) Text(L.t("El punto debe estar a menos de 200 m del recorrido.", "The point must be within 200 m of the route."), color = AppError, style = BodyXs)
                 Button(
                     onClick = {

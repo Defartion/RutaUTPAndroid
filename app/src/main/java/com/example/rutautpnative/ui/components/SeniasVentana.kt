@@ -54,12 +54,19 @@ fun SeniasVentana(presentacion: SeniasOverlay.Presentacion) {
         )
     ) {
         // Ventana transparente, sin oscurecer y sin robar los toques de fuera.
+        // La ventana mide lo mismo que la tarjeta: solo esa zona recibe toques
+        // (incluida la X de Cerrar) y el resto pasa a la app (a1d10e5 de iOS).
+        // Con el contenido a pantalla completa, los toques junto a la tarjeta
+        // caían en la ventana de señas y no llegaban a la app.
         val vista = LocalView.current
-        LaunchedEffect(vista) {
+        val mini = presentacion is SeniasOverlay.Presentacion.Mini
+        LaunchedEffect(vista, mini) {
             (vista.parent as? DialogWindowProvider)?.window?.apply {
                 clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
                 addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
                 setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+                setLayout(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT)
+                setGravity(if (mini) android.view.Gravity.BOTTOM or android.view.Gravity.END else android.view.Gravity.CENTER)
             }
         }
 
@@ -67,7 +74,7 @@ fun SeniasVentana(presentacion: SeniasOverlay.Presentacion) {
             value = SeniasService.estado(presentacion.clave)
         }
 
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box {
             when (presentacion) {
                 is SeniasOverlay.Presentacion.Mini ->
                     TarjetaSenia(
@@ -75,7 +82,6 @@ fun SeniasVentana(presentacion: SeniasOverlay.Presentacion) {
                         centrada = false,
                         alCerrar = { SeniasOverlay.cerrarPorUsuario() },
                         modifier = Modifier
-                            .align(Alignment.BottomEnd)
                             .navigationBarsPadding()
                             .padding(16.dp)
                     )
@@ -85,8 +91,7 @@ fun SeniasVentana(presentacion: SeniasOverlay.Presentacion) {
                         estado = estado,
                         centrada = true,
                         conCuentaRegresiva = true,
-                        alCerrar = { SeniasOverlay.cerrarPorUsuario() },
-                        modifier = Modifier.align(Alignment.Center)
+                        alCerrar = { SeniasOverlay.cerrarPorUsuario() }
                     )
 
                 is SeniasOverlay.Presentacion.Activacion ->
@@ -162,7 +167,8 @@ private fun progresoCuentaRegresiva(): Float {
 private fun PanelActivacion(estado: EstadoSenia?, alCerrar: () -> Unit) {
     val contexto = LocalContext.current
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    // Sin ocupar la pantalla: la ventana mide lo que el panel (a1d10e5 de iOS).
+    Box {
         when (estado) {
         is EstadoSenia.Clip -> {
             val player = remember(estado.uri) {

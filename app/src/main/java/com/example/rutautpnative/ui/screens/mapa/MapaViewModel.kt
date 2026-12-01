@@ -17,6 +17,7 @@ import com.example.rutautpnative.data.places.PlacesService
 import com.example.rutautpnative.data.places.BusquedaLocalDestinos
 import com.example.rutautpnative.data.ConectividadService
 import com.example.rutautpnative.data.routing.TransitPlanner
+import com.example.rutautpnative.data.routing.CaminataDirecta
 import com.example.rutautpnative.data.routing.RecorridoVigente
 import com.example.rutautpnative.data.tracking.RouteChangesService
 import com.example.rutautpnative.data.tracking.RouteChangesStore
@@ -292,6 +293,7 @@ class MapaViewModel(
         calculandoItinerario = false
         seleccionandoAlternativa = false
         itinerario = null
+        caminataDirecta = null
         alternativas = emptyList()
         destacadas = emptyList()
         mensajeAlternativa = null
@@ -350,6 +352,13 @@ class MapaViewModel(
 
     var calculandoItinerario by mutableStateOf(false)
         private set
+
+    /// Destino tan cerca que conviene ir caminando: reemplaza a la guía en micro.
+    var caminataDirecta by mutableStateOf<CaminataDirecta?>(null)
+        private set
+
+    /// Hay una guía a la vista: en micro o a pie.
+    val mostrandoGuia: Boolean get() = itinerario != null || caminataDirecta != null
 
     // "Necesitamos tu ubicacion..." / "No encontramos una linea directa...".
     var mensajeRuta by mutableStateOf<String?>(null)
@@ -569,13 +578,17 @@ class MapaViewModel(
         alternativaJob?.cancel()
         val token = seleccion.revision
         calculandoItinerario = false
+        caminataDirecta = null
+        val origen = userRealCoordinate
+        // A un paso basta la ubicación: ir a pie no depende del feed de micros,
+        // ni siquiera mientras las rutas UTP están pendientes.
+        val aPie = origen != null && CaminataDirecta.convieneCaminar(origen, destino)
         // Modo Buses UTP sin feed institucional: mensaje propio, sin calculo.
-        if (servicios.utpPendiente()) {
+        if (servicios.utpPendiente() && !aPie) {
             itinerario = null
             mensajeRuta = TransporteApp.mensajePendiente
             return
         }
-        val origen = userRealCoordinate
         if (origen == null) {
             itinerario = null
             mensajeRuta = L.t(
@@ -593,6 +606,22 @@ class MapaViewModel(
             mensajeRuta = null
             itinerario = null
             try {
+                // Caminata con un rodeo largo: queda de respuesta si ningún micro sirve.
+                var caminataLarga: CaminataDirecta? = null
+                if (aPie) {
+                    val ruta = servicios.caminar.calcular(origen, destino)
+                    coroutineContext.ensureActive()
+                    if (!seleccion.vigente(token)) return@launch
+                    val caminata = CaminataDirecta.crear(origen, destino, ruta)
+                    // Un río, una vía rápida o un muro largo pueden alargar mucho el
+                    // camino. Si supera la caminata aceptada hasta un paradero, se
+                    // comparan los micros como en cualquier otro destino.
+                    if (caminata.metros <= TransitPlanner.RADIO_PIE_METROS || servicios.utpPendiente()) {
+                        instalarCaminataDirecta(caminata)
+                        return@launch
+                    }
+                    caminataLarga = caminata
+                }
                 val rutas = RecorridoVigente.catalogo(avisos, servicios.rutas())
                 coroutineContext.ensureActive()
                 if (!seleccion.vigente(token)) return@launch
@@ -623,6 +652,14 @@ class MapaViewModel(
                     }
                 }
                 if (!seleccion.vigente(token)) return@launch
+                // Ninguna cumple el límite con la caminata real: mejor una sugerencia
+                // con el paradero y la caminata a la vista, salvo que ir a pie hasta
+                // el destino sea más corto.
+                val largo = caminataLarga
+                if (plan == null && largo != null && (sugerencia == null || sugerencia.caminataTotalMetros >= largo.metros)) {
+                    instalarCaminataDirecta(largo.sinMicroUtil())
+                    return@launch
+                }
                 if (plan == null && sugerencia != null) {
                     plan = sugerencia
                     mensajeRuta = L.t("Esta opción requiere más caminata de la habitual. Revisa los otros recorridos.", "This option requires more walking than usual. Check the other routes.")
@@ -641,6 +678,20 @@ class MapaViewModel(
             } finally {
                 if (isActive && seleccion.vigente(token)) calculandoItinerario = false
             }
+        }
+    }
+
+    /// Guía a pie: reemplaza a las opciones en micro y encuadra el camino.
+    private fun instalarCaminataDirecta(caminata: CaminataDirecta) {
+        alternativas = emptyList()
+        destacadas = emptyList()
+        itinerario = null
+        mensajeRuta = null
+        caminataDirecta = caminata
+        camaraJob?.cancel()
+        val token = seleccion.revision
+        camaraJob = viewModelScope.launch {
+            if (seleccion.vigente(token)) controlCamara.encuadrar(caminata.coordenadas)
         }
     }
 
@@ -717,6 +768,7 @@ class MapaViewModel(
         alternativas = emptyList()
         destacadas = emptyList()
         itinerario = null
+        caminataDirecta = null
         mensajeRuta = null
         calculandoItinerario = false
         refrescarLlegadas()

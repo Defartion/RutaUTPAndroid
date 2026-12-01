@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
         // Datos del perfil: telefono/correo, emergencia, preferencias y
         // visibilidad de los carnets por empresa.
         com.example.rutautpnative.data.PreferenciasPerfilStore.init(this)
+        com.example.rutautpnative.data.ContactosEmergenciaStore.init(this)
         com.example.rutautpnative.data.PreferenciasVisualesPerfilStore.init(this)
         com.example.rutautpnative.data.conexion.ConexionInstalacionStore.init(this)
         GTFSRepository.init(this)

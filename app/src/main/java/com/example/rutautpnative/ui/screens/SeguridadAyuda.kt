@@ -83,7 +83,11 @@ internal fun AyudaRapidaSeguridad(onEmergencia: () -> Unit, onEditarContacto: ()
         }
     }
     if (llamar) AlertDialog(onDismissRequest = { llamar = false }, title = { Text(L.t("Llamar a mi contacto", "Call my contact")) },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Text(store.emergenciaNombre); Text(principal.orEmpty()); alternativo?.let { numero -> TextButton(onClick = { llamar = false; context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$numero"))) }) { Text(L.t("Llamar al otro número", "Call the alternate number")) } } } },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Text(store.emergenciaNombre); Text(principal.orEmpty()); alternativo?.let { numero -> TextButton(onClick = { llamar = false; context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$numero"))) }) { Text(L.t("Llamar al otro número", "Call the alternate number")) } }
+            // Contactos 2 y 3; el principal sigue arriba (beacb63 de iOS).
+            ContactosEmergenciaStore.llamables.filter { it.ranura > 0 }.forEach { otro ->
+                TextButton(onClick = { llamar = false; otro.numero?.let { marcarTelefono(context, it) } }) { Text(L.t("Llamar a ", "Call ") + otro.nombreVisible) }
+            } } },
         confirmButton = { TextButton(onClick = { llamar = false; principal?.let { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$it"))) } }) { Text(L.t("Llamar", "Call")) } },
         dismissButton = { TextButton(onClick = { llamar = false }) { Text(L.t("Cancelar", "Cancel")) } })
 }

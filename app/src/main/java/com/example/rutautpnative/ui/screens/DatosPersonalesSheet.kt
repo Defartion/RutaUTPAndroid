@@ -92,7 +92,7 @@ fun DatosPersonalesSheet(onCerrar: () -> Unit) {
     var correoInput by remember { mutableStateOf(PreferenciasPerfilStore.correoPersonal) }
 
     // Contacto de emergencia.
-    var mostrarEditorEmergencia by remember { mutableStateOf(false) }
+    var ranuraEmergencia by remember { mutableStateOf<Int?>(null) }
     var editandoEmergencia by remember { mutableStateOf(false) }
     var emergenciaNombreInput by remember { mutableStateOf(PreferenciasPerfilStore.emergenciaNombre) }
     var emergenciaParentescoInput by remember { mutableStateOf(PreferenciasPerfilStore.emergenciaParentesco) }
@@ -229,7 +229,7 @@ fun DatosPersonalesSheet(onCerrar: () -> Unit) {
             }
             Spacer(Modifier.height(16.dp))
 
-            ContactoEmergenciaCard(onEditar = { mostrarEditorEmergencia = true })
+            ContactoEmergenciaCard(onEditar = { ranuraEmergencia = it })
             Spacer(Modifier.height(16.dp))
             Text(
                 L.t(
@@ -241,7 +241,7 @@ fun DatosPersonalesSheet(onCerrar: () -> Unit) {
         }
     }
 
-    if (mostrarEditorEmergencia) ContactoEmergenciaSheet { mostrarEditorEmergencia = false }
+    ranuraEmergencia?.let { ranura -> ContactoEmergenciaSheet(ranura) { ranuraEmergencia = null } }
 
     //----Dialogo de fuente de la foto (camara / galeria / reencuadrar)----
     if (mostrarFuenteFoto) {

@@ -324,7 +324,7 @@ private fun AjustesSheet(onDismiss: () -> Unit) {
                 val prefs = com.example.rutautpnative.data.tracking.MapVehiclePreferences
                 prefs.opciones.forEach { limite ->
                     FilterChip(selected = prefs.limite == limite, onClick = { prefs.establecer(limite) },
-                        label = { Text("$limite") })
+                        label = { Text(prefs.titulo(limite)) })
                 }
             }
             Spacer(Modifier.height(16.dp))

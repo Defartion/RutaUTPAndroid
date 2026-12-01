@@ -62,6 +62,8 @@ object RespaldoDatos {
         ClaveRespaldo("emergencia_parentesco", TipoValor.TEXTO, Categoria.CONTACTO),
         ClaveRespaldo("emergencia_numero", TipoValor.TEXTO, Categoria.CONTACTO),
         ClaveRespaldo("emergencia_numeroAlternativo", TipoValor.TEXTO, Categoria.CONTACTO),
+        // Contactos 2 y 3 (beacb63 de iOS).
+        *ContactosEmergenciaStore.clavesAdicionales.map { ClaveRespaldo(it, TipoValor.TEXTO, Categoria.CONTACTO) }.toTypedArray(),
         ClaveRespaldo("perfil_telefono", TipoValor.TEXTO, Categoria.DATOS_PERSONALES),
         ClaveRespaldo("perfil_correoPersonal", TipoValor.TEXTO, Categoria.DATOS_PERSONALES),
         ClaveRespaldo("idioma_codigo", TipoValor.TEXTO, Categoria.PREFERENCIAS),
@@ -187,6 +189,13 @@ object RespaldoDatos {
         valores["emergencia_parentesco"] = Valor.Texto(PreferenciasPerfilStore.emergenciaParentesco)
         valores["emergencia_numero"] = Valor.Texto(PreferenciasPerfilStore.emergenciaNumero)
         valores["emergencia_numeroAlternativo"] = Valor.Texto(PreferenciasPerfilStore.emergenciaAlternativo)
+        for (ranura in 1 until ContactosEmergenciaStore.MAXIMO) {
+            val c = ContactosEmergenciaStore.campos(ranura)
+            listOf("emergencia_nombre" to c.nombre, "emergencia_parentesco" to c.parentesco,
+                "emergencia_numero" to c.numero, "emergencia_numeroAlternativo" to c.alternativo).forEach { (base, valor) ->
+                valores[ContactosEmergenciaStore.clave(base, ranura)] = Valor.Texto(valor)
+            }
+        }
         valores["perfil_telefono"] = Valor.Texto(PreferenciasPerfilStore.telefono)
         valores["perfil_correoPersonal"] = Valor.Texto(PreferenciasPerfilStore.correoPersonal)
         valores["idioma_codigo"] = Valor.Texto(L.codigo)
@@ -310,7 +319,17 @@ object RespaldoDatos {
             texto(BoardingPlaceStore.LLAVE)?.let { prefs.putString(BoardingPlaceStore.LLAVE, it) } ?: prefs.remove(BoardingPlaceStore.LLAVE)
             prefs.apply()
         }
-        if (restaurar.any { it.startsWith("emergencia_") }) {
+        for (ranura in 1 until ContactosEmergenciaStore.MAXIMO) {
+            fun clave(base: String) = ContactosEmergenciaStore.clave(base, ranura)
+            val actual = ContactosEmergenciaStore.campos(ranura)
+            fun valor(base: String, conservado: String) = texto(clave(base)) ?: conservado.takeIf { clave(base) !in restaurar }.orEmpty()
+            if (listOf("emergencia_nombre", "emergencia_parentesco", "emergencia_numero", "emergencia_numeroAlternativo").any { clave(it) in restaurar }) {
+                ContactosEmergenciaStore.guardar(ranura, ContactosEmergenciaStore.Campos(
+                    valor("emergencia_nombre", actual.nombre), valor("emergencia_parentesco", actual.parentesco),
+                    valor("emergencia_numero", actual.numero), valor("emergencia_numeroAlternativo", actual.alternativo)))
+            }
+        }
+        if (restaurar.any { it in listOf("emergencia_nombre", "emergencia_parentesco", "emergencia_numero", "emergencia_numeroAlternativo") }) {
             PreferenciasPerfilStore.establecerEmergencia(
                 texto("emergencia_nombre") ?: PreferenciasPerfilStore.emergenciaNombre.takeIf { "emergencia_nombre" !in restaurar }.orEmpty(),
                 texto("emergencia_parentesco") ?: PreferenciasPerfilStore.emergenciaParentesco.takeIf { "emergencia_parentesco" !in restaurar }.orEmpty(),
