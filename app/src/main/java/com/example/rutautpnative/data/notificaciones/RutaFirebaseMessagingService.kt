@@ -20,7 +20,7 @@ class RutaFirebaseMessagingService : FirebaseMessagingService() {
         // Solo data messages: la política local decide antes de mostrar cualquier aviso.
         val cambio = CambioRutaRemoto.leer(message.data) ?: return
         val now = System.currentTimeMillis() / 1000.0
-        if (cambio.expiresAt <= now || cambio.expiresAt > now + 910) return
+        if (cambio.expiresAt <= now || cambio.expiresAt > now + com.example.rutautpnative.data.tracking.RouteChangesService.VIDA_MAX_CAMBIO_S) return
         val prefs = getSharedPreferences(PushRutasService.PREFS, 0)
         if (!prefs.getBoolean("notificaciones.push.rutas.v1", false) || !getSharedPreferences("rutautp.persistencia", 0).getBoolean("perfil_notificaciones", false) || !NotificacionesService.permitido(this)) return
         LineasGuardadasStore.init(this)

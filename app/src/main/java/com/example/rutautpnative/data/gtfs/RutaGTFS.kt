@@ -25,7 +25,8 @@ data class RutaGTFS(
     val headwayMin: Int,                // frecuencia: sale uno cada N min
     val precio: Double,                 // tarifa en PEN (fare_attributes)
     val distanciaKm: Double,            // longitud del recorrido
-    val distanciaUTPMetros: Double      // distancia mínima del shape al campus UTP
+    val distanciaUTPMetros: Double,     // distancia mínima del shape al campus UTP
+    val recorridoConCambios: Boolean = false
 ) {
     val precioTexto: String
         get() = if (precio > 0) String.format(Locale.US, "S/ %.2f", precio) else "S/ —"

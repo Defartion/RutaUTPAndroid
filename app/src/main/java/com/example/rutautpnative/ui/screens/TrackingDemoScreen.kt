@@ -321,7 +321,9 @@ internal class TrackingDemoVM(
         calcJob = scope.launch {
             try {
                 val rutas = cargarRutas()
-                val plan = TransitPlanner.plan(origen, destino, rutas, radioParadero, caminatas)
+                val actuales = com.example.rutautpnative.data.routing.RecorridoVigente.catalogo(
+                    com.example.rutautpnative.data.tracking.RouteChangesStore.alertas.value, rutas)
+                val plan = TransitPlanner.plan(origen, destino, actuales, radioParadero, caminatas)
                 coroutineContext.ensureActive()
                 if (plan != null) {
                     ViajesActivos.estado.actualizar(TipoViaje.TRACKING, true)

@@ -2877,6 +2877,83 @@
       "pt-BR": "Use-o com sinal fraco ou para economizar dados: o mapa busca pontos e lugares salvos e estima as caminhadas imediatamente. Se perder a conexão, ele é aplicado automaticamente.",
       "de": "Nutze ihn bei schwachem Signal oder um Daten zu sparen: Die Karte sucht nach Haltestellen und gespeicherten Orten und schätzt Fußwege sofort. Bei einem Verbindungsverlust wird er automatisch aktiviert.",
       "zh-Hans": "信号较弱或需要节省流量时可启用：地图会搜索站点和已保存的地点，并立即估算步行路程。失去网络连接时会自动应用。"
+    },
+    "Esta opción requiere más caminata de la habitual. Revisa los otros recorridos.": {
+      "en": "This option requires more walking than usual. Check the other routes.",
+      "fr": "Cette option nécessite plus de marche que d’habitude. Consultez les autres itinéraires.",
+      "pt-BR": "Esta opção exige mais caminhada que o habitual. Confira os outros trajetos.",
+      "de": "Diese Option erfordert mehr Fußweg als üblich. Prüfe die anderen Routen.",
+      "zh-Hans": "此选项需要比平时步行更远。请查看其他路线。"
+    },
+    "{0} líneas afectadas": {
+      "en": "{0} affected lines",
+      "fr": "{0} lignes concernées",
+      "pt-BR": "{0} linhas afetadas",
+      "de": "{0} betroffene Linien",
+      "zh-Hans": "{0} 条受影响的线路"
+    },
+    "Tramo afectado": {
+      "en": "Affected stretch",
+      "fr": "Tronçon concerné",
+      "pt-BR": "Trecho afetado",
+      "de": "Betroffener Abschnitt",
+      "zh-Hans": "受影响路段"
+    },
+    "Calle nueva": {
+      "en": "New street",
+      "fr": "Nouvelle rue",
+      "pt-BR": "Nova via",
+      "de": "Neue Straße",
+      "zh-Hans": "新道路"
+    },
+    "Vía alterna (opcional)": {
+      "en": "Alternative street (optional)",
+      "fr": "Rue alternative (facultatif)",
+      "pt-BR": "Via alternativa (opcional)",
+      "de": "Ausweichstraße (optional)",
+      "zh-Hans": "替代道路（可选）"
+    },
+    "Elegir dónde retoma la ruta": {
+      "en": "Choose where the route resumes",
+      "fr": "Choisir où reprend l’itinéraire",
+      "pt-BR": "Escolher onde retoma a rota",
+      "de": "Wählen, wo die Route weitergeht",
+      "zh-Hans": "选择恢复原路线的位置"
+    },
+    "Cambiar punto de regreso": {
+      "en": "Change return point",
+      "fr": "Modifier le point de retour",
+      "pt-BR": "Alterar ponto de retorno",
+      "de": "Rückkehrpunkt ändern",
+      "zh-Hans": "更改返回点"
+    },
+    "Terminar grabación": {
+      "en": "Stop recording",
+      "fr": "Arrêter l’enregistrement",
+      "pt-BR": "Encerrar gravação",
+      "de": "Aufzeichnung beenden",
+      "zh-Hans": "停止记录"
+    },
+    "Grabar desvío": {
+      "en": "Record detour",
+      "fr": "Enregistrer la déviation",
+      "pt-BR": "Gravar desvio",
+      "de": "Umleitung aufzeichnen",
+      "zh-Hans": "记录绕行路线"
+    },
+    "Quitar recorrido grabado": {
+      "en": "Remove recorded route",
+      "fr": "Supprimer le trajet enregistré",
+      "pt-BR": "Remover trajeto gravado",
+      "de": "Aufgezeichnete Route entfernen",
+      "zh-Hans": "移除记录的路线"
+    },
+    "Dónde retoma la ruta": {
+      "en": "Where the route resumes",
+      "fr": "Reprise de l’itinéraire",
+      "pt-BR": "Onde retoma a rota",
+      "de": "Wo die Route weitergeht",
+      "zh-Hans": "恢复原路线的位置"
     }
   }
 }

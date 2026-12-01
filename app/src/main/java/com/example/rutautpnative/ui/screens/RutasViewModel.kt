@@ -10,6 +10,8 @@ import com.example.rutautpnative.data.gtfs.ConsultaRuta
 import com.example.rutautpnative.data.gtfs.GTFSRepository
 import com.example.rutautpnative.data.gtfs.RutaGTFS
 import com.example.rutautpnative.data.gtfs.TransporteApp
+import com.example.rutautpnative.data.routing.RecorridoVigente
+import com.example.rutautpnative.data.tracking.RouteChangesStore
 import com.example.rutautpnative.navigation.DestinoPendiente
 import com.google.android.gms.maps.model.LatLng
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -42,7 +45,10 @@ class RutasViewModel : ViewModel() {
     }
 
     private val _rutas = MutableStateFlow<List<RutaGTFS>>(emptyList())
-    val rutas: StateFlow<List<RutaGTFS>> = _rutas.asStateFlow()
+    val rutas: StateFlow<List<RutaGTFS>> = combine(_rutas, RouteChangesStore.alertas.distinctUntilChangedBy { avisos ->
+        avisos.map { listOf(it.id, it.routeId, it.reason, it.lat, it.lon, it.endLat, it.endLon, it.path) }
+    }) { base, avisos -> RecorridoVigente.catalogo(avisos, base) }
+        .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _textoBusqueda = MutableStateFlow("")
     val textoBusqueda: StateFlow<String> = _textoBusqueda.asStateFlow()
@@ -64,7 +70,7 @@ class RutasViewModel : ViewModel() {
     }
 
     val rutasFiltradas: StateFlow<ResultadoFiltro> =
-        combine(_rutas.map { CatalogoBusqueda(it) }, _textoBusqueda, _lugarCercano) { catalogo, texto, lugar ->
+        combine(rutas.map { CatalogoBusqueda(it) }, _textoBusqueda, _lugarCercano) { catalogo, texto, lugar ->
             val rutas = catalogo.rutas
             val indices = catalogo.indices
             val consulta = ConsultaRuta(texto, catalogo.letras)

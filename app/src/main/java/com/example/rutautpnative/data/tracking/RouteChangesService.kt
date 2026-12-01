@@ -71,7 +71,12 @@ class RouteChangesService(private val config: MQTTConfiguration, context: androi
         val simulated: Boolean? = null
     ) {
         val vigenteHastaTexto: String
-            get() = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date((expiresAt * 1000).toLong()))
+            get() {
+                val fecha = Date((expiresAt * 1000).toLong())
+                val dias = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+                val formato = if (dias.format(fecha) == dias.format(Date())) "HH:mm" else "EEE HH:mm"
+                return SimpleDateFormat(formato, Locale.getDefault()).format(fecha)
+            }
 
         val motivo: MotivoCambio?
             get() = MotivoCambio.entries.firstOrNull { it.valorPayload == reason }
@@ -213,7 +218,7 @@ class RouteChangesService(private val config: MQTTConfiguration, context: androi
         } catch (e: Exception) {
             android.util.Log.w("RouteChanges", "disconnect fallo", e)
         }
-        cliente?.close()
+        runCatching { cliente?.close() }
         cliente = null
     }
 

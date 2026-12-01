@@ -17,6 +17,9 @@ import com.example.rutautpnative.data.places.PlacesService
 import com.example.rutautpnative.data.places.BusquedaLocalDestinos
 import com.example.rutautpnative.data.ConectividadService
 import com.example.rutautpnative.data.routing.TransitPlanner
+import com.example.rutautpnative.data.routing.RecorridoVigente
+import com.example.rutautpnative.data.tracking.RouteChangesService
+import com.example.rutautpnative.data.tracking.RouteChangesStore
 import com.example.rutautpnative.data.tracking.MQTTTrackingProvider
 import com.example.rutautpnative.data.tracking.VehicleETACache
 import com.example.rutautpnative.data.tracking.VehiclePosition
@@ -148,6 +151,36 @@ class MapaViewModel(
     private var flotaRealJob: Job? = null
     private var catalogoPorId: Map<String, RutaGTFS> = emptyMap()
     private val etaCache = VehicleETACache()
+    private var avisos: List<RouteChangesService.AlertaCambio> = emptyList()
+    private var firmaAvisos = emptyList<String>()
+    private var radioBusqueda = TransitPlanner.RADIO_PIE_METROS
+    var avisosDestacados by mutableStateOf<Set<String>>(emptySet()); private set
+    private var destacarJob: Job? = null
+
+    fun destacarAvisos(ids: Set<String>) {
+        avisosDestacados = ids
+        destacarJob?.cancel()
+        destacarJob = viewModelScope.launch {
+            delay(120_000)
+            avisosDestacados = emptySet()
+        }
+    }
+
+    fun actualizarAvisos(nuevos: List<RouteChangesService.AlertaCambio>) {
+        avisos = nuevos
+        val firma = nuevos.filter { it.motivo?.cambiaRecorrido == true && it.coordenadaFin != null }
+            .map { "${it.id}|${it.routeId}|${it.lat}|${it.lon}|${it.endLat}|${it.endLon}|${it.path}" }.sorted()
+        if (firma == firmaAvisos) return
+        firmaAvisos = firma
+        viewModelScope.launch {
+            val base = servicios.rutas()
+            val vigentes = RecorridoVigente.catalogo(avisos, base)
+            catalogoPorId = vigentes.associateBy { it.id }
+            etaCache.instalar(catalogoPorId)
+        }
+        recargarCercanas(destinoSeleccionado?.let { LatLng(it.lat, it.lon) } ?: coordenadaInicio)
+        destinoSeleccionado?.let { calcularRutaHacia(LatLng(it.lat, it.lon)) }
+    }
 
     // Popup del bus tocado (marker 3D o BusCard del panel).
     var busSeleccionado by mutableStateOf<BusAnimado?>(null)
@@ -339,7 +372,7 @@ class MapaViewModel(
                 val verificada = TransitPlanner.conCaminatasReales(plan, servicios.caminar)
                 coroutineContext.ensureActive()
                 if (!seleccion.vigente(token) || destinoSeleccionado?.id != destino) return@launch
-                if (verificada.caminataBoardMetros > TransitPlanner.RADIO_PIE_METROS || verificada.caminataDestinoMetros > TransitPlanner.RADIO_PIE_METROS || !verificada.dentroDeLimiteTransbordo) {
+                if (verificada.caminataBoardMetros > radioBusqueda || verificada.caminataDestinoMetros > radioBusqueda || !verificada.dentroDeLimiteTransbordo) {
                     mensajeAlternativa = L.t("La caminata de esta ruta supera el límite. Elige otra opción.", "This route's walk exceeds the limit. Choose another option.")
                 } else {
                     itinerario = verificada
@@ -432,7 +465,7 @@ class MapaViewModel(
             // resolver desde el primer mensaje.
             val catalogo = servicios.rutas()
             kotlin.coroutines.coroutineContext.ensureActive()
-            catalogoPorId = catalogo.associateBy { it.id }
+            catalogoPorId = RecorridoVigente.catalogo(avisos, catalogo).associateBy { it.id }
             etaCache.instalar(catalogoPorId)
             fuenteFlota = FuenteFlota.REAL
             detenerAnimacion()
@@ -554,25 +587,40 @@ class MapaViewModel(
             mensajeRuta = null
             itinerario = null
             try {
-                val rutas = servicios.rutas()
+                val rutas = RecorridoVigente.catalogo(avisos, servicios.rutas())
                 coroutineContext.ensureActive()
                 if (!seleccion.vigente(token)) return@launch
-                val opciones = TransitPlanner.opciones(origen, destino, rutas)
+                radioBusqueda = TransitPlanner.RADIO_PIE_METROS
+                var opciones = TransitPlanner.opciones(origen, destino, rutas, radioBusqueda)
+                if (opciones.alternativas.isEmpty()) {
+                    radioBusqueda = 3000.0
+                    opciones = TransitPlanner.opciones(origen, destino, rutas, radioBusqueda)
+                }
                 coroutineContext.ensureActive()
                 if (!seleccion.vigente(token)) return@launch
                 alternativas = opciones.alternativas
                 destacadas = opciones.destacadas
                 val recomendadas = opciones.destacadas.filter { TransitPlanner.Categoria.RECOMENDADA in it.categorias }.map { it.plan }
                 var plan: TransitPlanner.Plan? = null
-                for (candidato in (recomendadas + opciones.alternativas).distinctBy { it.optionID }.take(4)) {
+                var sugerencia: TransitPlanner.Plan? = null
+                val rapida = opciones.alternativas.minOfOrNull { it.viajeEstimadoSeg } ?: 0.0
+                val ordenadas = opciones.alternativas.sortedWith(compareBy<TransitPlanner.Plan>(
+                    { !TransitPlanner.ahorraCaminata(it, origen, destino) || !TransitPlanner.tiempoRazonable(it, rapida) },
+                    { it.caminataBoardMetros }, { it.viajeEstimadoSeg }))
+                for (candidato in (recomendadas + ordenadas).distinctBy { it.optionID }.take(6)) {
                     val resuelto = TransitPlanner.conCaminatasReales(candidato, servicios.caminar)
                     coroutineContext.ensureActive()
-                    if (resuelto.caminataBoardMetros <= TransitPlanner.RADIO_PIE_METROS && resuelto.caminataDestinoMetros <= TransitPlanner.RADIO_PIE_METROS && resuelto.dentroDeLimiteTransbordo) {
+                    if (sugerencia == null || resuelto.caminataTotalMetros < sugerencia.caminataTotalMetros) sugerencia = resuelto
+                    if (resuelto.caminataBoardMetros <= radioBusqueda && resuelto.caminataDestinoMetros <= radioBusqueda && resuelto.dentroDeLimiteTransbordo && TransitPlanner.ahorraCaminata(resuelto, origen, destino)) {
                         plan = resuelto
                         break
                     }
                 }
                 if (!seleccion.vigente(token)) return@launch
+                if (plan == null && sugerencia != null) {
+                    plan = sugerencia
+                    mensajeRuta = L.t("Esta opción requiere más caminata de la habitual. Revisa los otros recorridos.", "This option requires more walking than usual. Check the other routes.")
+                }
                 itinerario = plan
                 if (plan == null) {
                     // Radio de busqueda del mapa: hasta 1600 m a pie en cada
@@ -580,7 +628,7 @@ class MapaViewModel(
                     mensajeRuta = L.f(
                         "No encontramos una ruta directa ni con un transbordo con paraderos a menos de {0} m de ambos extremos. Prueba otro destino.",
                         "No direct or one-transfer route has stops within {0} m of both ends. Try another destination.",
-                        TransitPlanner.RADIO_PIE_METROS.toInt().toString())
+                        radioBusqueda.toInt().toString())
                 } else {
                     enfocarItinerario(plan)
                 }
@@ -703,6 +751,8 @@ class MapaViewModel(
         if (rutas.isEmpty()) {
             rutas = servicios.cercanas(punto, 800.0)
         }
+        if (rutas.isEmpty()) rutas = servicios.cercanas(punto, 3000.0)
+        rutas = RecorridoVigente.catalogo(avisos, rutas)
         if (!seleccion.vigente(token) || !cargaPanel.vigente(carga)) return
         rutasCercanas = rutas
         // La flota SIMULADA nace de estas lineas; si la REAL (MQTT) tiene el

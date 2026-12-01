@@ -88,6 +88,26 @@ object DirectionsService {
 // Decodificador del formato encoded polyline de Google, escrito aquí para no
 // agregar una dependencia extra solo por PolyUtil.
 object PolylineDecoder {
+    fun encode(puntos: List<LatLng>): String = buildString {
+        var latAnterior = 0L
+        var lonAnterior = 0L
+        fun escribir(delta: Long) {
+            var valor = if (delta < 0) (delta shl 1).inv() else delta shl 1
+            while (valor >= 32) {
+                append(((valor and 31) or 32).toInt().plus(63).toChar())
+                valor = valor shr 5
+            }
+            append((valor.toInt() + 63).toChar())
+        }
+        for (punto in puntos) {
+            val lat = kotlin.math.round(punto.latitude * 1e5).toLong()
+            val lon = kotlin.math.round(punto.longitude * 1e5).toLong()
+            escribir(lat - latAnterior)
+            escribir(lon - lonAnterior)
+            latAnterior = lat; lonAnterior = lon
+        }
+    }
+
     fun decode(encoded: String): List<LatLng> =
         requireNotNull(decodeOrNull(encoded)) { "Polilínea inválida" }
 

@@ -26,7 +26,12 @@ Validación de la fase: pendiente de ejecución por indicación del equipo.
 ## Fase 2 — Cambios de ruta
 
 - `912a79c`: contrato nuevo de snapshots, motivos, quórum, trazados, informes simulados y recibos. Se ejecutaron 288 pruebas unitarias sin errores antes de que se solicitara dejar de ejecutarlas.
-- Pendientes: capa y agrupación de avisos, recorrido vigente, preferencias del planificador, escenarios y adaptación del backend de avisos remotos.
+- `fc0cdc1`, `5438b8c`, `4f8d491`, `fd8bfce`: canal común, avisos sobre el mapa, agrupación por motivo y lugar, selección resaltada durante dos minutos, ficha y reporte del tramo con vía alternativa y grabación voluntaria del desvío durante el viaje.
+- `67dfb16`: recorrido vigente, retiro de paraderos afectados, planificación y navegación actualizadas; prioridad de opciones de caminata razonable y radio ampliado de búsqueda.
+- `b198501`, `8edac6e`, `d0e6dc4`, `008214c`, `5ec995c`, `0fe613d`, `3612454`, `cbddc0b`, `4ceec1a`: el simulador y la aplicación de quórum, ocupación, presupuestos y sesiones pertenecen al backend compartido en `fc8563a`. El contrato de posición y del control de simulación ya se consume en Android; el receptor permite posiciones sobre desvíos y aplica el recorrido vigente al cálculo del ETA. Los límites de 25 micros, 30 000 mensajes al día y sesiones de presentación de hasta 15 min se aplican en el servidor, por lo que no se duplica su configuración en el cliente.
+- `0e682c3`: integración FCM actualizada a `fc8563a`, permite las nuevas vigencias y conserva los textos APNs actualizados. La publicación de avisos excluye incidencias simuladas, tráfico y choques en el backend común.
+
+El nuevo backend se toma del commit fijado de iOS mediante `tools/preparar_backend_push.py`; no se inicia un simulador ni se conecta al broker para esta adaptación. Firebase y la validación real de alertas continuarán pendientes hasta disponer de un servidor de prueba y del proyecto Firebase.
 
 ## Fases siguientes
 

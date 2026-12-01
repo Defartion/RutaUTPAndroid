@@ -42,7 +42,7 @@ object TransitPlanner {
     private const val VELOCIDAD_BUS_FALLBACK_MS = 7.0
     private const val DISTANCIA_MIN_TRAMO_BUS = 50.0
     private const val DISTANCIA_MIN_BUS_COMPARACION = 800.0
-    private const val CANDIDATOS_A_PROBAR = 4
+    private const val CANDIDATOS_A_PROBAR = 6
     private const val CANDIDATOS_A_MATERIALIZAR = 32
     private const val ESPERA_TRANSBORDO_BASE_S = 120.0
     private const val PENALIZACION_TRANSBORDO_S = 180.0
@@ -190,13 +190,21 @@ object TransitPlanner {
     data class Destacada(val plan: Plan, val categorias: Set<Categoria>)
     data class Opciones(val alternativas: List<Plan>, val destacadas: List<Destacada>)
 
+    fun ahorraCaminata(plan: Plan, origen: LatLng, destino: LatLng): Boolean =
+        plan.caminataTotalMetros < GTFSRepository.distanciaMetros(origen, destino) * 0.8
+
+    fun tiempoRazonable(plan: Plan, rapida: Double): Boolean = plan.viajeEstimadoSeg <= rapida * 1.5 + 300
+
     suspend fun candidatos(origen: LatLng, destino: LatLng, rutas: List<RutaGTFS>, radioMetros: Double): List<Plan> =
         buscar(origen, destino, rutas, radioMetros)
 
     suspend fun opciones(origen: LatLng, destino: LatLng, rutas: List<RutaGTFS>, radioMetros: Double = RADIO_PIE_METROS): Opciones {
         val todas = buscar(origen, destino, rutas, radioMetros, comparar = true)
-        val cercana = todas.minWithOrNull(compareBy({ it.caminataBoardMetros }, { it.viajeEstimadoSeg }, { it.optionID }))
         val rapida = todas.minWithOrNull(compareBy({ it.viajeEstimadoSeg }, { it.optionID }))
+        val ahorro = todas.filter { ahorraCaminata(it, origen, destino) }
+        val sensatas = ahorro.filter { rapida != null && tiempoRazonable(it, rapida.viajeEstimadoSeg) }
+        val pool = sensatas.ifEmpty { ahorro.ifEmpty { todas } }
+        val cercana = pool.minWithOrNull(compareBy({ it.caminataBoardMetros }, { it.viajeEstimadoSeg }, { it.optionID }))
         val ganadoras = listOfNotNull(cercana?.let { it to Categoria.RECOMENDADA }, rapida?.let { it to Categoria.MAS_RAPIDA }, cercana?.let { it to Categoria.SUBIDA_CERCANA })
         val destacadas = ganadoras.groupBy { it.first.optionID }.values.map { pares -> Destacada(pares.first().first, pares.map { it.second }.toSet()) }
         return Opciones(todas, destacadas)

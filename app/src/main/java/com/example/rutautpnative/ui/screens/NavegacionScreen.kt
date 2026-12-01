@@ -92,21 +92,33 @@ internal enum class EstadoNav { ESPERANDO_GPS, SIN_PERMISO, EN_RUTA, FUERA_RUTA,
 private val PanelOscuroTexto = TextoOscuro
 private val PanelOscuroTextoVariante = TextoOscuroVariante
 
-internal class NavegacionVM(val ruta: RutaGTFS) {
+internal class NavegacionVM(rutaInicial: RutaGTFS) {
 
     init { ViajesActivos.estado.actualizar(TipoViaje.NAVEGACION, true) }
 
-    val shape = PolylineMatching.decimate(ruta.shape, 240)
-    val acumulados = PolylineMatching.distanciasAcumuladas(shape)
-    val totalM = acumulados.lastOrNull() ?: 0.0
+    var ruta by mutableStateOf(rutaInicial); private set
+    var shape by mutableStateOf(PolylineMatching.decimate(ruta.shape, 240)); private set
+    var acumulados = PolylineMatching.distanciasAcumuladas(shape); private set
+    val totalM get() = acumulados.lastOrNull() ?: 0.0
 
     // Paraderos proyectados sobre el shape (umbral 80 m, como el iOS), por fraccion.
     data class ParaderoProy(val paradero: ParaderoGTFS, val fraccion: Double)
 
-    val paraderosProy: List<ParaderoProy> = ruta.paraderos.mapNotNull { p ->
+    private fun proyectarParaderos(): List<ParaderoProy> = ruta.paraderos.mapNotNull { p ->
         val proy = PolylineMatching.proyectarEnShape(p.coordinate, shape) ?: return@mapNotNull null
         if (proy.distanciaM <= 80.0) ParaderoProy(p, proy.fraccion) else null
     }.sortedBy { it.fraccion }
+    var paraderosProy by mutableStateOf(proyectarParaderos()); private set
+
+    fun actualizarRuta(vigente: RutaGTFS) {
+        if (ruta == vigente) return
+        ruta = vigente
+        shape = PolylineMatching.decimate(vigente.shape, 240)
+        acumulados = PolylineMatching.distanciasAcumuladas(shape)
+        paraderosProy = proyectarParaderos()
+        progreso = 0.0
+        posicion?.let { aplicarPosicion(it) }
+    }
 
     //----Estado observable----
     var estado by mutableStateOf(EstadoNav.ESPERANDO_GPS)
@@ -233,6 +245,7 @@ internal class NavegacionVM(val ruta: RutaGTFS) {
 internal fun NavegacionScreen(ruta: RutaGTFS, holder: NavegacionSessionViewModel = viewModel(), onCerrar: () -> Unit) {
     val context = LocalContext.current
     val vm = holder.obtener(ruta)
+    LaunchedEffect(ruta) { vm.actualizarRuta(ruta) }
     val onFinish = { holder.finalizar(); onCerrar() }
     BackHandler(onBack = onFinish)
     AlEstarVisible(vm::reanudarPantalla, vm::suspenderPantalla)

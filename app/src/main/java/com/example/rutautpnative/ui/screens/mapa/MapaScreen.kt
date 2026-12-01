@@ -53,6 +53,12 @@ import com.example.rutautpnative.ui.components.iconoParaCategoria
 import com.example.rutautpnative.ui.idioma.L
 import com.example.rutautpnative.ui.screens.MapaUbicacionPicker
 import com.example.rutautpnative.ui.screens.RouteChangesSheet
+import com.example.rutautpnative.ui.screens.agruparAvisos
+import com.example.rutautpnative.ui.screens.etiquetaMotivo
+import com.example.rutautpnative.ui.screens.iconoMotivo
+import com.example.rutautpnative.ui.screens.colorMotivo
+import com.example.rutautpnative.data.tracking.RouteChangesStore
+import com.example.rutautpnative.data.routing.RecorridoVigente
 import com.example.rutautpnative.ui.theme.*
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
@@ -92,6 +98,13 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
     var mostrarDrawer by remember { mutableStateOf(false) }
     var showReportarSheet by remember { mutableStateOf(false) }
     var mostrarCambiosRuta by remember { mutableStateOf(false) }
+    var grupoAvisos by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val avisos by RouteChangesStore.alertas.collectAsState()
+    val gruposAvisos = remember(avisos) { agruparAvisos(avisos) }
+    val catalogoAvisos by produceState(emptyMap<String, RutaGTFS>(), avisos.isNotEmpty(), TransporteApp.busesUTPActivos) {
+        value = if (avisos.isNotEmpty()) GTFSRepository.rutas().associateBy { it.id } else emptyMap()
+    }
+    LaunchedEffect(avisos) { vm.actualizarAvisos(avisos) }
 
     // Android permite conceder solo la ubicación aproximada.
     val permisosUbicacion = rememberMultiplePermissionsState(
@@ -119,7 +132,10 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
     }
 
     LaunchedEffect(router.cambioRutaPendiente, router.consultaCambiosPendiente) {
-        if (router.cambioRutaPendiente != null || router.consultaCambiosPendiente) mostrarCambiosRuta = true
+        if (router.cambioRutaPendiente != null || router.consultaCambiosPendiente) {
+            grupoAvisos = emptySet()
+            mostrarCambiosRuta = true
+        }
     }
     // "Elegir en el mapa": picker a pantalla completa + geocodificación inversa.
     val scope = rememberCoroutineScope()
@@ -350,6 +366,36 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
             properties = MapProperties(isMyLocationEnabled = false),
             uiSettings = MapUiSettings(zoomControlsEnabled = false, myLocationButtonEnabled = false)
         ) {
+            gruposAvisos.forEach { grupo ->
+                val aviso = grupo.first()
+                val motivo = aviso.motivo ?: return@forEach
+                val ids = grupo.map { it.id }.toSet()
+                val seleccionado = ids.any { it in vm.avisosDestacados }
+                val abrir = {
+                    grupoAvisos = ids
+                    vm.destacarAvisos(ids)
+                    mostrarCambiosRuta = true
+                }
+                grupo.forEach { a ->
+                    val ruta = catalogoAvisos[a.routeId]
+                    val tramo = ruta?.let { RecorridoVigente.tramo(a, it) }.orEmpty()
+                    if (tramo.size >= 2) Polyline(points = tramo, color = colorMotivo(motivo),
+                        width = if (seleccionado) 12f else 7f, pattern = listOf(Dash(14f), Gap(9f)),
+                        clickable = true, onClick = { abrir() }, zIndex = 6f)
+                    val nueva = a.calleNueva
+                    if (nueva.size >= 2) Polyline(points = nueva, color = Color(0xFF075DB5),
+                        width = if (seleccionado) 12f else 7f, clickable = true, onClick = { abrir() }, zIndex = 7f)
+                }
+                MarkerComposable(keys = arrayOf<Any>(aviso.id, seleccionado, grupo.size),
+                    state = MarkerState(position = aviso.coordenada), title = etiquetaMotivo(motivo),
+                    snippet = aviso.place, zIndex = 10f,
+                    onClick = { abrir(); true }) {
+                    Box(Modifier.size(if (seleccionado) 42.dp else 34.dp).clip(CircleShape).background(colorMotivo(motivo)),
+                        contentAlignment = Alignment.Center) {
+                        Icon(iconoMotivo(motivo), etiquetaMotivo(motivo), tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
             // Marcador de referencia: campus UTP (con punto rojo si el modo
             // Buses UTP está activo) o la sede de trabajo elegida.
             if (vm.utpComoReferencia) {
@@ -517,8 +563,9 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
             // Viaje activo: el mapa dibuja el recorrido DECLARADO con doble
             // trazo (blanco grueso + primario), como el TransitMapCanvas iOS.
             rutaViaje?.let { rv ->
-                Polyline(points = rv.shape, color = AppSurface, width = 10f, zIndex = 3f)
-                Polyline(points = rv.shape, color = AppPrimary, width = 7f, zIndex = 4f)
+                val vigente = catalogoAvisos[rv.routeId]?.let { RecorridoVigente.aplicar(avisos, it).shape } ?: rv.shape
+                Polyline(points = vigente, color = AppSurface, width = 10f, zIndex = 3f)
+                Polyline(points = vigente, color = AppPrimary, width = 7f, zIndex = 4f)
             }
         }
 
@@ -871,14 +918,14 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
     if (showReportarSheet) {
         com.example.rutautpnative.ui.components.ReportarIncidenteSheet(
             onDismiss = { showReportarSheet = false },
-            onAbrirCambios = { showReportarSheet = false; mostrarCambiosRuta = true }
+            onAbrirCambios = { showReportarSheet = false; grupoAvisos = emptySet(); mostrarCambiosRuta = true }
         )
     }
 
     // Cambios de ruta (Fase 8): obras/cierre/desvio confirmados por la
     // comunidad via MQTT (dos cuentas, 15 min de vigencia).
     if (mostrarCambiosRuta) {
-        RouteChangesSheet(rutaInicial = router.cambioRutaPendiente, onDismiss = { mostrarCambiosRuta = false; router.cambioRutaPendiente = null; router.consultaCambiosPendiente = false })
+        RouteChangesSheet(rutaInicial = router.cambioRutaPendiente, avisoIds = grupoAvisos, onDismiss = { mostrarCambiosRuta = false; grupoAvisos = emptySet(); router.cambioRutaPendiente = null; router.consultaCambiosPendiente = false })
     }
 
     //----"Elegir en el mapa" (Fase 4): picker a pantalla completa +----
