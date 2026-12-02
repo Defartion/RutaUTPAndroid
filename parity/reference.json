@@ -5,7 +5,7 @@
     "ios": {
       "url": "https://github.com/JDiazD33/RutaUTP.git",
       "branch": "main",
-      "commit": "a1d10e526392077c5aaf301ff5e27544e965f65e"
+      "commit": "d2a5fed82e3e4e8c3d42c90b68100f32f6ab5d41"
     },
     "android": {
       "url": "https://github.com/Defartion/RutaUTPAndroid.git",
@@ -132,7 +132,7 @@
     {
       "androidPath": "app/src/main/assets/traducciones.json",
       "iosPath": "RutaUTP/Localization/Traducciones.json",
-      "sha256": "ce10745853f6b9f71cba55d34454980321d78731af893d972a3f0aebf3e7fd5e",
+      "sha256": "b87bf1e1a40d3a855017137b3d50e743b49180f79a2af06098cfed6d5da8fb73",
       "hashMode": "lf"
     },
     {
@@ -661,7 +661,7 @@
     }
   ],
   "backendContracts": {
-    "referenceCommit": "a1d10e526392077c5aaf301ff5e27544e965f65e",
+    "referenceCommit": "d2a5fed82e3e4e8c3d42c90b68100f32f6ab5d41",
     "vehiclePosition": {
       "schemaVersions": [
         2,

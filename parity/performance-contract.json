@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "referenceIosCommit": "a1d10e526392077c5aaf301ff5e27544e965f65e",
+  "referenceIosCommit": "d2a5fed82e3e4e8c3d42c90b68100f32f6ab5d41",
   "baselineCommit": "08ba24a96017cc135511c689652977cde80a39f7",
   "minimumVehicles": 1000,
   "minimumSamples": 5,

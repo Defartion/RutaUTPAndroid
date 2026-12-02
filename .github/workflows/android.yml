@@ -108,7 +108,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: JDiazD33/RutaUTP
-          ref: a1d10e526392077c5aaf301ff5e27544e965f65e
+          ref: d2a5fed82e3e4e8c3d42c90b68100f32f6ab5d41
           path: app/build/backend-ios-reference
           persist-credentials: false
       - name: Preparar Python

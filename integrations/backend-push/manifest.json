@@ -1,5 +1,5 @@
 {
-  "referenceIosCommit": "a1d10e526392077c5aaf301ff5e27544e965f65e",
+  "referenceIosCommit": "d2a5fed82e3e4e8c3d42c90b68100f32f6ab5d41",
   "upstreamFiles": [
     {
       "path": "backend/rutautp_backend/push_config.py",
@@ -47,7 +47,7 @@
     },
     {
       "path": "parity/push-contract.json",
-      "sha256": "c63e3d16d77a1c740c36ee3db0dbf78c5b801e3aedc1f96ccd8098493cf2488c",
+      "sha256": "0d1e6c0d5c8678bda0f03bf34013b0869ee3ca63c87ee3de825e2cf3c32453b6",
       "hashMode": "lf"
     }
   ]
