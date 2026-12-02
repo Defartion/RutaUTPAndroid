@@ -4,6 +4,16 @@ package com.example.rutautpnative.data.gtfs
 // Lógica pura para interpretar los nombres del feed (route_short_name y
 // route_long_name). Portada de `GTFSNombreParser` (iOS).
 object GTFSNombreParser {
+    /// Nombre de un paradero tal como está en el feed, o null si el feed no
+    /// le da nombre («innominada», «s/n»…), como nombreRegistrado de iOS.
+    fun nombreRegistrado(nombre: String): String? {
+        val limpio = nombre.trim()
+        val normalizado = java.text.Normalizer.normalize(limpio.lowercase(java.util.Locale.forLanguageTag("es-PE")), java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+        val sinNombre = setOf("", "innominada", "innominado", "inominada", "inominado", "unnamed", "sin nombre", "s/n")
+        return if (normalizado in sinNombre) null else limpio
+    }
+
 
     //----Resultado de separar línea/variante----
     data class LineaYVariante(

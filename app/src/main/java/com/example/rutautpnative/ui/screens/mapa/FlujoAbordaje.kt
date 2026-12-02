@@ -126,6 +126,7 @@ fun TarjetaInvitacionAbordaje(onConfirmarAbordo: () -> Unit, modifier: Modifier 
 @Composable
 fun HojaConfirmacionAbordaje(
     rutaSugeridaID: String?,
+    itinerario: com.example.rutautpnative.data.routing.TransitPlanner.Plan? = null,
     onRecordarMasTarde: () -> Unit,
     onCerrar: () -> Unit
 ) {
@@ -135,6 +136,7 @@ fun HojaConfirmacionAbordaje(
         if (eligiendoLinea) {
             ContenidoSeleccionViaje(
                 rutaSugeridaID = rutaSugeridaID,
+                itinerario = itinerario,
                 onComenzar = { onCerrar() },
                 onCancelar = { eligiendoLinea = false }
             )
@@ -204,6 +206,8 @@ fun HojaConfirmacionAbordaje(
 @Composable
 fun ContenidoSeleccionViaje(
     rutaSugeridaID: String?,
+    /// Viaje planificado: su paradero sirve de subida si la ubicación no sirve.
+    itinerario: com.example.rutautpnative.data.routing.TransitPlanner.Plan? = null,
     onComenzar: () -> Unit,
     onCancelar: () -> Unit
 ) {
@@ -226,8 +230,12 @@ fun ContenidoSeleccionViaje(
     var mostrarMapaSubida by remember { mutableStateOf(false) }
     var mostrarConsentimiento by remember { mutableStateOf(false) }
     var tareaDireccion by remember { mutableStateOf<Job?>(null) }
-    /// El punto vino de la ubicación actual, no de una elección en el mapa.
-    var puntoEsUbicacionActual by remember { mutableStateOf(false) }
+    /// De dónde salió un punto que la persona no eligió en el mapa; null si lo
+    /// eligió en el mapa o si todavía no hay punto (d2a5fed de iOS).
+    var origenPunto by remember { mutableStateOf<OrigenPuntoAutomatico?>(null) }
+    /// La ubicación actual quedó lejos de la línea: la nota explica por qué no
+    /// se marcó, en lugar de prometer que se usará.
+    var distanciaUbicacionALinea by remember { mutableStateOf<Double?>(null) }
     /// La persona quitó el punto: no volver a poner su ubicación actual.
     var puntoQuitado by remember { mutableStateOf(false) }
     /// «Comenzar a ayudar» espera unos segundos una ubicación para la subida.
@@ -249,13 +257,51 @@ fun ContenidoSeleccionViaje(
 
     /// Guarda la ubicación actual como subida si la persona no eligió otra y la
     /// lectura queda junto a la línea: lejos de ella no se sube a este micro.
-    fun usarUbicacionActual(lectura: LatLng, ruta: RutaGTFS, escribirReferencia: Boolean) {
-        if (puntoSubida != null || puntoQuitado || seleccionada?.id != ruta.id || !puntoJuntoALinea(lectura, ruta)) return
+    fun usarUbicacionActual(lectura: LatLng, ruta: RutaGTFS, escribirReferencia: Boolean): Boolean {
+        if (puntoSubida != null || puntoQuitado || seleccionada?.id != ruta.id) return false
+        val distancia = distanciaALinea(lectura, ruta)
+        if (distancia == null || distancia > DISTANCIA_MAXIMA_SUBIDA_M) {
+            distanciaUbicacionALinea = distancia
+            return false
+        }
         val punto = PuntoSubida(lectura.latitude, lectura.longitude)
         puntoSubida = punto
-        puntoEsUbicacionActual = true
+        origenPunto = OrigenPuntoAutomatico.UBICACION_ACTUAL
+        distanciaUbicacionALinea = null
         // Nunca reemplazar una referencia escrita por la persona.
         if (escribirReferencia && lugarSubida.isBlank()) escribirDireccion(punto)
+        return true
+    }
+
+    /// Paradero donde el viaje planificado sube a esta línea, también en el transbordo.
+    fun paraderoPlanificado(ruta: RutaGTFS): com.example.rutautpnative.data.gtfs.ParaderoGTFS? {
+        val plan = itinerario ?: return null
+        if (plan.ruta.id == ruta.id) return plan.board
+        return plan.transbordo?.takeIf { it.ruta.id == ruta.id }?.board
+    }
+
+    /// Con un viaje planificado, su paradero queda como subida cuando la
+    /// ubicación actual no sirve: lejos de la línea, imprecisa o sin permiso.
+    /// Está sobre la línea y es donde la guía indicó subir.
+    fun usarParaderoPlanificado(ruta: RutaGTFS, escribirReferencia: Boolean) {
+        if (puntoSubida != null || puntoQuitado || seleccionada?.id != ruta.id) return
+        val paradero = paraderoPlanificado(ruta) ?: return
+        val punto = PuntoSubida(paradero.lat, paradero.lon)
+        puntoSubida = punto
+        origenPunto = OrigenPuntoAutomatico.PARADERO_DEL_VIAJE
+        // Nunca reemplazar una referencia escrita por la persona.
+        if (lugarSubida.isNotBlank()) return
+        val nombre = com.example.rutautpnative.data.gtfs.GTFSNombreParser.nombreRegistrado(paradero.nombre)
+        if (nombre != null) {
+            tareaDireccion?.cancel()
+            lugarSubida = nombre.take(120)
+        } else if (escribirReferencia) escribirDireccion(punto)
+    }
+
+    /// La ubicación actual si sirve como subida; si no, el paradero del viaje.
+    fun usarPuntoAutomatico(lectura: LatLng?, ruta: RutaGTFS, escribirReferencia: Boolean) {
+        if (lectura != null && usarUbicacionActual(lectura, ruta, escribirReferencia)) return
+        usarParaderoPlanificado(ruta, escribirReferencia)
     }
 
     /// Mientras llegaba la ubicación pudo cambiar la línea: entonces no empieza.
@@ -277,15 +323,24 @@ fun ContenidoSeleccionViaje(
     /// empieza igual: la subida nunca bloquea la contribución.
     fun comenzarViaje(ruta: RutaGTFS) {
         if (esperandoUbicacion) return
-        if (!(puntoSubida == null && !puntoQuitado) || !UbicacionPuntual.precisaConcedida(contexto)) {
+        if (!(puntoSubida == null && !puntoQuitado)) {
             iniciarViaje(ruta)
+            return
+        }
+        // Con viaje planificado no se espera al GPS: sin una lectura reciente,
+        // su paradero sirve de inmediato.
+        if (!UbicacionPuntual.precisaConcedida(contexto) || paraderoPlanificado(ruta) != null) {
+            scope.launch {
+                usarPuntoAutomatico(UbicacionPuntual.reciente(contexto), ruta, escribirReferencia = false)
+                iniciarViaje(ruta)
+            }
             return
         }
         esperandoUbicacion = true
         tareaInicio = scope.launch {
             val lectura = UbicacionPuntual.obtener(contexto, timeoutMs = 4_000)
             esperandoUbicacion = false
-            lectura?.let { usarUbicacionActual(it, ruta, escribirReferencia = false) }
+            usarPuntoAutomatico(lectura, ruta, escribirReferencia = false)
             iniciarViaje(ruta)
         }
     }
@@ -298,11 +353,14 @@ fun ContenidoSeleccionViaje(
         esperandoUbicacion = false
         puntoSubida = null
         lugarSubida = ""
-        puntoEsUbicacionActual = false
+        origenPunto = null
+        distanciaUbicacionALinea = null
         puntoQuitado = false
         val ruta = seleccionada ?: return@LaunchedEffect
-        val lectura = UbicacionPuntual.obtener(contexto, timeoutMs = 8_000) ?: return@LaunchedEffect
-        usarUbicacionActual(lectura, ruta, escribirReferencia = true)
+        // Con viaje planificado no se espera al GPS (d2a5fed de iOS).
+        val lectura = if (paraderoPlanificado(ruta) != null) UbicacionPuntual.reciente(contexto)
+            else UbicacionPuntual.obtener(contexto, timeoutMs = 8_000)
+        usarPuntoAutomatico(lectura, ruta, escribirReferencia = true)
     }
 
     LaunchedEffect(Unit) {
@@ -504,7 +562,10 @@ fun ContenidoSeleccionViaje(
                         else L.t("Ver o cambiar el punto", "View or change point"),
                         style = BodyMdMedium, color = AppPrimary
                     )
-                    if (puntoEsUbicacionActual) Text(L.t("Tu ubicación actual", "Your current location"), style = BodyXs, color = OnSurfaceVariant)
+                    origenPunto?.let { origen ->
+                        Text(if (origen == OrigenPuntoAutomatico.UBICACION_ACTUAL) L.t("Tu ubicación actual", "Your current location")
+                            else L.t("Paradero de tu viaje", "Your trip's stop"), style = BodyXs, color = OnSurfaceVariant)
+                    }
                 }
             }
             if (puntoSubida != null) {
@@ -517,7 +578,7 @@ fun ContenidoSeleccionViaje(
                         tareaDireccion?.cancel()
                         puntoSubida = null
                         lugarSubida = ""
-                        puntoEsUbicacionActual = false
+                        origenPunto = null
                         puntoQuitado = true
                     }) {
                         Text(L.t("Quitar", "Remove"), style = BodyXs, color = AppError)
@@ -540,7 +601,16 @@ fun ContenidoSeleccionViaje(
                 textStyle = BodyMd.copy(color = OnSurface)
             )
             Text(
-                if (puntoEsUbicacionActual || (necesitaPuntoAutomatico && UbicacionPuntual.precisaConcedida(contexto))) L.t(
+                // Nunca promete la ubicación actual si ya quedó descartada por estar
+                // lejos de la línea.
+                if (origenPunto == OrigenPuntoAutomatico.PARADERO_DEL_VIAJE) L.t(
+                    "Marcamos el paradero de tu viaje. Si subiste en otro lugar, cámbialo en el mapa. Se guarda solo en tu teléfono.",
+                    "We marked your trip's stop. If you boarded somewhere else, change it on the map. It's saved only on your phone."
+                ) else if (necesitaPuntoAutomatico && distanciaUbicacionALinea != null) L.f(
+                    "Estás a {0} de esta línea, así que no marcamos tu ubicación. Marca en el mapa dónde subiste.",
+                    "You're {0} from this line, so we didn't mark your location. Mark on the map where you boarded.",
+                    distanciaLegible(distanciaUbicacionALinea!!)
+                ) else if (origenPunto == OrigenPuntoAutomatico.UBICACION_ACTUAL || (necesitaPuntoAutomatico && UbicacionPuntual.precisaConcedida(contexto))) L.t(
                     "Si no marcas otro lugar, tu ubicación actual queda como punto de subida. Se guarda solo en tu teléfono.",
                     "If you don't mark another place, your current location becomes your boarding point. It's saved only on your phone."
                 ) else L.t(
@@ -619,7 +689,7 @@ fun ContenidoSeleccionViaje(
             puntoInicial = puntoSubida,
             onConfirmar = { nuevo ->
                 puntoSubida = nuevo
-                puntoEsUbicacionActual = false
+                origenPunto = null
                 mostrarMapaSubida = false
                 escribirDireccion(nuevo)
             },
@@ -730,10 +800,26 @@ internal fun SelectorSegundoPlano() {
     )
 }
 
+/// De dónde salió un punto de subida que la persona no eligió en el mapa.
+internal enum class OrigenPuntoAutomatico { UBICACION_ACTUAL, PARADERO_DEL_VIAJE }
+
+internal const val DISTANCIA_MAXIMA_SUBIDA_M = 200.0
+
+/// Distancia del punto a la línea; null si no se puede proyectar.
+internal fun distanciaALinea(punto: LatLng, ruta: RutaGTFS): Double? =
+    com.example.rutautpnative.data.geo.PolylineMatching.proyectarEnShape(punto, ruta.shape)?.distanciaM
+
 /// Un punto describe una subida solo a 200 m o menos de la línea, la misma
 /// regla del mapa de subida (distanciaExcesiva de BoardingPointMap iOS).
 internal fun puntoJuntoALinea(punto: LatLng, ruta: RutaGTFS): Boolean =
-    com.example.rutautpnative.data.geo.PolylineMatching.proyectarEnShape(punto, ruta.shape)?.distanciaM?.let { it <= 200 } == true
+    distanciaALinea(punto, ruta)?.let { it <= DISTANCIA_MAXIMA_SUBIDA_M } == true
+
+/// Distancia a la línea en el idioma activo: metros o kilómetros con un decimal.
+internal fun distanciaLegible(metros: Double): String {
+    val formato = java.text.NumberFormat.getNumberInstance(java.util.Locale.forLanguageTag(L.codigo))
+    return if (metros < 1000) "${kotlin.math.round(metros).toInt()} m"
+    else formato.apply { maximumFractionDigits = 1; minimumFractionDigits = 0 }.format(metros / 1000) + " km"
+}
 
 /// Mapa del punto de subida (BoardingPointMap iOS): shape de la linea, tocar
 /// para colocar el punto, "marcar mi ubicacion actual" y "Usar este punto".

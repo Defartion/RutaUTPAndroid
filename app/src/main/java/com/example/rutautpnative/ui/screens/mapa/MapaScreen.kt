@@ -1058,6 +1058,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
     if (mostrarConfirmacionAbordo) {
         HojaConfirmacionAbordaje(
             rutaSugeridaID = vm.itinerario?.ruta?.id,
+            itinerario = vm.itinerario,
             onRecordarMasTarde = { programarPreguntaViaje(120) },
             onCerrar = { mostrarConfirmacionAbordo = false }
         )

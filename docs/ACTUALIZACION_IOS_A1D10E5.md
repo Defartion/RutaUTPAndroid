@@ -55,3 +55,10 @@ Validación: compilación y pruebas en la integración continua al subir la fase
 ## Cierre
 
 Los 12 commits de iOS posteriores a `fc8563a`, hasta `a1d10e5`, quedan adaptados en las fases 7 a 9. Falta comprobarlos en un teléfono, igual que el balanceo de las burbujas de negocios (fase 4).
+
+## Fase 10 — Paradero del viaje como punto de subida (iOS d2a5fed)
+
+- Con un viaje planificado, si la ubicación actual está a más de 200 m de la línea, es imprecisa o falta el permiso, «¿Dónde subiste?» marca el paradero donde la guía sube a ese micro, también el del transbordo. Muestra «Paradero de tu viaje» y escribe el nombre del paradero como referencia, salvo que el feed no le dé nombre (`GTFSNombreParser.nombreRegistrado`).
+- Con viaje planificado ya no se espera al GPS (hasta 8 s al elegir la línea, 4 s al comenzar): sin una lectura reciente, el paradero sirve de inmediato.
+- Sin viaje planificado y lejos de la línea, la nota dice a qué distancia está la persona en lugar de prometer que se usará su ubicación (`distanciaLegible`).
+- La referencia fijada pasa a `d2a5fed` con su catálogo de traducciones; el backend no cambia. El cambio del README de iOS (esquemas de Xcode) no aplica a Android.
