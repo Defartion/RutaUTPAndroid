@@ -331,46 +331,6 @@ private fun NotificacionesSheet(onDismiss: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CiudadSheet(onDismiss: () -> Unit) {
-    var ciudadSeleccionada by remember { mutableStateOf("Trujillo") }
-    val ciudades = listOf("Lima", "Chiclayo", "Piura", "Cuzco", "Arequipa")
-
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = AppSurface) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            SheetHeader(Icons.Filled.LocationCity, Secondary, L.t("Ciudad", "City"))
-            Spacer(Modifier.height(8.dp))
-            Text(L.t("Selecciona tu ciudad para ver rutas y paraderos actualizados.", "Select your city to see updated routes and stops."), style = BodySm, color = OnSurfaceVariant)
-            Spacer(Modifier.height(16.dp))
-            ciudades.forEach { ciudad ->
-                val isSelected = ciudad == ciudadSeleccionada
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (isSelected) PrimaryContainer.copy(alpha = 0.2f) else SurfaceContainerLow)
-                        .clickable { ciudadSeleccionada = ciudad }
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Filled.Business, null, tint = if (isSelected) AppPrimary else OnSurfaceVariant, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Text(ciudad, style = BodyMdMedium, color = OnSurface, modifier = Modifier.weight(1f))
-                    if (isSelected) Icon(Icons.Filled.CheckCircle, null, tint = AppPrimary, modifier = Modifier.size(18.dp))
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Info, null, tint = OnSurfaceVariant, modifier = Modifier.size(14.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(L.t("Pronto añadiremos más ciudades.", "We'll add more cities soon."), style = BodyXs, color = OnSurfaceVariant)
-            }
-            Spacer(Modifier.height(24.dp))
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 private fun AjustesSheet(onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     // Conectado a TemaStore (persistido): es el ÚNICO control de tema real,
