@@ -3787,6 +3787,20 @@
       "pt-BR": "Envie um ponto fixo do Google Maps.",
       "de": "Sende einen festen Punkt aus Google Maps.",
       "zh-Hans": "发送 Google 地图上的固定位置。"
+    },
+    "Bloqueadas por Android": {
+      "en": "Blocked by Android",
+      "fr": "Bloquées par Android",
+      "pt-BR": "Bloqueadas pelo Android",
+      "de": "Von Android blockiert",
+      "zh-Hans": "已被 Android 阻止"
+    },
+    "Prueba": {
+      "en": "Test",
+      "fr": "Test",
+      "pt-BR": "Teste",
+      "de": "Test",
+      "zh-Hans": "测试"
     }
   }
 }
