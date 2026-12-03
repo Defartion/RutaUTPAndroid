@@ -3801,6 +3801,20 @@
       "pt-BR": "Teste",
       "de": "Test",
       "zh-Hans": "测试"
+    },
+    "Guarda un lugar o elige tu sede para crear un recordatorio.": {
+      "en": "Save a place or choose your workplace to create a reminder.",
+      "fr": "Enregistrez un lieu ou choisissez votre site pour créer un rappel.",
+      "pt-BR": "Salve um lugar ou escolha sua sede para criar um lembrete.",
+      "de": "Speichern Sie einen Ort oder wählen Sie Ihren Standort, um eine Erinnerung zu erstellen.",
+      "zh-Hans": "保存一个地点或选择你的工作地点以创建提醒。"
+    },
+    "La franja debe terminar después de empezar.": {
+      "en": "The window must end after it starts.",
+      "fr": "La plage doit se terminer après son début.",
+      "pt-BR": "A faixa deve terminar depois de começar.",
+      "de": "Das Zeitfenster muss nach seinem Beginn enden.",
+      "zh-Hans": "时段的结束时间必须晚于开始时间。"
     }
   }
 }
