@@ -3815,6 +3815,20 @@
       "pt-BR": "A faixa deve terminar depois de começar.",
       "de": "Das Zeitfenster muss nach seinem Beginn enden.",
       "zh-Hans": "时段的结束时间必须晚于开始时间。"
+    },
+    "Expandido": {
+      "en": "Expanded",
+      "fr": "Développé",
+      "pt-BR": "Expandido",
+      "de": "Ausgeklappt",
+      "zh-Hans": "已展开"
+    },
+    "Contraído": {
+      "en": "Collapsed",
+      "fr": "Réduit",
+      "pt-BR": "Recolhido",
+      "de": "Eingeklappt",
+      "zh-Hans": "已收起"
     }
   }
 }

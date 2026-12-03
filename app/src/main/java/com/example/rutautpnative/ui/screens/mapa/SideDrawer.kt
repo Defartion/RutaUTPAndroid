@@ -180,22 +180,14 @@ fun SideDrawer(router: AppRouter, onClose: () -> Unit) {
         }
     }
 
-    if (showLogoutConfirm) {
-        AlertDialog(
-            onDismissRequest = { showLogoutConfirm = false },
-            title = { Text(L.t("¿Te vas?", "Leaving?")) },
-            text = { Text(L.t("Tendrás que volver a iniciar sesión para usar la app.", "You'll need to log in again to use the app.")) },
-            confirmButton = {
-                TextButton(onClick = {
-                    PassiveTrackingCoordinator.setContribucionActivada(false)
-                    showLogoutConfirm = false; cerrar()
-                }) {
-                    Text(L.t("Cerrar sesión", "Log out"), color = AppPrimary)
-                }
-            },
-            dismissButton = { TextButton(onClick = { showLogoutConfirm = false }) { Text(L.t("Cancelar", "Cancel")) } }
-        )
-    }
+    // La confirmación final vive dentro de la hoja (CerrarSesionSheet de iOS).
+    if (showLogoutConfirm) CerrarSesionSheet(
+        onCancelar = { showLogoutConfirm = false },
+        onConfirmar = {
+            PassiveTrackingCoordinator.setContribucionActivada(false)
+            showLogoutConfirm = false; cerrar()
+        }
+    )
 }
 
 enum class DrawerSheet { IDIOMA, NOTIFICACIONES, CIUDAD, AJUSTES, SOPORTE, SOBRE_NOSOTROS, DATOS_PERSONALES }
@@ -269,158 +261,5 @@ private fun FilaMenu(icono: ImageVector, titulo: String, detalle: String? = null
             detalle?.let { Text(it, style = BodySm, color = OnSurfaceVariant) }
         }
         Icon(Icons.Filled.ChevronRight, null, tint = OnSurfaceVariant.copy(alpha = .6f), modifier = Modifier.size(18.dp))
-    }
-}
-
-// Paneles de notificaciones
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun NotificacionesSheet(onDismiss: () -> Unit) {
-    var notifOn by remember { mutableStateOf(true) }
-    var pausaSeleccionada by remember { mutableStateOf<String?>(null) }
-    val pausas = listOf(
-        L.t("30 minutos", "30 minutes"),
-        L.t("1 hora", "1 hour"),
-        L.t("3 horas", "3 hours"),
-        L.t("Indefinido", "Indefinitely")
-    )
-
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = AppSurface) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            SheetHeader(Icons.Filled.Notifications, Tertiary, L.t("Notificaciones", "Notifications"))
-            Spacer(Modifier.height(16.dp))
-            Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = SurfaceContainerLow)) {
-                Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(L.t("Activar notificaciones", "Enable notifications"), style = BodyMdMedium, color = OnSurface)
-                        Text(L.t("Recibe alertas de rutas y reportes", "Get route and report alerts"), style = BodySm, color = OnSurfaceVariant)
-                    }
-                    Switch(checked = notifOn, onCheckedChange = { notifOn = it }, colors = SwitchDefaults.colors(checkedTrackColor = AppPrimary))
-                }
-            }
-            if (notifOn) {
-                Spacer(Modifier.height(16.dp))
-                Text(L.t("PAUSAR NOTIFICACIONES", "PAUSE NOTIFICATIONS"), style = LabelCapsMd, color = OnSurfaceVariant)
-                Spacer(Modifier.height(8.dp))
-                pausas.forEach { pausa ->
-                    val isSelected = pausaSeleccionada == pausa
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (isSelected) PrimaryContainer.copy(alpha = 0.3f) else SurfaceContainerLow)
-                            .clickable { pausaSeleccionada = if (isSelected) null else pausa }
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            if (isSelected) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
-                            null, tint = if (isSelected) AppPrimary else OnSurfaceVariant, modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(pausa, style = BodyMd, color = OnSurface, modifier = Modifier.weight(1f))
-                        if (pausa == L.t("Indefinido", "Indefinitely")) Icon(Icons.Filled.Bedtime, null, tint = Secondary, modifier = Modifier.size(16.dp))
-                    }
-                    Spacer(Modifier.height(8.dp))
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SoporteSheet(onDismiss: () -> Unit) {
-    val faqs = listOf(
-        Triple(Icons.Filled.Warning,    L.t("¿Cómo reporto un incidente?", "How do I report an incident?"),
-                                            L.t("Toca el botón REPORTAR en el mapa o en Seguridad y describe la situación.", "Tap the REPORT button on the map or in Safety and describe the situation.")),
-        Triple(Icons.Filled.Bookmark,   L.t("¿Cómo guardo un lugar?", "How do I save a place?"),
-                                            L.t("En la pantalla de Guardado, presiona + Añadir y completa los datos.", "On the Saved screen, tap + Add and fill in the details.")),
-        Triple(Icons.Filled.LocationOn, L.t("¿Cómo cambio mi destino?", "How do I change my destination?"),
-                                            L.t("En el mapa, toca los chips de Casa / UTP / Trabajo para cambiar rápido.", "On the map, tap the Home / UTP / Work chips to change quickly.")),
-        Triple(Icons.Filled.Refresh,    L.t("¿Cómo actualizo una ruta?", "How do I update a route?"),
-                                            L.t("Las rutas se actualizan automáticamente cada pocos segundos.", "Routes update automatically every few seconds."))
-    )
-
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = AppSurface) {
-        Column(modifier = Modifier.padding(20.dp).verticalScroll(rememberScrollState())) {
-            SheetHeader(Icons.Filled.Headphones, Secondary, L.t("Soporte", "Support"))
-            Spacer(Modifier.height(16.dp))
-            Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = AppPrimary)) {
-                Icon(Icons.Filled.Message, null, tint = Color.White)
-                Spacer(Modifier.width(8.dp))
-                Text(L.t("Contactar Soporte Técnico", "Contact Technical Support"), style = HeadlineSm, color = Color.White)
-            }
-            Spacer(Modifier.height(16.dp))
-            Text(L.t("PREGUNTAS FRECUENTES", "FREQUENTLY ASKED QUESTIONS"), style = LabelCapsMd, color = OnSurfaceVariant)
-            Spacer(Modifier.height(8.dp))
-            faqs.forEach { (icon, pregunta, respuesta) ->
-                var expanded by remember { mutableStateOf(false) }
-                Card(shape = RoundedCornerShape(10.dp), colors = CardDefaults.cardColors(containerColor = SurfaceContainerLow), modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(icon, null, tint = AppPrimary, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(pregunta, style = BodyMdMedium, color = OnSurface, modifier = Modifier.weight(1f))
-                            Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, tint = OnSurfaceVariant)
-                        }
-                        if (expanded) {
-                            Spacer(Modifier.height(8.dp))
-                            Text(respuesta, style = BodySm, color = OnSurfaceVariant)
-                        }
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-            Spacer(Modifier.height(24.dp))
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SobreNosotrosSheet(onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = AppSurface) {
-        Column(modifier = Modifier.padding(20.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                modifier = Modifier.size(96.dp).clip(CircleShape).background(Brush.linearGradient(listOf(AppPrimary, PrimaryContainer, Tertiary))),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Filled.DirectionsBus, null, tint = Color.White, modifier = Modifier.size(48.dp))
-            }
-            Spacer(Modifier.height(12.dp))
-            Text("Ruta UTP Trujillo", style = HeadlineMd, color = OnSurface)
-            Box(modifier = Modifier.clip(CircleShape).background(SurfaceContainerLow).padding(horizontal = 10.dp, vertical = 4.dp)) {
-                Text("v${com.example.rutautpnative.BuildConfig.VERSION_NAME} (${com.example.rutautpnative.BuildConfig.VERSION_CODE})", style = LabelCapsMd, color = OnSurfaceVariant)
-            }
-            Spacer(Modifier.height(20.dp))
-
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(L.t("SOBRE LA APP", "ABOUT THE APP"), style = LabelCapsMd, color = OnSurfaceVariant)
-                Spacer(Modifier.height(8.dp))
-                Text(L.t("Aplicación que ayuda a los estudiantes de la UTP Trujillo a encontrar rutas de micros y combis hacia el campus. Incluye lugares guardados, reportes comunitarios y seguimiento en tiempo real.", "An app that helps UTP Trujillo students find bus and combi routes toward campus. Includes saved places, community reports and real-time tracking."), style = BodyMd, color = OnSurface)
-                Spacer(Modifier.height(16.dp))
-                Text(L.t("EQUIPO DE DESARROLLO", "DEVELOPMENT TEAM"), style = LabelCapsMd, color = OnSurfaceVariant)
-                Spacer(Modifier.height(8.dp))
-                listOf(L.t("Diseño y desarrollo", "Design & development") to "Joaquín Díaz", L.t("Curso", "Course") to "Productos y Servicios - Ciclo 7", L.t("Institución", "Institution") to "UTP Trujillo").forEach { (rol, nombre) ->
-                    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                        Text(rol, style = BodySm, color = OnSurfaceVariant, modifier = Modifier.weight(1f))
-                        Text(nombre, style = BodySmMedium, color = OnSurface)
-                    }
-                }
-            }
-            Spacer(Modifier.height(32.dp))
-        }
-    }
-}
-
-@Composable
-private fun SheetHeader(icon: ImageVector, iconColor: Color, title: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(iconColor.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = iconColor, modifier = Modifier.size(20.dp))
-        }
-        Text(title, style = HeadlineMd, color = OnSurface)
     }
 }
