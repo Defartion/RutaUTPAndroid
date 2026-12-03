@@ -8,53 +8,51 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.rutautpnative.data.ContactoEmergencia
+import com.example.rutautpnative.data.ContactosEmergenciaStore
 import com.example.rutautpnative.data.PreferenciasPerfilStore
-import com.example.rutautpnative.data.Parentesco
 import com.example.rutautpnative.data.imagenes.ProfileImageStore
-import com.example.rutautpnative.ui.components.EditorEncuadre
-import com.example.rutautpnative.ui.components.OpcionFoto
-import com.example.rutautpnative.ui.components.rememberSelectorFoto
+import com.example.rutautpnative.model.afiliacionPerfil
+import com.example.rutautpnative.ui.components.*
 import com.example.rutautpnative.ui.idioma.L
 import com.example.rutautpnative.ui.theme.*
-import com.example.rutautpnative.model.afiliacionPerfil
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 
-//----Datos personales (puerto del DatosPersonalesSheet.swift)----
-// Ficha institucional de solo lectura, telefono y correo personales
-// editables (persisten), contacto de emergencia y foto de perfil con
-// editor de encuadre. Se abre desde el drawer (avatar con lapiz) y desde
-// Perfil -> Editar perfil.
+//----Datos personales (DatosPersonalesSheet de iOS)----
+// Vista de lectura por secciones: cabecera con foto, datos según la empresa,
+// datos de contacto y contactos de emergencia. El teléfono y el correo se
+// cambian en un editor aparte (EditorDatosPersonales) con validación; cerrar o
+// cancelar nunca escribe en las claves del perfil. Se abre desde el menú
+// lateral y desde Perfil.
 
-// Datos institucionales (demo, solo lectura — igual que iOS). La identidad
-// de muestra es CuentaPerfil; la empresa y la sede salen de la selección
-// compartida con el mapa (fc8563a de iOS).
+// Datos institucionales (demo, solo lectura, igual que iOS). La identidad de
+// muestra es CuentaPerfil; la empresa y la sede salen de la selección
+// compartida con el mapa.
 private const val CODIGO_UTP = "1234567"
 private const val DNI = "76543210"
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DatosPersonalesSheet(onCerrar: () -> Unit) {
     val contexto = LocalContext.current
@@ -75,265 +73,202 @@ fun DatosPersonalesSheet(onCerrar: () -> Unit) {
         if (it.tematica == TematicaEmpresa.UTP) L.t("Campus UTP Trujillo", "UTP Trujillo campus") else it.nombre
     } ?: L.t("Sin sede elegida", "No workplace selected")
 
-    // Foto de perfil persistida (fuente unica: ProfileImageStore).
+    // Foto de perfil persistida (fuente única: ProfileImageStore).
     var fotoPerfil by remember { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(ProfileImageStore.revision) {
-        fotoPerfil = ProfileImageStore.cargar(contexto)
-    }
+    LaunchedEffect(ProfileImageStore.revision) { fotoPerfil = ProfileImageStore.cargar(contexto) }
     var bitmapParaEncuadre by remember { mutableStateOf<Bitmap?>(null) }
-    val abrirSelectorFoto = rememberSelectorFoto(titulo = L.t("Foto de perfil", "Profile photo")) {
-        bitmapParaEncuadre = it
-    }
+    val abrirSelectorFoto = rememberSelectorFoto(titulo = L.t("Foto de perfil", "Profile photo")) { bitmapParaEncuadre = it }
     var mostrarFuenteFoto by remember { mutableStateOf(false) }
-
-    // Datos personales editables (espejos persistentes del store).
     var editandoDatos by remember { mutableStateOf(false) }
-    var telefonoInput by remember { mutableStateOf(PreferenciasPerfilStore.telefono) }
-    var correoInput by remember { mutableStateOf(PreferenciasPerfilStore.correoPersonal) }
-
-    // Contacto de emergencia.
     var ranuraEmergencia by remember { mutableStateOf<Int?>(null) }
-    var editandoEmergencia by remember { mutableStateOf(false) }
-    var emergenciaNombreInput by remember { mutableStateOf(PreferenciasPerfilStore.emergenciaNombre) }
-    var emergenciaParentescoInput by remember { mutableStateOf(PreferenciasPerfilStore.emergenciaParentesco) }
-    var emergenciaNumeroInput by remember { mutableStateOf(PreferenciasPerfilStore.emergenciaNumero) }
-    var mostrarParentescoPicker by remember { mutableStateOf(false) }
+    val textoGrande = LocalDensity.current.fontScale >= 1.5f
 
-    ModalBottomSheet(onDismissRequest = onCerrar, containerColor = AppSurface) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(L.t("Datos Personales", "Personal details"), style = HeadlineSm, color = OnSurface, modifier = Modifier.weight(1f))
-                TextButton(onClick = onCerrar) { Text(L.t("Cerrar", "Close")) }
-            }
-            Spacer(Modifier.height(12.dp))
-
-            //----Cabecera: foto + nombres + carrera + correo----
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Box {
-                    Box(
-                        modifier = Modifier
-                            .size(80.dp)
-                            .clip(CircleShape)
-                            .background(Brush.linearGradient(listOf(PrimaryFill, PrimaryContainer, PrimaryGradientEnd))),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        fotoPerfil?.let { foto ->
-                            Image(
-                                bitmap = foto.asImageBitmap(),
-                                contentDescription = L.t("Foto de perfil", "Profile photo"),
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        } ?: Text(cuenta.iniciales, style = HeadlineMd, color = OnPrimaryFill)
-                    }
-                    // Insignia de camara: elige camara, galeria o reencuadrar.
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .size(26.dp)
-                            .clip(CircleShape)
-                            .background(Color.White)
-                            .clickable { mostrarFuenteFoto = true },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Filled.CameraAlt, L.t("Cambiar foto de perfil", "Change profile photo"), tint = AppPrimary, modifier = Modifier.size(13.dp))
+    HojaMenu(L.t("Datos personales", "Personal details"), onCerrar) {
+        // Cabecera: foto (cambiar), logo de la empresa, nombre y afiliación.
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+            .background(Brush.linearGradient(listOf(AcentoInterfaz.copy(alpha = .14f), SuperficieAgrupada)))
+            .padding(16.dp)) {
+            val foto: @Composable () -> Unit = {
+                Box(Modifier.size(76.dp).clip(CircleShape).background(SuperficieAgrupada)
+                    .clickable(role = Role.Button) { AppHaptics.impacto(); mostrarFuenteFoto = true }
+                    .semantics { contentDescription = L.t("Cambiar foto de perfil", "Change profile photo") },
+                    contentAlignment = Alignment.Center) {
+                    fotoPerfil?.let { Image(it.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                        ?: Text(cuenta.iniciales, style = HeadlineMd, color = AcentoInterfaz)
+                    Box(Modifier.align(Alignment.BottomEnd).size(24.dp).clip(CircleShape).background(PrimaryFill), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.CameraAlt, null, tint = OnPrimaryFill, modifier = Modifier.size(13.dp))
                     }
                 }
+            }
+            val datos: @Composable () -> Unit = {
                 Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     com.example.rutautpnative.ui.screens.mapa.LogoEmpresa(empresa, Modifier.widthIn(max = 96.dp).height(24.dp))
-                    Text(cuenta.nombre, style = HeadlineSm, color = OnSurface)
+                    Text(cuenta.nombre, style = HeadlineMd, color = OnSurface)
                     Text(empresa.afiliacionPerfil, style = BodySm, color = OnSurfaceVariant)
                 }
             }
-            Spacer(Modifier.height(16.dp))
-
-            //----Cuadro institucional (solo lectura), según la empresa----
-            Text(tituloInstitucion.uppercase(), style = LabelCapsMd, color = OnSurfaceVariant, modifier = Modifier.semantics { heading() })
-            Spacer(Modifier.height(8.dp))
-            Card(
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceContainerLow)
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    if (empresa == TematicaEmpresa.UTP) {
-                        DatoFila(L.t("Carrera", "Degree program"), L.t("Ingeniería de Software", "Software Engineering"))
-                        DatoFila(L.t("Código UTP", "UTP code"), CODIGO_UTP)
-                        DatoFila(L.t("Modalidad", "Study mode"), L.t("Presencial", "In person"))
-                    }
-                    DatoFila(L.t("DNI", "ID number"), DNI)
-                    DatoFila(tituloSede, nombreSede)
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-
-            //----Teléfono y correo (editables, persisten)----
-            Text(L.t("CONTACTO", "CONTACT"), style = LabelCapsMd, color = OnSurfaceVariant)
-            Spacer(Modifier.height(8.dp))
-            if (!editandoDatos) {
-                DatoFila(L.t("Teléfono", "Phone"), PreferenciasPerfilStore.telefono)
-                if (correoUTP != null) DatoFila(L.t("Correo UTP de muestra", "Sample UTP email"), correoUTP)
-                else DatoFila(L.t("Correo personal", "Personal email"), PreferenciasPerfilStore.correoPersonal.ifBlank { L.t("Sin especificar", "Not specified") })
-                TextButton(onClick = {
-                    telefonoInput = PreferenciasPerfilStore.telefono
-                    correoInput = PreferenciasPerfilStore.correoPersonal
-                    editandoDatos = true
-                }) {
-                    Icon(Icons.Filled.Edit, null, tint = AppPrimary, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(L.t("Editar contacto", "Edit contact"), style = BodySmMedium, color = AppPrimary)
-                }
-            } else {
-                OutlinedTextField(
-                    value = telefonoInput,
-                    onValueChange = { telefonoInput = it.filter { c -> c.isDigit() }.take(9) },
-                    label = { Text(L.t("Teléfono, 9 dígitos", "Phone, 9 digits")) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
-                )
-                Spacer(Modifier.height(8.dp))
-                if (correoUTP == null) OutlinedTextField(
-                    value = correoInput,
-                    onValueChange = { correoInput = it },
-                    label = { Text(L.t("Correo personal", "Personal email")) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = { editandoDatos = false },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp)
-                    ) { Text(L.t("Cancelar", "Cancel")) }
-                    Button(
-                        onClick = {
-                            PreferenciasPerfilStore.establecerTelefono(telefonoInput)
-                            PreferenciasPerfilStore.establecerCorreoPersonal(correoInput)
-                            editandoDatos = false
-                        },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = AppPrimary)
-                    ) { Text(L.t("Guardar", "Save")) }
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-
-            ContactoEmergenciaCard(onEditar = { ranuraEmergencia = it })
-            Spacer(Modifier.height(16.dp))
-            Text(
-                L.t(
-                    "El contacto de emergencia se guarda solo en este teléfono.",
-                    "The emergency contact is saved on this phone only."
-                ),
-                style = BodyXs, color = OnSurfaceVariant
-            )
+            if (textoGrande) Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { foto(); datos() }
+            else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) { foto(); datos() }
         }
+
+        SeccionMenu(cabecera = tituloInstitucion) {
+            if (empresa == TematicaEmpresa.UTP) {
+                FilaDato(Icons.Outlined.School, L.t("Carrera", "Degree program"), L.t("Ingeniería de Software", "Software Engineering"))
+                DivisorSeccion(52)
+                FilaDato(Icons.Outlined.Tag, L.t("Código UTP", "UTP code"), CODIGO_UTP)
+                DivisorSeccion(52)
+                FilaDato(Icons.Outlined.People, L.t("Modalidad", "Study mode"), L.t("Presencial", "In person"))
+                DivisorSeccion(52)
+            }
+            FilaDato(Icons.Outlined.Badge, L.t("DNI", "ID number"), DNI)
+            DivisorSeccion(52)
+            FilaDato(Icons.Outlined.LocationOn, tituloSede, nombreSede)
+        }
+
+        SeccionMenu(cabecera = L.t("Datos de contacto", "Contact details")) {
+            FilaDato(Icons.Outlined.Phone, L.t("Teléfono", "Phone"), PreferenciasPerfilStore.telefono)
+            DivisorSeccion(52)
+            FilaDato(if (correoUTP == null) Icons.Outlined.Email else Icons.Outlined.Lock,
+                if (correoUTP == null) L.t("Correo personal", "Personal email") else L.t("Correo UTP de muestra", "Sample UTP email"),
+                correoUTP ?: PreferenciasPerfilStore.correoPersonal)
+            DivisorSeccion(52)
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { AppHaptics.impacto(); editandoDatos = true }
+                .padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(Icons.Filled.Edit, null, tint = AcentoInterfaz, modifier = Modifier.size(22.dp))
+                Text(L.t("Editar datos personales", "Edit personal details"), style = BodyMd, color = AcentoInterfaz)
+            }
+        }
+
+        val lista = ContactosEmergenciaStore.lista
+        SeccionMenu(cabecera = L.t("Contactos de emergencia", "Emergency contacts"),
+            pie = L.t("Hasta 3 contactos. Los mismos en Perfil, Seguridad y durante el viaje.", "Up to 3 contacts. The same in Profile, Safety and during your trip.")) {
+            lista.forEach { contacto ->
+                val detalle = listOfNotNull(contacto.relacion, contacto.numeroGuardado.ifEmpty { null }).joinToString(" · ")
+                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                    .clickable(role = Role.Button, onClickLabel = L.t("Editar contacto", "Edit contact")) { AppHaptics.impacto(); ranuraEmergencia = contacto.ranura }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(Icons.Outlined.AccountCircle, null, tint = AcentoInterfaz, modifier = Modifier.size(24.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(contacto.nombreVisible, style = BodyMd, color = OnSurface)
+                        if (detalle.isNotEmpty()) Text(detalle, style = BodyXs, color = OnSurfaceVariant)
+                    }
+                    Icon(Icons.Filled.ChevronRight, null, tint = OnSurfaceVariant.copy(alpha = .6f), modifier = Modifier.size(18.dp))
+                }
+                DivisorSeccion(52)
+            }
+            ContactosEmergenciaStore.siguienteRanuraLibre()?.let { libre ->
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { AppHaptics.impacto(); ranuraEmergencia = libre }
+                    .padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(Icons.Filled.PersonAdd, null, tint = AcentoInterfaz, modifier = Modifier.size(22.dp))
+                    Text(if (lista.isEmpty()) L.t("Añadir contacto", "Add contact") else L.t("Añadir otro contacto", "Add another contact"),
+                        style = BodyMd, color = AcentoInterfaz)
+                }
+            }
+        }
+    }
+
+    if (editandoDatos) EditorDatosPersonales(PreferenciasPerfilStore.telefono, PreferenciasPerfilStore.correoPersonal, correoUTP,
+        onCancelar = { editandoDatos = false }) { numero, correo ->
+        PreferenciasPerfilStore.establecerTelefono(numero)
+        correo?.let { PreferenciasPerfilStore.establecerCorreoPersonal(it) }
+        editandoDatos = false
     }
 
     ranuraEmergencia?.let { ranura -> ContactoEmergenciaSheet(ranura) { ranuraEmergencia = null } }
 
-    //----Dialogo de fuente de la foto (camara / galeria / reencuadrar)----
-    if (mostrarFuenteFoto) {
-        AlertDialog(
-            onDismissRequest = { mostrarFuenteFoto = false },
-            title = { Text(L.t("Foto de perfil", "Profile photo")) },
-            text = {
-                Column {
-                    OpcionFoto(Icons.Filled.CameraAlt, L.t("Tomar foto", "Take photo")) {
-                        mostrarFuenteFoto = false
-                        abrirSelectorFoto()   // el selector interno ofrece camara/galeria
-                    }
-                    OpcionFoto(Icons.Filled.PhotoLibrary, L.t("Elegir de galería", "Choose from gallery")) {
-                        mostrarFuenteFoto = false
-                        abrirSelectorFoto()
-                    }
-                    if (fotoPerfil != null) {
-                        OpcionFoto(Icons.Filled.Edit, L.t("Ajustar foto actual", "Adjust current photo")) {
-                            mostrarFuenteFoto = false
-                            fotoPerfil?.let { bitmapParaEncuadre = it }
-                        }
-                    }
+    //----Fuente de la foto (cámara, galería o reencuadrar)----
+    if (mostrarFuenteFoto) AlertDialog(
+        onDismissRequest = { mostrarFuenteFoto = false },
+        title = { Text(L.t("Foto de perfil", "Profile photo")) },
+        text = {
+            Column {
+                OpcionFoto(Icons.Filled.CameraAlt, L.t("Tomar foto", "Take photo")) { mostrarFuenteFoto = false; abrirSelectorFoto() }
+                OpcionFoto(Icons.Filled.PhotoLibrary, L.t("Elegir de galería", "Choose from gallery")) { mostrarFuenteFoto = false; abrirSelectorFoto() }
+                if (fotoPerfil != null) OpcionFoto(Icons.Filled.Edit, L.t("Ajustar foto actual", "Adjust current photo")) {
+                    mostrarFuenteFoto = false; fotoPerfil?.let { bitmapParaEncuadre = it }
                 }
-            },
-            confirmButton = {},
-            dismissButton = {}
-        )
-    }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = { mostrarFuenteFoto = false }) { Text(L.t("Cancelar", "Cancel")) } }
+    )
 
     //----Editor de encuadre circular (perfil)----
     bitmapParaEncuadre?.let { bitmap ->
-        EditorEncuadre(
-            bitmap = bitmap,
-            circular = true,
-            onGuardar = { recorte ->
-                ProfileImageStore.guardar(contexto, recorte)
-                bitmapParaEncuadre = null
-            },
-            onCancelar = { bitmapParaEncuadre = null }
-        )
+        EditorEncuadre(bitmap = bitmap, circular = true,
+            onGuardar = { recorte -> ProfileImageStore.guardar(contexto, recorte); bitmapParaEncuadre = null },
+            onCancelar = { bitmapParaEncuadre = null })
     }
+}
 
-    //----Selector de parentesco (ventanita del iOS)----
-    if (mostrarParentescoPicker) {
-        AlertDialog(
-            onDismissRequest = { mostrarParentescoPicker = false },
-            title = { Text(L.t("Parentesco", "Relationship")) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Parentesco.entries.forEach { opcion ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(
-                                    if (emergenciaParentescoInput == opcion.clave) PrimaryContainer.copy(alpha = 0.25f)
-                                    else SurfaceContainerLow
-                                )
-                                .clickable {
-                                    com.example.rutautpnative.ui.components.AppHaptics.seleccion()
-                                    emergenciaParentescoInput = opcion.clave
-                                }
-                                .padding(14.dp)
-                        ) {
-                            Icon(
-                                if (emergenciaParentescoInput == opcion.clave) Icons.Filled.CheckCircle else Icons.Filled.Call,
-                                null,
-                                tint = if (emergenciaParentescoInput == opcion.clave) AppPrimary else OnSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(opcion.label, style = BodyMd, color = OnSurface)
-                        }
-                        Spacer(Modifier.height(6.dp))
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { mostrarParentescoPicker = false }) { Text(L.t("Aceptar", "OK")) }
-            },
-            dismissButton = {
-                TextButton(onClick = { mostrarParentescoPicker = false }) { Text(L.t("Cancelar", "Cancel")) }
+/** Dato de solo lectura: icono, título pequeño y valor (fila de iOS). */
+@Composable
+private fun FilaDato(icono: ImageVector, titulo: String, valor: String) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics(mergeDescendants = true) {}.padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(icono, null, tint = AcentoInterfaz, modifier = Modifier.size(22.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(titulo, style = BodyXs, color = OnSurfaceVariant)
+            Text(valor.ifEmpty { L.t("Sin especificar", "Not specified") }, style = BodyMd, color = OnSurface)
+        }
+    }
+}
+
+//----Editor de teléfono y correo (EditorDatosPersonales de iOS)----
+// Borrador separado: cancelar o cerrar no guarda nada.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EditorDatosPersonales(telefonoInicial: String, correoInicial: String, correoUTP: String?,
+    onCancelar: () -> Unit, onGuardar: (String, String?) -> Unit) {
+    var telefono by remember { mutableStateOf(telefonoInicial) }
+    var correo by remember { mutableStateOf(correoInicial) }
+    val foco = LocalFocusManager.current
+    val numeroValido = ContactoEmergencia.telefonoValido(telefono)
+    val telefonoValido = telefono.isBlank() || numeroValido != null
+    val correoLimpio = correo.trim()
+    val correoValido = correoLimpio.isEmpty() || Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").matches(correoLimpio)
+    val puedeGuardar = telefonoValido && (correoUTP != null || correoValido)
+    ModalBottomSheet(onDismissRequest = onCancelar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = AppBackground) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onCancelar) { Text(L.t("Cancelar", "Cancel"), color = AcentoInterfaz) }
+            Text(L.t("Editar datos personales", "Edit personal details"), style = HeadlineXs, color = OnSurface, textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f).then(recordarFocoDeTitulo()))
+            TextButton(onClick = {
+                foco.clearFocus()
+                onGuardar(numeroValido ?: "", if (correoUTP == null) correoLimpio else null)
+                AppHaptics.exito()
+            }, enabled = puedeGuardar) { Text(L.t("Guardar", "Save"), style = BodyMdMedium, color = if (puedeGuardar) AcentoInterfaz else OnSurfaceVariant) }
+        }
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding()
+            .padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            SeccionMenu(cabecera = L.t("Teléfono", "Phone"),
+                pie = if (!telefonoValido) L.t("Ingresa un teléfono válido.", "Enter a valid phone number.") else null) {
+                CampoEditor(telefono, { telefono = it.take(40) }, L.t("Teléfono", "Phone"), Icons.Outlined.Phone, KeyboardType.Phone, ImeAction.Next, error = !telefonoValido)
             }
-        )
+            if (correoUTP != null) SeccionMenu(cabecera = L.t("Correo UTP de muestra", "Sample UTP email"),
+                pie = L.t("El correo institucional es de solo lectura.", "Your institutional email is read-only.")) {
+                FilaDato(Icons.Filled.Lock, L.t("Correo UTP de muestra", "Sample UTP email"), correoUTP)
+            } else SeccionMenu(cabecera = L.t("Correo personal", "Personal email"),
+                pie = if (!correoValido) L.t("Escribe un correo válido.", "Enter a valid email address.") else null) {
+                CampoEditor(correo, { correo = it.take(120) }, L.t("correo@ejemplo.com", "email@example.com"), Icons.Outlined.Email,
+                    KeyboardType.Email, ImeAction.Done, error = !correoValido, onListo = { foco.clearFocus() })
+            }
+            Text(L.t("Estos datos se guardan en este dispositivo.", "These details are saved on this device."), style = BodyXs,
+                color = OnSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
+        }
     }
 }
 
 @Composable
-private fun DatoFila(titulo: String, valor: String) {
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
-        Text(titulo, style = BodySm, color = OnSurfaceVariant, modifier = Modifier.weight(1f))
-        Text(valor, style = BodySmMedium, color = OnSurface)
-    }
+private fun CampoEditor(valor: String, onCambio: (String) -> Unit, etiqueta: String, icono: ImageVector, teclado: KeyboardType,
+    accion: ImeAction, error: Boolean, onListo: () -> Unit = {}) {
+    TextField(valor, onCambio, singleLine = true, isError = error,
+        placeholder = { Text(etiqueta) }, leadingIcon = { Icon(icono, null, tint = AcentoInterfaz) },
+        keyboardOptions = KeyboardOptions(keyboardType = teclado, imeAction = accion, autoCorrectEnabled = false),
+        keyboardActions = KeyboardActions(onDone = { onListo() }),
+        colors = TextFieldDefaults.colors(focusedContainerColor = SuperficieAgrupada, unfocusedContainerColor = SuperficieAgrupada,
+            errorContainerColor = SuperficieAgrupada),
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = etiqueta })
 }
