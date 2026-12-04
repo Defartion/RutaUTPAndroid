@@ -3193,13 +3193,6 @@
       "de": "Unter Profil kannst du Kopien deiner Daten erstellen, importieren, wiederherstellen oder exportieren. In der Liste kannst du über die Schaltfläche Weitere Optionen eine Sicherung exportieren oder löschen.",
       "zh-Hans": "在“个人资料”中，可以创建、导入、恢复或导出数据副本。在列表中，可通过“更多选项”按钮导出或删除备份。"
     },
-    "En Seguridad, elige una publicación y abre el menú de TalkBack para escuchar sus acciones: Útil, No útil, Ampliar foto y Reportar publicación.": {
-      "en": "In Safety, choose a post and open the TalkBack menu to hear its actions: Useful, Not useful, Enlarge photo and Report post.",
-      "fr": "Dans Sécurité, choisissez une publication et ouvrez le menu TalkBack pour entendre ses actions : Utile, Pas utile, Agrandir la photo et Signaler la publication.",
-      "pt-BR": "Em Segurança, escolha uma publicação e abra o menu do TalkBack para ouvir as ações: Útil, Não útil, Ampliar foto e Denunciar publicação.",
-      "de": "Wähle unter Sicherheit einen Beitrag und öffne das TalkBack-Menü, um seine Aktionen zu hören: Hilfreich, Nicht hilfreich, Foto vergrößern und Beitrag melden.",
-      "zh-Hans": "在“安全”中选择一条帖子，打开 TalkBack 菜单即可听到其操作：有用、没用、放大照片和举报帖子。"
-    },
     "Exportar": {
       "en": "Export",
       "fr": "Exporter",
@@ -3829,6 +3822,13 @@
       "pt-BR": "Recolhido",
       "de": "Eingeklappt",
       "zh-Hans": "已收起"
+    },
+    "En Seguridad, elige una publicación y abre el menú de TalkBack para escuchar sus acciones: Me gusta, No me gusta, Comentar, Ver foto y Reportar publicación.": {
+      "en": "In Safety, choose a post and open the TalkBack menu to hear its actions: Like, Dislike, Comment, View photo and Report post.",
+      "fr": "Dans Sécurité, choisissez une publication et ouvrez le menu TalkBack pour entendre ses actions : J'aime, Je n'aime pas, Commenter, Voir la photo et Signaler la publication.",
+      "pt-BR": "Em Segurança, escolha uma publicação e abra o menu do TalkBack para ouvir suas ações: Curtir, Não curtir, Comentar, Ver foto e Denunciar publicação.",
+      "de": "Wähle unter Sicherheit einen Beitrag und öffne das TalkBack-Menü, um seine Aktionen zu hören: Gefällt mir, Gefällt mir nicht, Kommentieren, Foto ansehen und Beitrag melden.",
+      "zh-Hans": "在“安全”中选择一条帖子，打开 TalkBack 菜单即可听到它的操作：赞、踩、评论、查看照片和举报帖子。"
     }
   }
 }

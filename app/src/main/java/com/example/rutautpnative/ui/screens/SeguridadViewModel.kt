@@ -100,6 +100,22 @@ class SeguridadViewModel : ViewModel() {
     /// Vuelve a mostrar en el feed una publicación reportada; el reporte sigue.
     fun mostrar(id: UUID) { _ocultas.value = _ocultas.value - id }
 
+    //----Comentarios añadidos: viven en la sesión, como en iOS----
+    private val _comentarios = MutableStateFlow<Map<UUID, List<String>>>(emptyMap())
+    val comentarios: StateFlow<Map<UUID, List<String>>> = _comentarios.asStateFlow()
+
+    fun comentariosAgregados(id: UUID): List<String> = _comentarios.value[id].orEmpty()
+
+    fun totalComentarios(r: ReporteComunidad): Int = r.comentarios + comentariosAgregados(r.id).size
+
+    /** Hasta 300 caracteres; un comentario vacío no se añade. */
+    fun agregarComentario(id: UUID, texto: String): Boolean {
+        val limpio = texto.trim().take(300)
+        if (limpio.isEmpty()) return false
+        _comentarios.value = _comentarios.value + (id to (comentariosAgregados(id) + limpio))
+        return true
+    }
+
     //----Carga del catálogo para Paraderos (estados de iOS)----
     private val _cargandoParaderos = MutableStateFlow(true)
     val cargandoParaderos: StateFlow<Boolean> = _cargandoParaderos.asStateFlow()

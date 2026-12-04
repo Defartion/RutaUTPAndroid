@@ -266,8 +266,8 @@ fun AyudaAccesibilidadSheet(onCerrar: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             listOf(
                 L.t("Publicaciones de Comunidad", "Community posts") to
-                    L.t("En Seguridad, elige una publicación y abre el menú de TalkBack para escuchar sus acciones: Útil, No útil, Ampliar foto y Reportar publicación.",
-                        "In Safety, choose a post and open the TalkBack menu to hear its actions: Useful, Not useful, Enlarge photo and Report post."),
+                    L.t("En Seguridad, elige una publicación y abre el menú de TalkBack para escuchar sus acciones: Me gusta, No me gusta, Comentar, Ver foto y Reportar publicación.",
+                        "In Safety, choose a post and open the TalkBack menu to hear its actions: Like, Dislike, Comment, View photo and Report post."),
                 L.t("Reportar una publicación", "Report a post") to
                     L.t("Dentro de la publicación, el botón Reportar abre los motivos: información falsa, derechos de autor o de imagen, ofensas, datos personales o spam. El motivo elegido se anuncia como seleccionado.",
                         "Inside the post, the Report button opens the reasons: false information, copyright or image rights, offensive content, personal information or spam. The chosen reason is announced as selected."),

@@ -210,193 +210,6 @@ internal fun RutasSegurasSection(
     }
 }
 
-//----Sección Comunidad: publicaciones demo que rotan cada 4 minutos----
-@Composable
-private fun ComunidadSection(viewModel: SeguridadViewModel, onAnadir: () -> Unit) {
-    val votos by viewModel.votosComunidad.collectAsState()
-    val reportes by viewModel.reportes.collectAsState()
-    val ocultas by viewModel.ocultas.collectAsState()
-    var reporteDetalle by remember { mutableStateOf<ReporteComunidad?>(null) }
-    var reportando by remember { mutableStateOf<ReporteComunidad?>(null) }
-    var retirando by remember { mutableStateOf<ReporteComunidad?>(null) }
-    var visorFoto by remember { mutableStateOf<com.example.rutautpnative.model.FotoComunidad?>(null) }
-
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
-                Icon(Icons.Filled.Group, null, tint = AppPrimary, modifier = Modifier.size(20.dp))
-                Column {
-                    // Titulo señable en bucle (Fase 6) + subtitulo honesto (iOS).
-                    Signable(
-                        clave = "seguridad.comunidad",
-                        es = "Comunidad", en = "Community",
-                        style = HeadlineSm, color = OnSurface
-                    )
-                    Text(
-                        L.t("Trujillo · publicaciones de demostración", "Trujillo · demo posts"),
-                        style = BodyXs, color = OnSurfaceVariant
-                    )
-                }
-            }
-            TextButton(onClick = onAnadir) { Text(L.t("AÑADIR", "ADD"), style = LabelCapsSm, color = AppPrimary) }
-        }
-        Spacer(Modifier.height(12.dp))
-
-        // TODAS las publicaciones visibles al deslizar (LazyVStack iOS), no
-        // una ventana de 3 rotando: el feed se lee completo en scroll.
-        com.example.rutautpnative.data.ComunidadDatos.publicaciones.forEach { r ->
-            if (r.id in ocultas) TarjetaOculta { viewModel.mostrar(r.id) }
-            else ReporteCard(
-                reporte = r,
-                votoActual = votos[r.id],
-                utiles = viewModel.utilesMostrados(r),
-                noUtiles = viewModel.noUtilesMostrados(r),
-                onVotar = { voto -> viewModel.votar(r.id, voto) },
-                onAbrirDetalle = { reporteDetalle = r },
-                reportada = r.id in reportes,
-                onReportar = { if (r.id in reportes) retirando = r else reportando = r },
-                onAmpliarFoto = { visorFoto = r.foto }
-            )
-            Spacer(Modifier.height(12.dp))
-        }
-    }
-
-    // Detalle de la publicacion (ReporteDetailSheet iOS): cuerpo completo,
-    // foto con atribucion/licita, votos y comentarios demo.
-    reporteDetalle?.let { r ->
-        DetalleReporteSheet(
-            reporte = r,
-            utiles = viewModel.utilesMostrados(r),
-            noUtiles = viewModel.noUtilesMostrados(r),
-            onCerrar = { reporteDetalle = null },
-            viewModel = viewModel
-        )
-    }
-    reportando?.let { r -> FlujoReportePublicacion(r, viewModel, onCerrar = { reportando = null }) }
-    visorFoto?.let { VisorFotoComunidad(it) { visorFoto = null } }
-    retirando?.let { r ->
-        AlertDialog(
-            onDismissRequest = { retirando = null },
-            title = { Text(L.t("Ya reportaste esta publicación", "You already reported this post")) },
-            confirmButton = { TextButton(onClick = { viewModel.retirarReporte(r.id); retirando = null }) {
-                Text(L.t("Retirar reporte", "Withdraw report"), color = AppError) } },
-            dismissButton = { TextButton(onClick = { retirando = null }) { Text(L.t("Cancelar", "Cancel")) } }
-        )
-    }
-}
-
-//----Tarjeta de una publicación de la comunidad----
-@Composable
-internal fun ReporteCard(
-    reporte: ReporteComunidad,
-    votoActual: VotoComunidad?,
-    utiles: Int,
-    noUtiles: Int,
-    onVotar: (VotoComunidad) -> Unit,
-    onAbrirDetalle: () -> Unit,
-    reportada: Boolean = false,
-    onReportar: (() -> Unit)? = null,
-    onAmpliarFoto: (() -> Unit)? = null
-) {
-    var menu by remember { mutableStateOf(false) }
-    val tituloReporte = if (reportada) L.t("Retirar reporte", "Withdraw report") else L.t("Reportar publicación", "Report post")
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceContainerLowest),
-        modifier = Modifier.fillMaxWidth().clickable { onAbrirDetalle() }.semantics {
-            // Las acciones del menú también se ofrecen a TalkBack (206cc2d de iOS).
-            customActions = listOfNotNull(
-                CustomAccessibilityAction(L.t("Útil", "Useful")) { onVotar(VotoComunidad.UTIL); true },
-                CustomAccessibilityAction(L.t("No útil", "Not useful")) { onVotar(VotoComunidad.NO_UTIL); true },
-                onAmpliarFoto?.takeIf { reporte.foto != null }?.let { a -> CustomAccessibilityAction(L.t("Ampliar foto", "Enlarge photo")) { a(); true } },
-                onReportar?.let { a -> CustomAccessibilityAction(tituloReporte) { a(); true } }
-            )
-        }
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(32.dp).clip(CircleShape).background(reporte.avatarColor), contentAlignment = Alignment.Center) {
-                    Text(reporte.iniciales, style = LabelCapsMd, color = reporte.avatarForeground)
-                }
-                Spacer(Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(reporte.nombre, style = BodyMdMedium, color = OnSurface)
-                    Text(reporte.tiempoLocalizado, style = LabelCapsSm, color = OnSurfaceVariant)
-                }
-                if (reportada) { EtiquetaReportada(); Spacer(Modifier.width(6.dp)) }
-                Box(modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(reporte.tipo.background).padding(horizontal = 8.dp, vertical = 4.dp)) {
-                    Text(reporte.tipo.etiqueta, style = LabelCapsSm, color = reporte.tipo.foreground)
-                }
-                if (onReportar != null) Box {
-                    IconButton(onClick = { menu = true }, modifier = Modifier.size(36.dp).clearAndSetSemantics { }) {
-                        Icon(Icons.Filled.MoreVert, null, tint = OnSurfaceVariant)
-                    }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        if (reporte.foto != null && onAmpliarFoto != null) DropdownMenuItem(
-                            text = { Text(L.t("Ampliar foto", "Enlarge photo")) },
-                            leadingIcon = { Icon(Icons.Filled.ZoomIn, null) },
-                            onClick = { menu = false; onAmpliarFoto() })
-                        DropdownMenuItem(
-                            text = { Text(tituloReporte, color = if (reportada) OnSurface else AppError) },
-                            leadingIcon = { Icon(if (reportada) Icons.Filled.OutlinedFlag else Icons.Filled.Flag, null, tint = if (reportada) OnSurface else AppError) },
-                            onClick = { menu = false; onReportar() })
-                    }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            // Cuerpo en el idioma activo (4 lineas en la tarjeta; completo
-            // en el detalle).
-            Text(reporte.cuerpoLocalizado, style = BodyMd, color = OnSurface, maxLines = 4, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            // Foto de archivo con etiqueta de demo (ReporteCard iOS).
-            reporte.foto?.let { foto ->
-                Spacer(Modifier.height(10.dp))
-                Box {
-                    FotoComunidadImagen(asset = foto.asset, modifier = Modifier.fillMaxWidth().height(140.dp)
-                        .then(if (onAmpliarFoto != null) Modifier.clickable(onClickLabel = L.t("Ampliar foto", "Enlarge photo")) { onAmpliarFoto() } else Modifier))
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .clip(RoundedCornerShape(topEnd = 8.dp))
-                            .background(Color.Black.copy(alpha = 0.65f))
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            L.t("PUBLICACIÓN DEMO · FOTO DE REFERENCIA", "DEMO POST · REFERENCE PHOTO"),
-                            style = androidx.compose.ui.text.TextStyle(fontSize = 8.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
-                            color = Color.White
-                        )
-                    }
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(foto.lugar, style = BodyXs, color = OnSurfaceVariant, maxLines = 1)
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // Voto "útil"
-                VotoChip(
-                    icono = if (votoActual == VotoComunidad.UTIL) Icons.Filled.ThumbUp else Icons.Filled.ThumbUpOffAlt,
-                    texto = L.t("Útil", "Useful") + " ($utiles)",
-                    activo = votoActual == VotoComunidad.UTIL,
-                    onClick = { onVotar(VotoComunidad.UTIL) }
-                )
-                Spacer(Modifier.width(16.dp))
-                // Voto "no útil"
-                VotoChip(
-                    icono = if (votoActual == VotoComunidad.NO_UTIL) Icons.Filled.ThumbDown else Icons.Filled.ThumbDownOffAlt,
-                    texto = L.t("No útil", "Not useful") + " ($noUtiles)",
-                    activo = votoActual == VotoComunidad.NO_UTIL,
-                    onClick = { onVotar(VotoComunidad.NO_UTIL) }
-                )
-                Spacer(Modifier.width(16.dp))
-                // Comentarios (abren el detalle).
-                Icon(Icons.Filled.ChatBubbleOutline, null, tint = OnSurfaceVariant, modifier = Modifier.size(14.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("${reporte.comentarios}", style = BodySm, color = OnSurfaceVariant)
-            }
-        }
-    }
-}
-
 //----Imagen de foto de comunidad desde assets (decodificacion en background)----
 @Composable
 internal fun FotoComunidadImagen(asset: String, modifier: Modifier = Modifier, ajustar: Boolean = false) {
@@ -431,12 +244,13 @@ internal fun FotoComunidadImagen(asset: String, modifier: Modifier = Modifier, a
 //----Detalle de la publicación (ReporteDetailSheet iOS)----
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DetalleReporteSheet(
+internal fun DetalleReporteSheet(
     reporte: ReporteComunidad,
     utiles: Int,
     noUtiles: Int,
     onCerrar: () -> Unit,
-    viewModel: SeguridadViewModel
+    viewModel: SeguridadViewModel,
+    comentarAlAbrir: Boolean = false
 ) {
     var visor by remember { mutableStateOf(false) }
     var reportar by remember { mutableStateOf(false) }
@@ -571,26 +385,6 @@ private fun comentariosDemo(reporte: ReporteComunidad): List<Triple<String, Stri
         val autor = autores[(semilla + i) % autores.size]
         val texto = textos[(semilla + i * 7) % textos.size]
         Triple(autor.first, texto.first, texto.second)
-    }
-}
-
-@Composable
-private fun VotoChip(
-    icono: ImageVector,
-    texto: String,
-    activo: Boolean,
-    onClick: () -> Unit
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 4.dp)
-    ) {
-        Icon(icono, null, tint = if (activo) AppPrimary else OnSurfaceVariant, modifier = Modifier.size(14.dp))
-        Text(texto, style = BodySm, color = if (activo) AppPrimary else OnSurfaceVariant)
     }
 }
 

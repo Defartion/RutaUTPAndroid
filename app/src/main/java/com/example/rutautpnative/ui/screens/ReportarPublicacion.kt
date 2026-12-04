@@ -224,33 +224,6 @@ private fun EncabezadoGrupo(texto: String) {
         modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 2.dp).semantics { heading() })
 }
 
-/// «Reportada»: etiqueta de una publicación que el usuario ya reportó.
-@Composable
-internal fun EtiquetaReportada() {
-    Row(
-        Modifier.clip(RoundedCornerShape(6.dp)).background(SurfaceContainerHigh).padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Icon(Icons.Filled.Flag, null, tint = OnSurfaceVariant, modifier = Modifier.size(12.dp))
-        Text(L.t("Reportada", "Reported"), style = LabelCapsSm, color = OnSurfaceVariant)
-    }
-}
-
-/// Lugar de una publicación oculta en el feed: se puede volver a mostrar.
-@Composable
-internal fun TarjetaOculta(onMostrar: () -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), color = SurfaceContainerLowest, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Filled.VisibilityOff, null, tint = OnSurfaceVariant, modifier = Modifier.size(20.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(L.t("Publicación oculta", "Post hidden"), style = BodyMdMedium, color = OnSurface)
-                Text(L.t("La reportaste y no se muestra en tu feed.", "You reported it and it's hidden from your feed."), style = BodyXs, color = OnSurfaceVariant)
-            }
-            TextButton(onClick = onMostrar) { Text(L.t("Mostrar", "Show")) }
-        }
-    }
-}
-
 /// Foto de una publicación a pantalla completa: se amplía con dos dedos o con
 /// doble toque. Las acciones de TalkBack permiten ampliar sin gestos.
 @Composable
