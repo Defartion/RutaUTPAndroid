@@ -180,7 +180,8 @@ fun PerfilScreen(router: AppRouter) {
     if (offline) OfflineMapSheet { offline = false }
     if (accesibilidad) AyudaAccesibilidadSheet { accesibilidad = false }
     if (recargar) RecargarSaldoSheet { recargar = false }
-    if (qr) QRPasajeSheet { qr = false }
+    // Pagar con QR abre directo el lector, como en las apps de billetera (iOS).
+    if (qr) EscanerQRScreen { qr = false }
     if (tarjetas) MetodosPagoSheet { tarjetas = false }
     if (digital) CarneDigitalScreen(nombre, empresa) { digital = false }
     if (fotoCarnet) VisorFotoCarnet(empresa) { fotoCarnet = false }
