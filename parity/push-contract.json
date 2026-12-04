@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "referenceIosCommit": "d2a5fed82e3e4e8c3d42c90b68100f32f6ab5d41",
+  "referenceIosCommit": "1a3ada6c4b0f3e3130484d78c780d39928dd60d2",
   "now": 1800000000,
   "fcmRegistration": {
     "requestID": "00000000-0000-4000-8000-000000000101",

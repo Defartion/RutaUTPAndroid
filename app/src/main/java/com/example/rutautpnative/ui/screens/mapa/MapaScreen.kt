@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -481,16 +482,8 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                 }
             }
 
-            // Marcador usuario: GPS REAL (nulo hasta el primer fix; antes era
-            // una posicion fija de demostracion).
-            ubicacionUsuario?.let { pos ->
-                MarkerComposable(
-                    state = MarkerState(position = pos),
-                    title = L.t("Mi ubicación", "My location")
-                ) {
-                    PulsingUserMarker()
-                }
-            }
+            // El punto GPS ya no es un marcador del mapa: se dibuja como capa
+            // encima (MarcadorUsuarioProyectado, 1a3ada6 de iOS).
 
             // Buses animados sobre shapes GTFS REALES. Tope de 8 marcadores
             // en el mapa por rendimiento; con viaje activo la flota se retira
@@ -637,6 +630,15 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                 Polyline(points = vigente, color = AppSurface, width = 10f, zIndex = 3f)
                 Polyline(points = vigente, color = AppPrimary, width = 7f, zIndex = 4f)
             }
+        }
+
+        // Punto GPS como capa sobre el mapa (1a3ada6 de iOS): buses y paraderos
+        // ya no lo tapan. No recibe toques, así que el marcador que dejó el
+        // usuario sigue respondiendo aunque el punto quede sobre su punta.
+        ubicacionUsuario?.let { pos ->
+            MarcadorUsuarioProyectado(vm.cameraPositionState, pos, Modifier.fillMaxSize().padding(top = with(LocalDensity.current) {
+                WindowInsets.statusBars.getTop(this).toDp()
+            }))
         }
 
         // Ui Flotante
@@ -1700,3 +1702,26 @@ internal fun BusCard(bus: BusAnimado, onClick: () -> Unit) {
 
 // Panel de reporte: unificado en ui/components/ReportarIncidenteSheet.kt (L10).
 // Etiqueta del tipo de reporte: unificada en TipoReporte.etiqueta (Models.kt).
+
+/// Dibuja el punto GPS encima de los marcadores. La posición se calcula en la
+/// fase de diseño, así que mover, acercar o alejar el mapa solo lo recoloca.
+/// Fuera del área visible se oculta.
+@Composable
+private fun MarcadorUsuarioProyectado(camara: com.google.maps.android.compose.CameraPositionState, posicion: LatLng, modifier: Modifier) {
+    val etiqueta = L.t("Mi ubicación", "My location")
+    Box(modifier) {
+        Box(
+            Modifier
+                .semantics { contentDescription = etiqueta }
+                .layout { medible, restricciones ->
+                    val pieza = medible.measure(restricciones.copy(minWidth = 0, minHeight = 0))
+                    layout(0, 0) {
+                        camara.position // se vuelve a colocar con cada movimiento de la cámara
+                        val punto = camara.projection?.toScreenLocation(posicion)
+                        if (punto != null && punto.x in 0..restricciones.maxWidth && punto.y in 0..restricciones.maxHeight)
+                            pieza.place(punto.x - pieza.width / 2, punto.y - pieza.height / 2)
+                    }
+                }
+        ) { PulsingUserMarker() }
+    }
+}

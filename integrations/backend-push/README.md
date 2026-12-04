@@ -1,6 +1,6 @@
 # Integración FCM para el backend compartido
 
-Paquete preparado contra main iOS d2a5fed82e3e4e8c3d42c90b68100f32f6ab5d41.
+Paquete preparado contra main iOS 1a3ada6c4b0f3e3130484d78c780d39928dd60d2.
 No está incorporado al repositorio iOS ni desplegado.
 
 Extiende el registro y el worker existentes conservando APNs, sus reglas de
