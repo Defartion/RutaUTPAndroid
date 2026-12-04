@@ -136,7 +136,7 @@ class Fase6Capturas {
             SelectorSeccion(listOf(OpcionSeccion("Ayuda",Icons.Filled.HealthAndSafety),OpcionSeccion("Comunidad",Icons.Filled.People)),if(comunidad)1 else 0,{})
             Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(24.dp)) {
                 if(comunidad) ComunidadDatos.publicaciones.take(2).forEach { ReporteCard(it,null,it.utiles,it.dislikes,{}, {}) }
-                else { AyudaRapidaSeguridad({}, {}, {});RutasSegurasSection(2,listOf(LatLng(-8.1,-79.0)),{}) }
+                else { AyudaRapidaSeguridad({}, {}, {});RutasSegurasSection(false,null,{},{}) }
             }
         }
     }

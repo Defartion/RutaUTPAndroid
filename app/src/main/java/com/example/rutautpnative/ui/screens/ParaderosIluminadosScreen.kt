@@ -171,7 +171,7 @@ fun ParaderosIluminadosScreen(rutas: List<RutaGTFS>, router: com.example.rutautp
             localizar()
         } else {
             locating = false
-            locationMessage = L.t("Activa Ubicación en Ajustes. Las distancias usan UTP como referencia.", "Enable Location in Settings. Distances use UTP as the reference point.")
+            locationMessage = L.t("Activa Ubicación en Ajustes para calcular distancias desde tu posición.", "Enable Location in Settings to calculate distances from your position.")
         }
     }
 
@@ -395,11 +395,21 @@ fun ParaderosIluminadosScreen(rutas: List<RutaGTFS>, router: com.example.rutautp
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(L.t("PARADEROS", "STOPS") + " ${paraderosVisibles.size}", style = LabelCapsMd, color = AppPrimary)
+                        Text(L.t("PARADEROS", "BUS STOPS"), style = LabelCapsMd, color = OnSurface)
+                        Spacer(Modifier.width(6.dp))
+                        Text("${paraderosVisibles.size}", style = LabelCapsMd, color = OnSurface,
+                            modifier = Modifier.clip(CircleShape).background(AcentoInterfaz.copy(alpha = .12f)).padding(horizontal = 8.dp, vertical = 4.dp))
                         Spacer(Modifier.width(8.dp))
+                        // Referencia de las distancias, con las mismas frases de iOS.
+                        val transporte = com.example.rutautpnative.data.gtfs.TransporteApp
                         Text(
-                            if (ubicacionUsuario != null) L.t("CERCA DE TI", "NEAR YOU") else L.t("DESDE UTP", "FROM UTP"),
-                            style = LabelCapsSm, color = OnSurfaceVariant
+                            when {
+                                ubicacionUsuario != null -> L.t("Cerca de ti", "Near you")
+                                transporte.busesUTPActivos -> L.t("Desde el campus UTP", "From the UTP campus")
+                                transporte.sedeVisible == null -> L.t("Desde el centro", "From downtown")
+                                else -> L.t("Desde tu sede", "From your workplace")
+                            },
+                            style = BodyXs, color = OnSurfaceVariant, maxLines = 1
                         )
                         Spacer(Modifier.weight(1f))
                         // Botón de guardar el paradero actualmente seleccionado

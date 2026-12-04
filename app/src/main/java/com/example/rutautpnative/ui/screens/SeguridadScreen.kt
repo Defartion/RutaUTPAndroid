@@ -28,6 +28,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -71,7 +73,8 @@ import java.util.Calendar
 fun SeguridadScreen(router: AppRouter, viewModel: SeguridadViewModel = viewModel()) {
     val rutas by viewModel.rutas.collectAsState()
     AlEstarVisible(viewModel::iniciarRelojComunidad, viewModel::pausarPantalla)
-    val numParaderos = remember(rutas) { ParaderosIluminados.seleccionar(rutas).size }
+    val cargandoParaderos by viewModel.cargandoParaderos.collectAsState()
+    val errorParaderos by viewModel.errorParaderos.collectAsState()
     val context = LocalContext.current
     var seccion by rememberSaveable { mutableIntStateOf(0) }
     val scrollAyuda = rememberScrollState()
@@ -113,7 +116,7 @@ fun SeguridadScreen(router: AppRouter, viewModel: SeguridadViewModel = viewModel
                     AyudaRapidaSeguridad(onEmergencia = { showLlamarDialog = true }, onEditarContacto = { mostrarContacto = true }, onReportar = { showReportarSheet = true })
                     // Orden de iOS: accesos rápidos, «Cerca de ti», Paraderos y avisos.
                     AyudaCercanaCategorias(router)
-                    RutasSegurasSection(numParaderos, remember(rutas) { ParaderosIluminados.seleccionar(rutas).map { LatLng(it.lat, it.lon) } }, { mostrarParaderos = true })
+                    RutasSegurasSection(cargandoParaderos, errorParaderos, { viewModel.cargarRutas(reintentar = true) }, { mostrarParaderos = true })
                     AvisosLineasSeguridad(router, rutas)
                 } else {
                     ComunidadSection(viewModel, onAnadir = { showPublicarComunidad = true })
@@ -161,110 +164,48 @@ fun SeguridadScreen(router: AppRouter, viewModel: SeguridadViewModel = viewModel
     }
 }
 
-//----Banner de paraderos iluminados (puerto del BannerParaderosPreview)----
-// Mini-mapa nocturno: calles dibujadas y focos AMBAR pulsando con desfase
-// en las POSICIONES REALES de los paraderos cargados. Focos decorativos
-// mientras el catálogo llega. Sigue el ciclo del tema, no Reduce Motion.
+//----Paraderos (paraderosSection y AccesoParaderos de iOS)----
+// Título con bus, estados de carga y una tarjeta que abre el mapa de paraderos.
 @Composable
 internal fun RutasSegurasSection(
-    numParaderos: Int,
-    posicionesParaderos: List<LatLng>,
+    cargando: Boolean,
+    error: String?,
+    onReintentar: () -> Unit,
     onOpenParaderos: () -> Unit
 ) {
-    Column {
+    val textoGrande = LocalDensity.current.fontScale >= 1.5f
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(Icons.Filled.Shield, null, tint = Tertiary, modifier = Modifier.size(20.dp))
-            // Titulo señable en bucle (Fase 6).
-            Signable(
-                clave = "seguridad.rutas_seguras",
-                es = "Paraderos", en = "Stops",
-                style = HeadlineSm, color = OnSurface
-            )
+            Icon(Icons.Filled.DirectionsBus, null, tint = AcentoInterfaz, modifier = Modifier.size(20.dp))
+            Signable(clave = "rutas.paraderos", es = "Paraderos", en = "Stops", style = HeadlineSm, color = OnSurface)
         }
-        Spacer(Modifier.height(12.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth().height(192.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF0A1628), Color(0xFF132238))))
-                .clickable { onOpenParaderos() },
-            contentAlignment = Alignment.BottomStart
-        ) {
-            BannerParaderosNocturno(posiciones = posicionesParaderos)
-            Box(
-                modifier = Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.4f)).padding(horizontal = 12.dp, vertical = 8.dp).padding(start = 12.dp, bottom = 12.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Filled.Lightbulb, null, tint = TertiaryFixedDim, modifier = Modifier.size(16.dp))
-                    Text(L.t("Explorar paraderos", "Explore stops"), style = BodySm, color = Color.White)
-                }
+        if (cargando) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = OnSurfaceVariant)
+            Text(L.t("Cargando paraderos…", "Loading stops…"), style = BodySm, color = OnSurfaceVariant)
+        } else if (error != null) {
+            Text(error, style = BodySm, color = AppError)
+            OutlinedButton(onClick = onReintentar) { Text(L.t("Reintentar", "Retry")) }
+        }
+        val contenido: @Composable () -> Unit = {
+            Box(Modifier.size(56.dp).clip(CircleShape).background(SurfaceContainerHigh), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Map, null, tint = AcentoInterfaz, modifier = Modifier.size(28.dp))
             }
         }
-    }
-}
-
-/// Dibujo del mini-mapa nocturno: grid de calles + focos pulsando.
-@Composable
-private fun BannerParaderosNocturno(posiciones: List<LatLng>) {
-    // Pulsos desfasados por indice (focos que "respiran" como en el iOS).
-    val faseBase = if (androidx.compose.ui.platform.LocalInspectionMode.current) 0f else {
-        val transicion = rememberInfiniteTransition(label = "focos")
-        val fase by transicion.animateFloat(initialValue = 0f, targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(833, easing = LinearEasing)), label = "pulso")
-        fase
-    }
-    val focos = if (posiciones.isEmpty()) {
-        // Catálogo aun no cargado: focos decorativos fijos (iOS idem).
-        listOf(Offset(0.2f, 0.4f), Offset(0.5f, 0.6f), Offset(0.8f, 0.3f))
-    } else {
-        // Proyeccion de las posiciones reales al rectangulo del banner.
-        val lats = posiciones.map { it.latitude }
-        val lons = posiciones.map { it.longitude }
-        val minLat = lats.min(); val maxLat = lats.max()
-        val minLon = lons.min(); val maxLon = lons.max()
-        val rangoLat = (maxLat - minLat).takeIf { it > 1e-9 } ?: 1.0
-        val rangoLon = (maxLon - minLon).takeIf { it > 1e-9 } ?: 1.0
-        posiciones.map {
-            Offset(
-                x = ((it.longitude - minLon) / rangoLon).toFloat() * 0.86f + 0.07f,
-                y = 1f - (((it.latitude - minLat) / rangoLat).toFloat() * 0.86f + 0.07f)
-            )
+        val textos: @Composable () -> Unit = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(L.t("Explorar paraderos", "Explore stops"), style = HeadlineXs, color = OnSurface)
+                Text(L.t("Encuentra tu próxima parada", "Find your next stop"), style = BodySm, color = OnSurfaceVariant)
+            }
         }
-    }
-    androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-        // Calles: lineas horizontales y verticales tenues.
-        val colorCalle = Color(0xFF22384F)
-        repeat(4) { i ->
-            val y = h * (i + 1) / 5f
-            drawLine(colorCalle, Offset(0f, y), Offset(w, y), strokeWidth = 2.dp.toPx(), alpha = 0.8f)
-        }
-        repeat(5) { i ->
-            val x = w * (i + 1) / 6f
-            drawLine(colorCalle, Offset(x, 0f), Offset(x, h), strokeWidth = 2.dp.toPx(), alpha = 0.8f)
-        }
-        // Avenida diagonal (protagonista).
-        drawLine(Color(0xFF2C4A66), Offset(0f, h * 0.75f), Offset(w, h * 0.25f), strokeWidth = 4.dp.toPx(), alpha = 0.9f)
-        // Focos: halo + nucleo ambar pulsando con desfase por indice.
-        focos.forEachIndexed { i, pos ->
-            val fase = (faseBase + i * 0.7f) % 1f
-            val pulso = 0.5f + 0.5f * kotlin.math.sin(fase * 2f * Math.PI.toFloat())
-            val cx = pos.x * w
-            val cy = pos.y * h
-            val ambar = Color(0xFFFFC94D)
-            // Halo (radio creciente, alpha decreciente).
-            drawCircle(
-                ambar.copy(alpha = 0.18f + 0.14f * pulso),
-                radius = (10f + 6f * pulso) * density,
-                center = Offset(cx, cy)
-            )
-            // Nucleo.
-            drawCircle(
-                ambar.copy(alpha = 0.75f + 0.25f * pulso),
-                radius = 3.5.dp.toPx(),
-                center = Offset(cx, cy)
-            )
+        val modificador = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(SuperficieAgrupada)
+            .clickable(role = Role.Button) { com.example.rutautpnative.ui.components.AppHaptics.impacto(); onOpenParaderos() }
+            .semantics(mergeDescendants = true) { contentDescription = L.t("Explorar el mapa de paraderos", "Explore the bus stop map") }
+            .padding(18.dp)
+        if (textoGrande) Column(modificador, verticalArrangement = Arrangement.spacedBy(14.dp)) { contenido(); textos() }
+        else Row(modificador, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            contenido()
+            Box(Modifier.weight(1f)) { textos() }
+            Icon(Icons.Filled.ChevronRight, null, tint = AcentoInterfaz, modifier = Modifier.size(20.dp))
         }
     }
 }

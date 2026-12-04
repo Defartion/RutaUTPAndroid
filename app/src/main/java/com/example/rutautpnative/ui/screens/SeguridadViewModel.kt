@@ -100,10 +100,26 @@ class SeguridadViewModel : ViewModel() {
     /// Vuelve a mostrar en el feed una publicación reportada; el reporte sigue.
     fun mostrar(id: UUID) { _ocultas.value = _ocultas.value - id }
 
-    init {
+    //----Carga del catálogo para Paraderos (estados de iOS)----
+    private val _cargandoParaderos = MutableStateFlow(true)
+    val cargandoParaderos: StateFlow<Boolean> = _cargandoParaderos.asStateFlow()
+    private val _errorParaderos = MutableStateFlow<String?>(null)
+    val errorParaderos: StateFlow<String?> = _errorParaderos.asStateFlow()
+
+    /** El fallo se muestra y solo «Reintentar» pide una carga nueva. */
+    fun cargarRutas(reintentar: Boolean = false) {
         viewModelScope.launch {
-            _rutas.value = GTFSRepository.rutas()
+            _cargandoParaderos.value = true
+            _errorParaderos.value = null
+            val resultado = GTFSRepository.resultadoRutas(reintentar)
+            if (resultado is com.example.rutautpnative.data.gtfs.ResultadoCatalogo.Disponible) _rutas.value = resultado.rutas
+            else _errorParaderos.value = com.example.rutautpnative.ui.idioma.L.t("No se pudieron cargar las rutas. Vuelve a intentarlo.", "Couldn't load routes. Try again.")
+            _cargandoParaderos.value = false
         }
+    }
+
+    init {
+        cargarRutas()
         viewModelScope.launch {
             _elegidos.value = SeguridadTilesStore.leerElegidos()
             _orden.value = SeguridadTilesStore.leerOrden()
