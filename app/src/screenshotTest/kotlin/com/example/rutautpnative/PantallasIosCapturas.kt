@@ -43,12 +43,12 @@ class PantallasIosCapturas {
     @PreviewTest
     @Preview(name = "Recargar saldo", widthDp = 390, heightDp = 844)
     @Composable
-    fun recarga() { RutaUTPNativeTheme { androidx.compose.material3.Surface(color = AppBackground) { FormularioRecarga(1000L, emptyList(), false, 1000L, {}, PagoQR.Billetera.YAPO, {}, false, false, {}, {}, {}) } } }
+    fun recarga() { RutaUTPNativeTheme { androidx.compose.material3.Surface(color = AppBackground) { FormularioRecarga(1000L, emptyList(), false, 10.0, {}, PagoQR.Billetera.YAPO, {}, "", false, {}, {}, {}) } } }
 
     @PreviewTest
     @Preview(name = "Recargar texto grande", widthDp = 360, heightDp = 800, fontScale = 1.5f)
     @Composable
-    fun recargaTextoGrande() { RutaUTPNativeTheme { androidx.compose.material3.Surface(color = AppBackground) { FormularioRecarga(1000L, emptyList(), false, 1000L, {}, PagoQR.Billetera.YAPO, {}, false, false, {}, {}, {}) } } }
+    fun recargaTextoGrande() { RutaUTPNativeTheme { androidx.compose.material3.Surface(color = AppBackground) { FormularioRecarga(1000L, emptyList(), false, 10.0, {}, PagoQR.Billetera.YAPO, {}, "", false, {}, {}, {}) } } }
 
     @PreviewTest
     @Preview(name = "Pagar con QR", widthDp = 390, heightDp = 844)

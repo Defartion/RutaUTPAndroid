@@ -3843,6 +3843,13 @@
       "fr": "Votre préférence a été enregistrée. Cette version ne partage pas votre position avec d'autres utilisateurs et ne modifie pas les autorisations GPS Android.",
       "pt-BR": "Sua preferência foi salva. Esta versão não compartilha sua localização com outros usuários nem altera as permissões de GPS do Android.",
       "zh-Hans": "您的偏好设置已保存。此版本不会与其他用户共享您的位置或更改 Android GPS 权限。"
+    },
+    "{0} min {1} s": {
+      "en": "{0} min {1} s",
+      "fr": "{0} min {1} s",
+      "pt-BR": "{0} min {1} s",
+      "de": "{0} Min. {1} Sek.",
+      "zh-Hans": "{0} 分 {1} 秒"
     }
   }
 }
