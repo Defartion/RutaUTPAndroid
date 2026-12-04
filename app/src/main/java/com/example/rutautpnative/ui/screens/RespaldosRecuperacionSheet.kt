@@ -51,7 +51,8 @@ fun RespaldosRecuperacionSheet(onCerrar: () -> Unit) {
     var exportar by remember { mutableStateOf<File?>(null) }
     var confirmarReinicio by remember { mutableStateOf<String?>(null) }
     var porEliminar by remember { mutableStateOf<FilaRespaldo?>(null) }
-    var mensaje by remember { mutableStateOf<String?>(null) }
+    // Avisos como las alertas de iOS: título y explicación.
+    var aviso by remember { mutableStateOf<Pair<String, String>?>(null) }
     var ocupado by remember { mutableStateOf(false) }
 
     suspend fun recargar() {
@@ -62,11 +63,11 @@ fun RespaldosRecuperacionSheet(onCerrar: () -> Unit) {
         abierta = abierta?.let { a -> filas.firstOrNull { it.archivo == a.archivo } }
         cargando = false
     }
-    fun operar(bloque: suspend () -> String) {
+    fun operar(tituloError: String = L.t("No se pudo completar", "Couldn't complete"), bloque: suspend () -> Pair<String, String>) {
         if (ocupado) return
         ocupado = true
         scope.launch {
-            mensaje = try { bloque() } catch (e: Exception) { RespaldoDatos.mensaje(e) }
+            aviso = try { bloque() } catch (e: Exception) { tituloError to RespaldoDatos.mensaje(e) }
             recargar()
             ocupado = false
         }
@@ -74,16 +75,16 @@ fun RespaldosRecuperacionSheet(onCerrar: () -> Unit) {
     val destino = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         val archivo = exportar
         if (uri != null && archivo != null) scope.launch {
-            mensaje = withContext(Dispatchers.IO) { runCatching {
+            aviso = withContext(Dispatchers.IO) { runCatching {
                 ctx.contentResolver.openOutputStream(uri)?.use { output -> archivo.inputStream().use { it.copyTo(output) } } ?: error("Destino no disponible")
-                L.t("Copia exportada.", "Backup exported.")
-            }.getOrElse { L.t("No se pudo exportar la copia.", "Could not export backup.") } }
+                L.t("Copia exportada.", "Backup exported.") to ""
+            }.getOrElse { L.t("No se pudo completar", "Couldn't complete") to L.t("No se pudo exportar la copia.", "Could not export backup.") } }
         }
     }
     val origen = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) operar {
+        if (uri != null) operar(L.t("No se pudo importar", "Couldn't import")) {
             withContext(Dispatchers.IO) { RespaldoDatos.importar(ctx, uri) }
-            L.t("Respaldo importado. Ábrelo para elegir qué restaurar.", "Backup imported. Open it to choose what to restore.")
+            L.t("Respaldo importado", "Backup imported") to L.t("Ábrelo en la lista para elegir qué restaurar.", "Open it in the list to choose what to restore.")
         }
     }
     LaunchedEffect(Unit) { recargar() }
@@ -100,8 +101,8 @@ fun RespaldosRecuperacionSheet(onCerrar: () -> Unit) {
                     operar {
                         RespaldoDatos.restaurar(ctx, detalle.contenido, categorias)
                         abierta = null
-                        L.t("Datos restaurados. Guardamos una copia de los anteriores por si quieres deshacerlo.",
-                            "Data restored. We saved a copy of the previous data in case you want to undo it.")
+                        L.t("Respaldo restaurado", "Backup restored") to L.f("Se restauró: {0}. La copia de tus datos anteriores está en la lista.",
+                            "Restored: {0}. The copy of your previous data is in the list.", categorias.sortedBy { it.ordinal }.joinToString(", ") { it.titulo })
                     }
                 },
                 onExportar = { exportar = detalle.archivo; destino.launch("RutaUTP-" + detalle.archivo.name) },
@@ -112,13 +113,17 @@ fun RespaldosRecuperacionSheet(onCerrar: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(L.t("Respaldos y recuperación", "Backups and recovery"), style = HeadlineSm, color = OnSurface,
+                Text(L.t("Respaldos guardados", "Saved backups"), style = HeadlineSm, color = OnSurface,
                     modifier = Modifier.weight(1f).padding(start = 4.dp).semantics { heading() })
-                TextButton(onClick = onCerrar) { Text(L.t("Cerrar", "Close")) }
+                TextButton(onClick = onCerrar) { Text(L.t("Listo", "Done"), color = AcentoInterfaz) }
             }
             Grupo {
                 FilaAccion(Icons.Filled.AddCircle, L.t("Crear respaldo ahora", "Back up now"), !ocupado) {
-                    operar { withContext(Dispatchers.IO) { RespaldoDatos.crearManual(ctx) }; L.t("Respaldo creado.", "Backup created.") }
+                    operar(L.t("No se pudo crear el respaldo", "Couldn't create backup")) {
+                        withContext(Dispatchers.IO) { RespaldoDatos.crearManual(ctx) }
+                        L.t("Respaldo creado", "Backup created") to L.t("Ya está en la lista. Puedes compartirlo para guardarlo en Archivos o en otro dispositivo.",
+                            "It's in the list. You can share it to save it in Files or on another device.")
+                    }
                 }
                 HorizontalDivider(color = OutlineVariant.copy(alpha = 0.5f), modifier = Modifier.padding(start = 52.dp))
                 FilaAccion(Icons.Filled.Download, L.t("Importar desde Archivos", "Import from Files"), !ocupado) {
@@ -131,7 +136,6 @@ fun RespaldosRecuperacionSheet(onCerrar: () -> Unit) {
                 style = BodyXs, color = OnSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp)
             )
             if (ocupado) LinearProgressIndicator(Modifier.fillMaxWidth())
-            mensaje?.let { Text(it, style = BodySm, color = OnSurface, modifier = Modifier.padding(horizontal = 4.dp)) }
 
             EncabezadoRespaldos(L.t("Respaldos guardados", "Saved backups"))
             when {
@@ -140,7 +144,7 @@ fun RespaldosRecuperacionSheet(onCerrar: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(Icons.Filled.Inventory2, null, tint = OnSurfaceVariant, modifier = Modifier.size(36.dp))
                     Text(L.t("Sin respaldos guardados", "No saved backups"), style = BodyMdMedium, color = OnSurface)
-                    Text(L.t("Crea un respaldo para recuperar tus datos si cambias de opinión o reinicias una sección. También aparecerán aquí las copias que la app guarda antes de restablecer datos.",
+                    Text(L.t("Crea un respaldo para recuperar tus datos si cambias de opinión o reinicias una sección. También aparecerán aquí las copias que la app guarda antes de reiniciar datos.",
                         "Create a backup to recover your data if you change your mind or reset a section. Copies the app saves before resetting data will also appear here."),
                         style = BodySm, color = OnSurfaceVariant)
                 }
@@ -174,18 +178,22 @@ fun RespaldosRecuperacionSheet(onCerrar: () -> Unit) {
         AlertDialog(
             onDismissRequest = { porEliminar = null },
             title = { Text(L.t("¿Eliminar este respaldo?", "Delete this backup?")) },
-            text = { Text(L.t("No se puede deshacer.", "This can't be undone.")) },
+            text = { Text(L.t("Se borrará del teléfono y no se puede deshacer. Las copias que hayas exportado se conservan.",
+                "It will be deleted from the phone and can't be undone. Copies you've exported are kept.")) },
             confirmButton = { TextButton(onClick = {
                 porEliminar = null
-                operar {
+                operar(L.t("No se pudo eliminar", "Couldn't delete")) {
                     withContext(Dispatchers.IO) { RespaldoDatos.eliminar(ctx, fila.archivo) }
                     if (abierta?.archivo == fila.archivo) abierta = null
-                    L.t("Respaldo eliminado.", "Backup deleted.")
+                    L.t("Respaldo eliminado.", "Backup deleted.") to ""
                 }
             }) { Text(L.t("Eliminar", "Delete"), color = AppError) } },
             dismissButton = { TextButton(onClick = { porEliminar = null }) { Text(L.t("Cancelar", "Cancel")) } }
         )
     }
+    aviso?.let { (titulo, texto) -> AlertDialog(onDismissRequest = { aviso = null },
+        title = { Text(titulo) }, text = if (texto.isEmpty()) null else ({ Text(texto) }),
+        confirmButton = { TextButton(onClick = { aviso = null }) { Text(L.t("Aceptar", "OK")) } }) }
     confirmarReinicio?.let { grupo -> AlertDialog(onDismissRequest = { confirmarReinicio = null },
         title = { Text(L.t("¿Restablecer este grupo?", "Reset this group?")) },
         text = { Text(L.t("Se guardará una copia de los datos actuales antes de sustituirlos. Las demás preferencias se conservan.", "A copy of current data will be saved before replacement. Other preferences are preserved.")) },
@@ -200,7 +208,7 @@ fun RespaldosRecuperacionSheet(onCerrar: () -> Unit) {
                         else -> NotificacionesService.reiniciarConRespaldo()
                     }
                 }
-                L.t("Datos restablecidos y copia conservada.", "Data reset and backup preserved.")
+                L.t("Datos restablecidos y copia conservada.", "Data reset and backup preserved.") to ""
             }
         }) { Text(L.t("Guardar copia y restablecer", "Back up and reset")) } },
         dismissButton = { TextButton(onClick = { confirmarReinicio = null }) { Text(L.t("Cancelar", "Cancel")) } }) }
@@ -242,7 +250,8 @@ private fun FilaRespaldoVista(fila: FilaRespaldo, onAbrir: () -> Unit, onExporta
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(contenido?.titulo ?: L.t("Archivo no válido", "Invalid file"), style = BodyMdMedium, color = OnSurface)
+            Text(contenido?.titulo ?: L.t("Archivo de respaldo", "Backup file"), style = BodyMdMedium, color = OnSurface)
+            if (contenido == null) Text(L.t("No se pudo leer su contenido", "Couldn't read its contents"), style = BodyXs, color = AppError)
             Text(fechaRespaldo(contenido?.fechaMs ?: fila.archivo.lastModified()), style = BodyXs, color = OnSurfaceVariant)
             contenido?.categorias?.takeIf { it.isNotEmpty() }?.let { cats ->
                 Text(cats.joinToString(", ") { it.titulo }, style = BodyXs, color = OnSurfaceVariant, maxLines = 2)
@@ -281,6 +290,13 @@ private fun DetalleRespaldo(
                 Text(fechaRespaldo(contenido.fechaMs ?: fila.archivo.lastModified()), style = BodyXs, color = OnSurfaceVariant)
             }
         }
+        Grupo {
+            FilaConstancia(L.t("Fecha", "Date"), fechaRespaldo(contenido.fechaMs ?: fila.archivo.lastModified()).ifEmpty { L.t("Sin fecha disponible", "No date available") })
+            HorizontalDivider(color = OutlineVariant.copy(alpha = 0.5f), modifier = Modifier.padding(start = 16.dp))
+            FilaConstancia(L.t("Tamaño", "Size"), android.text.format.Formatter.formatShortFileSize(androidx.compose.ui.platform.LocalContext.current, fila.archivo.length()))
+            HorizontalDivider(color = OutlineVariant.copy(alpha = 0.5f), modifier = Modifier.padding(start = 16.dp))
+            FilaConstancia(L.t("Archivo", "File"), fila.archivo.name)
+        }
         EncabezadoRespaldos(L.t("Qué restaurar", "What to restore"))
         Grupo {
             contenido.categorias.forEachIndexed { i, categoria ->
@@ -301,17 +317,17 @@ private fun DetalleRespaldo(
             }
         }
         if (contenido.ignoradas > 0) {
-            Text(L.f("{0} datos de la copia no se restaurarán: no son datos que la app permita restaurar.",
-                "{0} items in the copy won't be restored: the app doesn't allow restoring them.", contenido.ignoradas.toString()),
+            Text(L.f("Se ignoran {0} valores que esta versión de la app no reconoce.",
+                "{0} values that this version of the app doesn't recognize are ignored.", contenido.ignoradas.toString()),
                 style = BodyXs, color = OnSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
         }
         Button(
             onClick = { confirmar = true }, enabled = elegidas.isNotEmpty() && !ocupado,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(containerColor = PrimaryFill, contentColor = OnPrimaryFill)
-        ) { Text(L.t("Restaurar seleccionado", "Restore selected")) }
-        Text(L.t("Antes de restaurar guardamos una copia de tus datos actuales, para que puedas deshacerlo.",
-            "Before restoring we save a copy of your current data so you can undo it."),
+        ) { Text(L.t("Restaurar selección", "Restore selection")) }
+        Text(L.t("Antes de restaurar se guarda una copia automática de tus datos actuales: si cambias de opinión, restáurala desde esta lista.",
+            "Before restoring, an automatic copy of your current data is saved: if you change your mind, restore it from this list."),
             style = BodyXs, color = OnSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
         Grupo {
             FilaAccion(Icons.Filled.Upload, L.t("Exportar", "Export"), !ocupado, onExportar)
@@ -327,8 +343,9 @@ private fun DetalleRespaldo(
     }
     if (confirmar) AlertDialog(
         onDismissRequest = { confirmar = false },
-        title = { Text(L.t("¿Restaurar estos datos?", "Restore this data?")) },
-        text = { Text(elegidas.sortedBy { it.ordinal }.joinToString("\n") { "• " + it.titulo }) },
+        title = { Text(L.t("¿Restaurar este respaldo?", "Restore this backup?")) },
+        text = { Text(L.f("Se sustituirán tus datos actuales de: {0}.", "Your current data will be replaced for: {0}.",
+            elegidas.sortedBy { it.ordinal }.joinToString(", ") { it.titulo })) },
         confirmButton = { TextButton(onClick = { confirmar = false; onRestaurar(elegidas) }) { Text(L.t("Restaurar", "Restore")) } },
         dismissButton = { TextButton(onClick = { confirmar = false }) { Text(L.t("Cancelar", "Cancel")) } }
     )

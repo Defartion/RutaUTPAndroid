@@ -11,7 +11,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Accessibility
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.*
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.SettingsAccessibility
 import androidx.compose.material.icons.filled.Storage
@@ -35,150 +38,141 @@ import com.example.rutautpnative.ui.theme.*
 
 //----Modo offline y ayuda de accesibilidad (Fase de perfil completo)----
 
-/// Qué funciona y qué no sin conexión (puerto del OfflineMapSheet.swift):
-/// comprueba el feed REAL (cuenta las rutas) y explica qué se conserva y qué
-/// necesita internet. No descarga mapas base ni simula conectividad.
-@OptIn(ExperimentalMaterial3Api::class)
+/// Modo offline (OfflineMapSheet de iOS): estado real de la conexión, el
+/// interruptor, lo que hay guardado en el teléfono y qué funciona sin red.
 @Composable
 fun OfflineMapSheet(onCerrar: () -> Unit) {
+    val contexto = LocalContext.current
     val manual by ConectividadService.manual.collectAsState()
     val red by ConectividadService.estado.collectAsState()
     val vista = LocalView.current
     var comprobando by remember { mutableStateOf(true) }
-    var numeroRutas by remember { mutableStateOf(0) }
-    var revision by remember { mutableStateOf(0) }
+    var numeroRutas by remember { mutableIntStateOf(0) }
+    var numeroParaderos by remember { mutableIntStateOf(0) }
+    var revision by remember { mutableIntStateOf(0) }
     var resultado by remember { mutableStateOf<ResultadoCatalogo?>(null) }
+    val lugares by com.example.rutautpnative.data.LugaresStore.observar().collectAsState(initial = emptyList())
+    val lineas by com.example.rutautpnative.data.LineasGuardadasStore.observar().collectAsState(initial = emptyList())
+    val contacto = com.example.rutautpnative.data.ContactosEmergenciaStore.ocupada(0)
     val errorCarga = if (resultado == ResultadoCatalogo.Error) L.t("No se pudieron cargar las rutas. Vuelve a intentarlo.", "Couldn't load routes. Try again.") else null
     val carpeta = if (TransporteApp.busesUTPActivos) "gtfs-utp" else "gtfs"
-
     LaunchedEffect(revision, carpeta) {
         comprobando = true
-        resultado = null
-        numeroRutas = 0
         resultado = GTFSRepository.resultadoRutas(reintentar = revision > 0, carpeta = carpeta)
-        numeroRutas = (resultado as? ResultadoCatalogo.Disponible)?.rutas?.size ?: 0
+        val rutas = (resultado as? ResultadoCatalogo.Disponible)?.rutas.orEmpty()
+        numeroRutas = rutas.size
+        numeroParaderos = rutas.flatMap { it.paraderos }.distinctBy { it.id }.size
         comprobando = false
     }
-
-    ModalBottomSheet(onDismissRequest = onCerrar, containerColor = AppSurface) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 28.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(L.t("Modo offline", "Offline mode"), style = HeadlineSm, color = OnSurface, modifier = Modifier.weight(1f))
-                TextButton(onClick = onCerrar) { Text(L.t("Listo", "Done")) }
-            }
-            Text(when (red) {
-                ConectividadService.Estado.COMPROBANDO -> L.t("Comprobando conexión…", "Checking connection…")
-                ConectividadService.Estado.CONECTADO -> L.t("Conectado", "Connected")
-                ConectividadService.Estado.SIN_CONEXION -> L.t("Sin conexión", "No connection")
-            }, style = BodySm, color = OnSurfaceVariant)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(L.t("Modo offline", "Offline mode"), style = BodyMdMedium, modifier = Modifier.weight(1f))
-                Switch(checked = manual, onCheckedChange = { activo ->
-                    ConectividadService.establecerManual(activo)
-                    vista.announceForAccessibility(if (activo) L.t("Modo offline activado", "Offline mode on")
-                    else L.t("Modo offline desactivado.", "Offline mode off."))
-                })
-            }
-            Text(L.t("Úsalo con mala señal o para ahorrar datos: el Mapa busca entre paraderos y lugares guardados y estima las caminatas al instante. Si pierdes la conexión, se aplica solo.",
-                "Use it with a poor signal or to save data: the Map searches stops and saved places and estimates walks instantly. If you lose the connection, it applies automatically."),
-                style = BodySm, color = OnSurfaceVariant)
-            Spacer(Modifier.height(12.dp))
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .align(Alignment.CenterHorizontally)
-                    .clip(CircleShape)
-                    .background(PrimaryFixed),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    if (comprobando) Icons.Filled.Storage
-                    else if (numeroRutas > 0) Icons.Filled.SettingsAccessibility
-                    else Icons.Filled.CloudOff,
-                    null, tint = AppPrimary, modifier = Modifier.size(26.dp)
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            Text(
-                when {
-                    comprobando -> L.t("Comprobando datos locales…", "Checking local data…")
-                    numeroRutas > 0 -> L.t("Rutas disponibles sin conexión", "Routes available offline")
-                    errorCarga != null -> L.t("No se pudieron cargar las rutas", "Couldn't load routes")
-                    resultado == ResultadoCatalogo.InstitucionalPendiente -> L.t("Rutas UTP próximamente", "UTP routes coming soon")
-                    else -> L.t("El catálogo no contiene rutas", "The catalog contains no routes")
-                },
-                style = HeadlineMd, color = OnSurface,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
-            Spacer(Modifier.height(12.dp))
-            if (comprobando) {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.CenterHorizontally).size(20.dp),
-                    strokeWidth = 2.dp, color = AppPrimary
-                )
-            } else if (numeroRutas > 0) {
-                Text(
-                    L.f("{0} rutas cargadas desde la app", "{0} routes loaded from the app", (numeroRutas).toString()
-                    ),
-                    style = BodySmMedium, color = OnSurface
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    L.t(
-                        "Los recorridos y paraderos vienen incluidos en la app; no hace falta descargarlos.",
-                        "Routes and stops are included in the app; there is no need to download them."
-                    ),
-                    style = BodySm, color = OnSurfaceVariant
-                )
-            } else {
-                Text(
-                    errorCarga ?: if (resultado == ResultadoCatalogo.InstitucionalPendiente) TransporteApp.mensajePendiente
-                    else L.t(
-                        "El catálogo local se cargó correctamente, pero no incluye rutas.",
-                        "The local catalog loaded successfully but contains no routes."
-                    ),
-                    style = BodySm, color = OnSurfaceVariant
-                )
-                if (errorCarga != null) {
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = { revision++ }, shape = RoundedCornerShape(10.dp)) {
-                        Text(L.t("Reintentar", "Retry"), color = AppPrimary)
-                    }
+    // Tipo de conexión y si es de datos limitados, como NWPathMonitor en iOS.
+    val capacidades = remember(red) {
+        runCatching {
+            val gestor = contexto.getSystemService(android.net.ConnectivityManager::class.java)
+            gestor.getNetworkCapabilities(gestor.activeNetwork)
+        }.getOrNull()
+    }
+    val (titulo, detalle, icono, color) = when {
+        red == ConectividadService.Estado.COMPROBANDO -> Cuatro(L.t("Comprobando conexión…", "Checking connection…"),
+            L.t("Mientras tanto, la app funciona con normalidad.", "The app works normally meanwhile."), Icons.Filled.Language, OnSurfaceVariant)
+        red == ConectividadService.Estado.SIN_CONEXION -> Cuatro(L.t("Sin conexión", "No connection"),
+            L.t("La app usa los datos guardados en este teléfono.", "The app uses the data stored on this phone."), Icons.Filled.WifiOff, AppError)
+        manual -> Cuatro(L.t("Modo offline activado", "Offline mode on"),
+            L.t("Hay conexión, pero la app usa solo los datos de este teléfono.", "You're connected, but the app only uses data on this phone."), Icons.Filled.WifiOff, AcentoInterfaz)
+        else -> {
+            val wifi = capacidades?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true
+            val movil = capacidades?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) == true
+            val limitados = capacidades?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == false
+            Cuatro(when { wifi -> L.t("Conectado por Wi-Fi", "Connected via Wi-Fi"); movil -> L.t("Conectado por datos móviles", "Connected via mobile data")
+                    else -> L.t("Conectado a internet", "Connected to the internet") },
+                if (limitados) L.t("Conexión con datos limitados: el Modo offline te ayuda a ahorrarlos.", "Limited data connection: Offline mode helps you save data.")
+                else L.t("Si pierdes la señal, la app pasa sola a los datos del teléfono.", "If you lose signal, the app switches to on-device data automatically."),
+                when { wifi -> Icons.Filled.Wifi; movil -> Icons.Filled.CellTower; else -> Icons.Filled.Language }, AcentoInterfaz)
+        }
+    }
+    com.example.rutautpnative.ui.components.HojaMenu(L.t("Modo offline", "Offline mode"), onCerrar, textoCerrar = L.t("Listo", "Done")) {
+        com.example.rutautpnative.ui.components.SeccionMenu {
+            Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Icon(icono, null, tint = color, modifier = Modifier.size(28.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(titulo, style = HeadlineXs, color = OnSurface)
+                    Text(detalle, style = BodySm, color = OnSurfaceVariant)
                 }
             }
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Filled.Storage, null, tint = AppPrimary, modifier = Modifier.size(18.dp))
-                Text(L.t("También se conserva", "Also kept on this device"), style = BodyMdMedium, color = OnSurface)
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                L.t(
-                    "Tus lugares y líneas guardados, y las fotos del perfil y carné que hayas añadido.",
-                    "Your saved places and lines, plus any profile and card photos you have added."
-                ),
-                style = BodySm, color = OnSurfaceVariant
-            )
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Filled.WifiOff, null, tint = OnSurfaceVariant, modifier = Modifier.size(18.dp))
-                Text(L.t("Necesita conexión", "Requires a connection"), style = BodyMdMedium, color = OnSurface)
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                L.t(
-                    "La búsqueda de direcciones y el cálculo de indicaciones de Google Maps requieren internet. El mapa base puede no mostrarse si no está en caché. Esta app no descarga mapas de Google para uso offline ni garantiza navegación completa sin conexión.",
-                    "Address search and Google Maps directions require internet. The base map may be unavailable when it isn't cached. This app doesn't download Google maps for offline use or guarantee fully offline navigation."
-                ),
-                style = BodySm, color = OnSurfaceVariant
-            )
         }
+        com.example.rutautpnative.ui.components.SeccionMenu(pie = L.t("Úsalo con mala señal o para ahorrar datos: el Mapa deja de consultar Google Maps, busca entre paraderos y lugares guardados y estima las caminatas al instante. Si pierdes la conexión, se aplica solo.",
+            "Use it with poor signal or to save data: the Map stops querying Google Maps, searches stops and saved places, and estimates walks instantly. If you lose your connection, it applies automatically.")) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(value = manual, role = Role.Switch) { activo ->
+                ConectividadService.establecerManual(activo)
+                vista.announceForAccessibility(if (activo) L.t("Modo offline activado", "Offline mode on") else L.t("Modo offline desactivado.", "Offline mode off."))
+            }.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(Icons.Filled.WifiOff, null, tint = AcentoInterfaz, modifier = Modifier.size(22.dp))
+                Text(L.t("Modo offline", "Offline mode"), style = BodyMd, color = OnSurface, modifier = Modifier.weight(1f))
+                Switch(manual, onCheckedChange = null)
+            }
+        }
+        com.example.rutautpnative.ui.components.SeccionMenu(cabecera = L.t("Guardado en este teléfono", "Stored on this phone"),
+            pie = when {
+                errorCarga != null -> errorCarga
+                !comprobando && numeroRutas == 0 && TransporteApp.rutasUTPPendientes -> TransporteApp.mensajePendiente
+                else -> L.t("Los recorridos y paraderos vienen incluidos en la app; no hace falta descargarlos.", "Routes and stops ship with the app; there's nothing to download.")
+            }) {
+            FilaDatoOffline(Icons.Filled.DirectionsBus, L.t("Rutas y recorridos", "Routes"), if (comprobando) null else "$numeroRutas")
+            com.example.rutautpnative.ui.components.DivisorSeccion(50)
+            FilaDatoOffline(Icons.Filled.Place, L.t("Paraderos para buscar", "Searchable stops"), if (comprobando) null else "$numeroParaderos")
+            com.example.rutautpnative.ui.components.DivisorSeccion(50)
+            FilaDatoOffline(Icons.Filled.Bookmark, L.t("Lugares guardados", "Saved places"), "${lugares.size}")
+            com.example.rutautpnative.ui.components.DivisorSeccion(50)
+            FilaDatoOffline(Icons.Filled.Route, L.t("Líneas guardadas", "Saved lines"), "${lineas.size}")
+            com.example.rutautpnative.ui.components.DivisorSeccion(50)
+            FilaDatoOffline(Icons.Filled.HowToReg, L.t("Contacto de emergencia", "Emergency contact"),
+                if (contacto) L.t("Configurado", "Set up") else L.t("Sin configurar", "Not set up"))
+        }
+        if (errorCarga != null) OutlinedButton(onClick = { revision++ }, modifier = Modifier.heightIn(min = 44.dp)) { Text(L.t("Reintentar", "Retry"), color = AcentoInterfaz) }
+        com.example.rutautpnative.ui.components.SeccionMenu(cabecera = L.t("Funciona sin conexión", "Works offline")) {
+            FuncionOffline(Icons.Filled.Search, L.t("Buscar destino entre paraderos y lugares guardados", "Search for a destination among stops and saved places"))
+            com.example.rutautpnative.ui.components.DivisorSeccion(50)
+            FuncionOffline(Icons.Filled.DirectionsBus, L.t("Calcular la ruta en micro con los recorridos del teléfono", "Plan the bus route with the routes on this phone"))
+            com.example.rutautpnative.ui.components.DivisorSeccion(50)
+            FuncionOffline(Icons.AutoMirrored.Filled.DirectionsWalk, L.t("Estimar la caminata en línea recta", "Estimate the walk in a straight line"))
+            com.example.rutautpnative.ui.components.DivisorSeccion(50)
+            FuncionOffline(Icons.Filled.Archive, L.t("Ver tus lugares, líneas y respaldos guardados", "View your saved places, lines and backups"))
+            com.example.rutautpnative.ui.components.DivisorSeccion(50)
+            FuncionOffline(Icons.Filled.Phone, L.t("Llamar al 105 o a tu contacto de emergencia (usa la red telefónica)", "Call 105 or your emergency contact (uses the phone network)"))
+        }
+        com.example.rutautpnative.ui.components.SeccionMenu(cabecera = L.t("Necesita conexión", "Requires a connection"),
+            pie = L.t("El mapa base de Google solo se muestra si ya está en caché. La app no descarga mapas para usarlos sin conexión.",
+                "Google's base map only appears if it's already cached. The app doesn't download maps for offline use.")) {
+            FuncionOffline(Icons.Filled.Map, L.t("Buscar direcciones y lugares en Google Maps", "Search addresses and places in Google Maps"))
+            com.example.rutautpnative.ui.components.DivisorSeccion(50)
+            FuncionOffline(Icons.AutoMirrored.Filled.DirectionsWalk, L.t("Indicaciones de caminata calle por calle", "Street-by-street walking directions"))
+            com.example.rutautpnative.ui.components.DivisorSeccion(50)
+            FuncionOffline(Icons.Filled.MedicalServices, L.t("Comisarías, salud y bomberos cercanos", "Nearby police, healthcare and fire stations"))
+            com.example.rutautpnative.ui.components.DivisorSeccion(50)
+            FuncionOffline(Icons.Filled.Campaign, L.t("Alertas de cambios de ruta", "Route change alerts"))
+        }
+    }
+}
+
+private data class Cuatro<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
+
+@Composable
+private fun FilaDatoOffline(icono: androidx.compose.ui.graphics.vector.ImageVector, titulo: String, valor: String?) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics(mergeDescendants = true) {}.padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(icono, null, tint = AcentoInterfaz, modifier = Modifier.size(22.dp))
+        Text(titulo, style = BodyMd, color = OnSurface, modifier = Modifier.weight(1f))
+        if (valor != null) Text(valor, style = BodyMd.copy(fontFeatureSettings = "tnum"), color = OnSurfaceVariant)
+        else CircularProgressIndicator(Modifier.size(16.dp).semantics { contentDescription = L.t("Comprobando", "Checking") }, strokeWidth = 2.dp)
+    }
+}
+
+@Composable
+private fun FuncionOffline(icono: androidx.compose.ui.graphics.vector.ImageVector, texto: String) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics(mergeDescendants = true) {}.padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(icono, null, tint = AcentoInterfaz, modifier = Modifier.size(22.dp))
+        Text(texto, style = BodyMd, color = OnSurface)
     }
 }
 

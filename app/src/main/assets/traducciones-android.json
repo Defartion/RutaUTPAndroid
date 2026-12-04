@@ -3850,6 +3850,69 @@
       "pt-BR": "{0} min {1} s",
       "de": "{0} Min. {1} Sek.",
       "zh-Hans": "{0} 分 {1} 秒"
+    },
+    "Úsalo con mala señal o para ahorrar datos: el Mapa deja de consultar Google Maps, busca entre paraderos y lugares guardados y estima las caminatas al instante. Si pierdes la conexión, se aplica solo.": {
+      "en": "Use it with poor signal or to save data: the Map stops querying Google Maps, searches stops and saved places, and estimates walks instantly. If you lose your connection, it applies automatically.",
+      "fr": "Utilisez-le avec un mauvais signal ou pour économiser des données : la Carte cesse d’interroger Google Maps, recherche parmi les arrêts et les lieux enregistrés et estime les trajets à pied instantanément. Si vous perdez la connexion, il s’applique automatiquement.",
+      "pt-BR": "Use com sinal fraco ou para economizar dados: o Mapa deixa de consultar o Google Maps, busca entre pontos de ônibus e lugares salvos e estima as caminhadas na hora. Se você perder a conexão, ele é aplicado automaticamente.",
+      "de": "Nutze ihn bei schlechtem Empfang oder um Daten zu sparen: Die Karte fragt Google Maps nicht mehr ab, sucht in Haltestellen und gespeicherten Orten und schätzt Fußwege sofort. Wenn die Verbindung abbricht, gilt er automatisch.",
+      "zh-Hans": "信号差或想节省流量时使用：地图将不再查询 Google 地图，而是在站点和保存的地点中搜索，并立即估算步行路线。断网时会自动启用。"
+    },
+    "Guardado en este teléfono": {
+      "en": "Stored on this phone",
+      "fr": "Enregistré sur ce téléphone",
+      "pt-BR": "Salvo neste celular",
+      "de": "Auf diesem Telefon gespeichert",
+      "zh-Hans": "存储在此手机上"
+    },
+    "La app usa los datos guardados en este teléfono.": {
+      "en": "The app uses the data stored on this phone.",
+      "fr": "L’app utilise les données enregistrées sur ce téléphone.",
+      "pt-BR": "O app usa os dados salvos neste celular.",
+      "de": "Die App verwendet die auf diesem Telefon gespeicherten Daten.",
+      "zh-Hans": "App 正在使用此手机上存储的数据。"
+    },
+    "Hay conexión, pero la app usa solo los datos de este teléfono.": {
+      "en": "You're connected, but the app only uses data on this phone.",
+      "fr": "Vous êtes connecté, mais l’app n’utilise que les données de ce téléphone.",
+      "pt-BR": "Há conexão, mas o app usa apenas os dados deste celular.",
+      "de": "Du bist verbunden, aber die App nutzt nur die Daten auf diesem Telefon.",
+      "zh-Hans": "已联网，但 App 仅使用此手机上的数据。"
+    },
+    "Si pierdes la señal, la app pasa sola a los datos del teléfono.": {
+      "en": "If you lose signal, the app switches to on-device data automatically.",
+      "fr": "Si vous perdez le signal, l’app passe automatiquement aux données du téléphone.",
+      "pt-BR": "Se você perder o sinal, o app passa sozinho para os dados do celular.",
+      "de": "Wenn du keinen Empfang mehr hast, wechselt die App automatisch zu den Daten auf dem Telefon.",
+      "zh-Hans": "如果信号中断，App 会自动改用此手机上的数据。"
+    },
+    "Calcular la ruta en micro con los recorridos del teléfono": {
+      "en": "Plan the bus route with the routes on this phone",
+      "fr": "Calculer l’itinéraire en bus avec les trajets du téléphone",
+      "pt-BR": "Calcular a rota de ônibus com os trajetos do celular",
+      "de": "Busroute mit den Strecken auf dem Telefon planen",
+      "zh-Hans": "使用此手机上的线路规划公交路线"
+    },
+    "Buscar direcciones y lugares en Google Maps": {
+      "en": "Search addresses and places in Google Maps",
+      "fr": "Rechercher des adresses et des lieux dans Google Maps",
+      "pt-BR": "Buscar endereços e lugares no Google Maps",
+      "de": "Adressen und Orte in Google Maps suchen",
+      "zh-Hans": "在 Google 地图中搜索地址和地点"
+    },
+    "El mapa base de Google solo se muestra si ya está en caché. La app no descarga mapas para usarlos sin conexión.": {
+      "en": "Google's base map only appears if it's already cached. The app doesn't download maps for offline use.",
+      "fr": "Le fond de carte de Google ne s’affiche que s’il est déjà en cache. L’app ne télécharge pas de cartes pour une utilisation hors ligne.",
+      "pt-BR": "O mapa base do Google só aparece se já estiver em cache. O app não baixa mapas para uso off-line.",
+      "de": "Die Google-Basiskarte erscheint nur, wenn sie bereits zwischengespeichert ist. Die App lädt keine Karten für die Offline-Nutzung herunter.",
+      "zh-Hans": "只有已缓存的 Google 底图才会显示。本 App 不会下载离线地图。"
+    },
+    "Se borrará del teléfono y no se puede deshacer. Las copias que hayas exportado se conservan.": {
+      "en": "It will be deleted from the phone and can't be undone. Copies you've exported are kept.",
+      "fr": "Il sera supprimé du téléphone et cette action est irréversible. Les copies que vous avez exportées sont conservées.",
+      "pt-BR": "Ele será apagado do celular e não é possível desfazer. As cópias que você exportou são mantidas.",
+      "de": "Es wird vom Telefon gelöscht und kann nicht rückgängig gemacht werden. Exportierte Kopien bleiben erhalten.",
+      "zh-Hans": "它将从手机中删除，且无法撤销。你导出的副本会保留。"
     }
   }
 }
