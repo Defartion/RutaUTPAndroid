@@ -77,7 +77,7 @@ fun DatosPersonalesSheet(onCerrar: () -> Unit) {
     var fotoPerfil by remember { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(ProfileImageStore.revision) { fotoPerfil = ProfileImageStore.cargar(contexto) }
     var bitmapParaEncuadre by remember { mutableStateOf<Bitmap?>(null) }
-    val abrirSelectorFoto = rememberSelectorFoto(titulo = L.t("Foto de perfil", "Profile photo")) { bitmapParaEncuadre = it }
+    val fuentes = rememberFuentesFoto { if (it != null) bitmapParaEncuadre = it }
     var mostrarFuenteFoto by remember { mutableStateOf(false) }
     var editandoDatos by remember { mutableStateOf(false) }
     var ranuraEmergencia by remember { mutableStateOf<Int?>(null) }
@@ -183,8 +183,8 @@ fun DatosPersonalesSheet(onCerrar: () -> Unit) {
         title = { Text(L.t("Foto de perfil", "Profile photo")) },
         text = {
             Column {
-                OpcionFoto(Icons.Filled.CameraAlt, L.t("Tomar foto", "Take photo")) { mostrarFuenteFoto = false; abrirSelectorFoto() }
-                OpcionFoto(Icons.Filled.PhotoLibrary, L.t("Elegir de galería", "Choose from gallery")) { mostrarFuenteFoto = false; abrirSelectorFoto() }
+                OpcionFoto(Icons.Filled.CameraAlt, L.t("Tomar foto", "Take photo")) { mostrarFuenteFoto = false; fuentes.camara() }
+                OpcionFoto(Icons.Filled.PhotoLibrary, L.t("Elegir de galería", "Choose from gallery")) { mostrarFuenteFoto = false; fuentes.galeria() }
                 if (fotoPerfil != null) OpcionFoto(Icons.Filled.Edit, L.t("Ajustar foto actual", "Adjust current photo")) {
                     mostrarFuenteFoto = false; fotoPerfil?.let { bitmapParaEncuadre = it }
                 }

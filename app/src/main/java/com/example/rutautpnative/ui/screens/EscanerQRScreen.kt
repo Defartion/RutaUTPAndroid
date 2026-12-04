@@ -111,6 +111,11 @@ fun EscanerQRScreen(onCerrar: () -> Unit) {
     var camaraRef by remember { mutableStateOf<androidx.camera.core.Camera?>(null) }
     var ejecutorRef by remember { mutableStateOf<java.util.concurrent.ExecutorService?>(null) }
     var proveedorRef by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+    var avisoFoto by remember { mutableStateOf<String?>(null) }
+    var mensajePago by remember { mutableStateOf<String?>(null) }
+    var constancia by remember { mutableStateOf<ConstanciaPagoQR?>(null) }
+    var camaraLista by remember { mutableStateOf(false) }
+    var permisoPedido by remember { mutableStateOf(false) }
 
     // Linterna: se aplica a la camara referenciada cuando cambia el toggle.
     LaunchedEffect(linternaEncendida) {
@@ -164,11 +169,6 @@ fun EscanerQRScreen(onCerrar: () -> Unit) {
         analisisActivo = true
     }
 
-    var avisoFoto by remember { mutableStateOf<String?>(null) }
-    var mensajePago by remember { mutableStateOf<String?>(null) }
-    var constancia by remember { mutableStateOf<ConstanciaPagoQR?>(null) }
-    var camaraLista by remember { mutableStateOf(false) }
-    var permisoPedido by remember { mutableStateOf(false) }
     val galeria = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri == null || pagoEnCurso) return@rememberLauncherForActivityResult
         scope.launch {

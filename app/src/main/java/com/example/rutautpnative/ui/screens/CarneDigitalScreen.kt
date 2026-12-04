@@ -49,7 +49,7 @@ fun CarneDigitalScreen(nombre: String, empresa: TematicaEmpresa, onCerrar: () ->
     var encuadre by remember { mutableStateOf<Bitmap?>(null) }
     var error by remember { mutableStateOf(false) }
     var fuente by remember { mutableStateOf(false) }
-    val selector = rememberSelectorFoto(L.t("Foto de perfil", "Profile photo")) { if (it != null) encuadre = it }
+    val fuentes = rememberFuentesFoto { if (it != null) encuadre = it }
     val mostaza = Color(0xFFDBA612)
     val onMostaza = Color(0xFF4A3700)
     val gris = Color.Gray.copy(alpha = .45f)
@@ -155,8 +155,8 @@ fun CarneDigitalScreen(nombre: String, empresa: TematicaEmpresa, onCerrar: () ->
         title = { Text(L.t("Foto de perfil", "Profile photo")) },
         text = {
             Column {
-                OpcionFoto(Icons.Filled.PhotoCamera, L.t("Tomar foto", "Take photo")) { fuente = false; selector() }
-                OpcionFoto(Icons.Filled.PhotoLibrary, L.t("Elegir de la galería", "Choose from photo library")) { fuente = false; selector() }
+                OpcionFoto(Icons.Filled.PhotoCamera, L.t("Tomar foto", "Take photo")) { fuente = false; fuentes.camara() }
+                OpcionFoto(Icons.Filled.PhotoLibrary, L.t("Elegir de la galería", "Choose from photo library")) { fuente = false; fuentes.galeria() }
                 if (foto != null) OpcionFoto(Icons.Filled.Crop, L.t("Ajustar foto actual", "Adjust current photo")) { fuente = false; encuadre = foto }
             }
         },

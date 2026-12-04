@@ -67,6 +67,43 @@ fun OpcionFoto(icono: ImageVector, texto: String, onClick: () -> Unit) {
     }
 }
 
+/** Cámara y galería por separado, para pantallas con un botón para cada una. */
+class FuentesFoto(val camara: () -> Unit, val galeria: () -> Unit)
+
+@OptIn(ExperimentalPermissionsApi::class)
+@Composable
+fun rememberFuentesFoto(onPermisoDenegado: (() -> Unit)? = null, onFoto: (Bitmap?) -> Unit): FuentesFoto {
+    val context = LocalContext.current
+    var pendienteCamara by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val galeriaLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            val bitmap = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                try { context.contentResolver.openInputStream(uri)?.use(BitmapFactory::decodeStream) } catch (e: Exception) { null }
+            }
+            onFoto(bitmap)
+        }
+    }
+    val camaraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap -> if (bitmap != null) onFoto(bitmap) }
+    val permisoCamara = rememberPermissionState(Manifest.permission.CAMERA)
+    LaunchedEffect(permisoCamara.status.isGranted) {
+        if (permisoCamara.status.isGranted && pendienteCamara) {
+            pendienteCamara = false
+            camaraLauncher.launch(null)
+        } else if (!permisoCamara.status.isGranted && pendienteCamara) {
+            pendienteCamara = false
+            onPermisoDenegado?.invoke() ?: Toast.makeText(context,
+                L.t("Necesitas dar acceso a la cámara para tomar una foto.", "We need camera access to take a photo."), Toast.LENGTH_LONG).show()
+        }
+    }
+    return remember(permisoCamara.status.isGranted) {
+        FuentesFoto(
+            camara = { if (permisoCamara.status.isGranted) camaraLauncher.launch(null) else { pendienteCamara = true; permisoCamara.launchPermissionRequest() } },
+            galeria = { galeriaLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+        )
+    }
+}
+
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun rememberSelectorFoto(
