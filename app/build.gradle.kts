@@ -27,6 +27,15 @@ fun cadenaBuild(value: String): String = "\"" + value.replace("\\", "\\\\").repl
 // local.properties con MQTT_HOST lo reemplaza.
 val mqttHostCompartido = "ce14c140.ala.us-east-1.emqxsl.com"
 
+// Demo: cuenta de solo lectura de la presentación, desde demo-lector.properties
+// en la raíz del proyecto (ignorado por Git) o desde local.properties. El APK la
+// guarda cifrada al arrancar, así nadie tiene que copiar la contraseña a mano.
+val lectorProps = Properties().apply {
+    val f = rootProject.file("demo-lector.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun lectorProp(nombre: String): String = mqttProp(nombre).ifBlank { lectorProps.getProperty(nombre, "").trim() }
+
 android {
     if (generarCapturas) experimentalProperties["android.experimental.enableScreenshotTest"] = true
     namespace = "com.example.rutautpnative"
@@ -45,6 +54,8 @@ android {
         buildConfigField("String", "MQTT_PORT", cadenaBuild(mqttProp("MQTT_PORT")))
         buildConfigField("String", "MQTT_TLS", cadenaBuild(mqttProp("MQTT_TLS")))
         buildConfigField("String", "MQTT_CA_ASSET", cadenaBuild(mqttProp("MQTT_CA_ASSET")))
+        buildConfigField("String", "MQTT_LECTOR_USUARIO", cadenaBuild(lectorProp("MQTT_LECTOR_USUARIO")))
+        buildConfigField("String", "MQTT_LECTOR_CLAVE", cadenaBuild(lectorProp("MQTT_LECTOR_CLAVE")))
         // Servicio HTTPS del enlace de ubicación en vivo (RutaUbicacionURL de iOS).
         // Vacío: solo se puede enviar un punto fijo de Google Maps.
         buildConfigField("String", "RUTA_UBICACION_URL", cadenaBuild(mqttProp("RUTA_UBICACION_URL")))

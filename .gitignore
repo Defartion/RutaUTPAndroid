@@ -23,3 +23,7 @@ __pycache__/
 
 # Sesiones locales del compilador Kotlin
 .kotlin/
+
+# Cuenta de lectura de la demo: credenciales locales, nunca en Git
+/demo-lector.properties
+demo-lector.properties

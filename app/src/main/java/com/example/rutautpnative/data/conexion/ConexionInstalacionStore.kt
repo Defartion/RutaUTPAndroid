@@ -93,6 +93,22 @@ object ConexionInstalacionStore {
             repositorio = RepositorioConexion(requireNotNull(archivo), BuildConfig.DEBUG, validador)
         } catch (_: Exception) { repositorio = null }
         disponible = repositorio?.disponible == true
+        provisionarLectorDemo()
+    }
+    /**
+     * Demo: un APK compilado con la cuenta de lectura de la presentación
+     * (demo-lector.properties o local.properties, nunca en Git) la guarda
+     * cifrada al arrancar, igual que iOS guarda en Keychain la cuenta del
+     * esquema de Xcode. Sustituye una cuenta de lectura distinta, como una
+     * contraseña mal pegada. Sin esos valores no hace nada.
+     */
+    private fun provisionarLectorDemo() {
+        val usuario = BuildConfig.MQTT_LECTOR_USUARIO.trim()
+        val clave = BuildConfig.MQTT_LECTOR_CLAVE.trim()
+        if (usuario.isEmpty() || clave.isEmpty()) return
+        val canal = com.example.rutautpnative.data.tracking.MQTTConfiguration.canalPublico() ?: return
+        val cuenta = CuentaConexion(canal, RolConexion.LECTURA, usuario, clave)
+        if (repositorio?.cuenta(RolConexion.LECTURA) != cuenta) guardar(cuenta)
     }
     fun reiniciar(): Boolean = try {
         requireNotNull(archivo).reiniciar()
