@@ -12,6 +12,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -313,5 +316,199 @@ internal fun EtiquetaReportada() {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Icon(Icons.Filled.Flag, null, tint = AppError, modifier = Modifier.size(16.dp))
         Text(L.t("Reportaste esta publicación", "You reported this post"), style = BodySmMedium, color = AppError)
+    }
+}
+
+//----Detalle de la publicación (ReporteDetailSheet de iOS)----
+// Autor, aviso de reporte, texto completo, foto, votos, comentarios de
+// muestra y los que añade el usuario durante la sesión.
+
+/** Comentarios de muestra iguales a los de iOS: misma semilla, mismos textos. */
+private fun comentariosMuestra(reporte: ReporteComunidad): List<Triple<String, String, String>> {
+    val semilla = reporte.id.toString().uppercase().sumOf { it.code }
+    val autores = listOf("Luisa P." to "LP", "Marco T." to "MT", "Diana R." to "DR",
+        "Sergio V." to "SV", "Pilar A." to "PA", "César H." to "CH")
+    val textos = listOf(
+        L.t("Totalmente de acuerdo.", "Totally agree."),
+        L.t("Gracias por avisar a tiempo.", "Thanks for the heads-up."),
+        L.t("Me pasó igual ayer por la mañana.", "Same thing happened to me yesterday morning."),
+        L.t("Justo venía de ahí, horrible.", "I was just there, it was awful."),
+        L.t("Buen dato, no lo sabía.", "Good to know, I had no idea."),
+        L.t("Hay que tener cuidado ahí siempre.", "We always have to be careful there."),
+        L.t("Confirmo, sigue igual.", "Confirmed, still the same.")
+    )
+    return (0 until reporte.comentarios).map { k ->
+        val autor = autores[(semilla + k) % autores.size]
+        Triple(autor.first, autor.second, textos[(semilla + k * 2) % textos.size])
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DetalleReporteSheet(
+    reporte: ReporteComunidad,
+    utiles: Int,
+    noUtiles: Int,
+    onCerrar: () -> Unit,
+    viewModel: SeguridadViewModel,
+    comentarAlAbrir: Boolean = false
+) {
+    var visor by remember { mutableStateOf(false) }
+    var reportar by remember { mutableStateOf(false) }
+    var confirmarRetiro by remember { mutableStateOf(false) }
+    var comentario by remember { mutableStateOf("") }
+    val reportes by viewModel.reportes.collectAsState()
+    val votos by viewModel.votosComunidad.collectAsState()
+    val todos by viewModel.comentarios.collectAsState()
+    val agregados = todos[reporte.id].orEmpty()
+    val total = reporte.comentarios + agregados.size
+    val enviado = reportes[reporte.id]
+    val voto = votos[reporte.id]
+    val muestra = remember(reporte.id, com.example.rutautpnative.ui.idioma.L.codigo) { comentariosMuestra(reporte) }
+    val desplazamiento = androidx.compose.foundation.rememberScrollState()
+    val foco = remember { androidx.compose.ui.focus.FocusRequester() }
+    val textoGrande = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
+    fun enviar() {
+        if (viewModel.agregarComentario(reporte.id, comentario)) { AppHaptics.exito(); comentario = "" }
+    }
+    ModalBottomSheet(onDismissRequest = onCerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = AppSurface) {
+        // Al abrir desde «Comentar», o al añadir un comentario, se baja al
+        // final; desde «Comentar» el campo queda listo para escribir.
+        LaunchedEffect(total) {
+            if (comentarAlAbrir || agregados.isNotEmpty()) { kotlinx.coroutines.delay(150); desplazamiento.animateScrollTo(desplazamiento.maxValue) }
+        }
+        LaunchedEffect(Unit) { if (comentarAlAbrir) { kotlinx.coroutines.delay(300); runCatching { foco.requestFocus() } } }
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.width(72.dp))
+                Text(L.t("Publicación", "Post"), style = HeadlineXs, color = OnSurface, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.weight(1f).then(com.example.rutautpnative.ui.components.recordarFocoDeTitulo()))
+                TextButton(onClick = onCerrar, modifier = Modifier.semantics { contentDescription = L.t("Cerrar publicación", "Close post") }) {
+                    Text(L.t("Cerrar", "Close"), style = BodyMdMedium, color = AcentoInterfaz)
+                }
+            }
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(desplazamiento).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Autor: con letra grande, el tipo baja bajo el nombre.
+                val autor: @Composable () -> Unit = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.size(48.dp).clip(CircleShape).background(reporte.avatarColor), contentAlignment = Alignment.Center) {
+                            Text(reporte.iniciales, style = HeadlineSm, color = reporte.avatarForeground)
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(reporte.nombre, style = HeadlineSm, color = OnSurface)
+                            Text(reporte.tiempoLocalizado, style = LabelCapsSm, color = OnSurfaceVariant)
+                        }
+                    }
+                }
+                val cabecera = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() }
+                if (textoGrande) Column(cabecera, verticalArrangement = Arrangement.spacedBy(10.dp)) { autor(); EtiquetaTipo(reporte, LabelCapsMd, 6) }
+                else Row(cabecera, verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { autor() }
+                    EtiquetaTipo(reporte, LabelCapsMd, 6)
+                }
+                enviado?.let { r ->
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AppError.copy(alpha = .08f))
+                        .semantics(mergeDescendants = true) {}.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        EtiquetaReportada()
+                        Text(L.f("Motivo: {0}", "Reason: {0}", r.motivo.titulo), style = BodySm, color = OnSurfaceVariant)
+                        if (r.detalle.isNotEmpty()) Text(r.detalle, style = BodySm, color = OnSurfaceVariant)
+                    }
+                }
+                androidx.compose.foundation.text.selection.SelectionContainer {
+                    Text(reporte.cuerpoLocalizado, style = BodyLg, color = OnSurface)
+                }
+                reporte.foto?.let { FotoReporte(it, detalle = true) { visor = true } }
+                // Votos y reporte; si no caben en una fila, el reporte baja.
+                val votar: (VotoComunidad) -> Unit = { AppHaptics.seleccion(); viewModel.votar(reporte.id, it) }
+                val botonReportar: @Composable () -> Unit = {
+                    BotonReportarPublicacion(enviado != null) { if (enviado != null) confirmarRetiro = true else reportar = true }
+                }
+                if (textoGrande) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        VotoCapsula(VotoComunidad.UTIL, voto == VotoComunidad.UTIL, utiles, detalle = true) { votar(VotoComunidad.UTIL) }
+                        VotoCapsula(VotoComunidad.NO_UTIL, voto == VotoComunidad.NO_UTIL, noUtiles, detalle = true) { votar(VotoComunidad.NO_UTIL) }
+                    }
+                    botonReportar()
+                } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    VotoCapsula(VotoComunidad.UTIL, voto == VotoComunidad.UTIL, utiles, detalle = true) { votar(VotoComunidad.UTIL) }
+                    VotoCapsula(VotoComunidad.NO_UTIL, voto == VotoComunidad.NO_UTIL, noUtiles, detalle = true) { votar(VotoComunidad.NO_UTIL) }
+                    Spacer(Modifier.weight(1f))
+                    botonReportar()
+                }
+                HorizontalDivider(color = OutlineVariant.copy(alpha = .45f))
+                Text(L.f("COMENTARIOS ({0})", "COMMENTS ({0})", total.toString()), style = LabelCapsMd, color = OnSurfaceVariant,
+                    modifier = Modifier.semantics { heading() })
+                if (total == 0) Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Outlined.ChatBubbleOutline, null, tint = OnSurfaceVariant.copy(alpha = .5f), modifier = Modifier.size(18.dp))
+                    Text(L.t("Aún no hay comentarios. Sé el primero en comentar.", "No comments yet. Be the first to comment."), style = BodySm, color = OnSurfaceVariant)
+                } else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    muestra.forEach { (nombre, iniciales, texto) ->
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(SurfaceContainerLow)
+                            .semantics(mergeDescendants = true) {}.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(Modifier.size(30.dp).clip(CircleShape).background(SurfaceContainerHigh), contentAlignment = Alignment.Center) {
+                                Text(iniciales, style = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold), color = OnSurfaceVariant)
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(nombre, style = androidx.compose.ui.text.TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold), color = OnSurface)
+                                Text(texto, style = BodySm, color = OnSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+                agregados.forEach { texto ->
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(SurfaceContainerLow)
+                        .semantics(mergeDescendants = true) {}.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(L.t("Tú", "You"), style = BodySmMedium, color = OnSurface)
+                        androidx.compose.foundation.text.selection.SelectionContainer { Text(texto, style = BodySm, color = OnSurface) }
+                    }
+                }
+                Text(L.t("Los comentarios se conservan durante esta sesión de demostración.", "Comments are kept for this demo session."),
+                    style = BodyXs, color = OnSurfaceVariant)
+            }
+            // Campo para comentar, siempre visible sobre el teclado.
+            Row(Modifier.fillMaxWidth().background(AppSurface).navigationBarsPadding().imePadding().padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TextField(comentario, { comentario = it.take(300) }, modifier = Modifier.weight(1f).focusRequester(foco),
+                    placeholder = { Text(L.t("Tu comentario…", "Your comment…")) }, textStyle = BodyMd, maxLines = 4,
+                    shape = RoundedCornerShape(14.dp),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send,
+                        capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { enviar() }),
+                    colors = TextFieldDefaults.colors(focusedContainerColor = SurfaceContainerLow, unfocusedContainerColor = SurfaceContainerLow,
+                        focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
+                val puedeEnviar = comentario.isNotBlank()
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(if (puedeEnviar) PrimaryFill else PrimaryFill.copy(alpha = .4f))
+                    .clickable(enabled = puedeEnviar, role = Role.Button) { enviar() }
+                    .semantics { contentDescription = L.t("Añadir comentario", "Add comment") }, contentAlignment = Alignment.Center) {
+                    Icon(Icons.AutoMirrored.Filled.Send, null, tint = OnPrimaryFill, modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+    }
+    if (visor) reporte.foto?.let { foto -> VisorFotoComunidad(foto) { visor = false } }
+    // Una publicación oculta ya no está en el feed: se vuelve a él.
+    if (reportar) FlujoReportePublicacion(reporte, viewModel, onCerrar = { reportar = false }) { oculta -> if (oculta) onCerrar() }
+    if (confirmarRetiro) DialogoRetirarReporte(onRetirar = { viewModel.retirarReporte(reporte.id); AppHaptics.seleccion() }, onCerrar = { confirmarRetiro = false })
+}
+
+/** «Reportar» o «Reportada» en cápsula, como en el detalle de iOS. */
+@Composable
+private fun BotonReportarPublicacion(reportada: Boolean, onClick: () -> Unit) {
+    val color = if (reportada) AppError else OnSurfaceVariant
+    Row(
+        Modifier.heightIn(min = 44.dp).clip(CircleShape)
+            .background(if (reportada) AppError.copy(alpha = .10f) else SurfaceContainerLow)
+            .border(1.dp, if (reportada) AppError.copy(alpha = .35f) else OutlineVariant.copy(alpha = .30f), CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics {
+                contentDescription = L.t("Reportar publicación", "Report post")
+                if (reportada) stateDescription = L.t("Reportada", "Reported")
+                role = Role.Button
+            }
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Icon(if (reportada) Icons.Filled.Flag else Icons.Outlined.Flag, null, tint = color, modifier = Modifier.size(16.dp))
+        Text(if (reportada) L.t("Reportada", "Reported") else L.t("Reportar", "Report"), style = BodySmMedium, color = color)
     }
 }
