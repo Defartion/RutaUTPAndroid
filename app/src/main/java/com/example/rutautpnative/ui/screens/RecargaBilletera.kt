@@ -141,14 +141,18 @@ private fun rememberAnunciar(): (String) -> Unit {
 
 //----Piezas compartidas----
 
-/** Marca de la billetera: su nombre sobre el color de marca, en una caja cuadrada. */
+/** Logo de la billetera en una caja cuadrada (MarcaBilletera de iOS). */
 @Composable
 internal fun MarcaBilletera(billetera: PagoQR.Billetera, lado: Int = 36) {
-    Box(Modifier.size(lado.dp).clip(RoundedCornerShape((lado * 0.24f).dp)).background(billetera.colorMarca).clearAndSetSemantics { },
-        contentAlignment = Alignment.Center) {
-        Text(billetera.nombreMarca, color = Color.White, maxLines = 1, softWrap = false,
-            style = androidx.compose.ui.text.TextStyle(fontSize = (lado * 0.3f).coerceAtLeast(10f).sp, fontWeight = FontWeight.ExtraBold))
-    }
+    androidx.compose.foundation.Image(
+        androidx.compose.ui.res.painterResource(when (billetera) {
+            PagoQR.Billetera.YAPO -> com.example.rutautpnative.R.drawable.marca_billetera_yapo
+            PagoQR.Billetera.PLUN -> com.example.rutautpnative.R.drawable.marca_billetera_plun
+        }),
+        contentDescription = null,
+        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+        modifier = Modifier.size(lado.dp).clearAndSetSemantics { }
+    )
 }
 
 /** Botón del monedero (BotonMonederoStyle de iOS). */
