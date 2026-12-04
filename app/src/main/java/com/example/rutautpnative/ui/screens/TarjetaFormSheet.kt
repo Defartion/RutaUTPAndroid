@@ -11,6 +11,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.UnfoldMore
+import androidx.compose.ui.semantics.*
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -22,100 +26,63 @@ import com.example.rutautpnative.ui.theme.*
 // Nunca el numero completo ni el CVV: la referencia no permite pagar, ni
 // recargar el monedero, ni usar NFC (texto del footer).
 
-private val redesDisponibles = listOf("Visa", "Mastercard", "American Express", "Diners Club", "Otra")
-
+//----Añadir referencia (TarjetaFormSheet de iOS)----
+// Nombre, red y últimos 4 dígitos en un formulario agrupado, con «Cancelar»
+// arriba y «Guardar referencia» al final.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TarjetaFormSheet(
-    onGuardar: (nombre: String, red: String, ultimos4: String) -> Unit,
+    onGuardar: (nombre: String, red: String, ultimos4: String) -> Boolean,
     onCancelar: () -> Unit
 ) {
+    val redes = listOf("Visa", "Mastercard", "American Express", "Diners Club", L.t("Otra", "Other"))
     var nombre by remember { mutableStateOf("") }
     var red by remember { mutableStateOf("Visa") }
     var ultimos4 by remember { mutableStateOf("") }
+    var menuRed by remember { mutableStateOf(false) }
+    val valido = nombre.isNotBlank() && ultimos4.length == 4
+    val colores = TextFieldDefaults.colors(focusedContainerColor = SuperficieAgrupada, unfocusedContainerColor = SuperficieAgrupada,
+        focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent)
 
-    // Ultimos 4: solo digitos ASCII, exactamente 4.
-    val digitos4 = ultimos4.length == 4 && ultimos4.all { it.isDigit() }
-    val puedeGuardar = nombre.isNotBlank() && digitos4
-
-    ModalBottomSheet(onDismissRequest = onCancelar, containerColor = AppSurface) {
-        Column(
-            modifier = Modifier
-                .padding(horizontal = 20.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 28.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.CreditCard, null, tint = AppPrimary, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(L.t("Añadir referencia de tarjeta", "Add card reference"), style = HeadlineMd, color = OnSurface)
+    ModalBottomSheet(onDismissRequest = onCancelar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = AppBackground) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+            Text(L.t("Añadir referencia", "Add reference"), style = HeadlineXs, color = OnSurface,
+                modifier = Modifier.semantics { heading() }.then(com.example.rutautpnative.ui.components.recordarFocoDeTitulo("tarjeta")))
+            TextButton(onClick = onCancelar, modifier = Modifier.align(Alignment.CenterStart)) {
+                Text(L.t("Cancelar", "Cancel"), style = BodyMdMedium, color = AcentoInterfaz)
             }
-            Spacer(Modifier.height(16.dp))
-
-            Text(L.t("NOMBRE EN LA TARJETA", "NAME ON CARD"), style = LabelCapsMd, color = OnSurfaceVariant)
-            Spacer(Modifier.height(6.dp))
-            OutlinedTextField(
-                value = nombre,
-                onValueChange = { if (it.length <= 60) nombre = it },
-                placeholder = { Text(L.t("Ej. Joaquín Díaz", "E.g. Joaquín Díaz")) },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(Modifier.height(14.dp))
-            Text(L.t("RED", "NETWORK"), style = LabelCapsMd, color = OnSurfaceVariant)
-            Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                redesDisponibles.forEach { r ->
-                    FilterChip(
-                        selected = red == r,
-                        onClick = { red = r },
-                        label = { Text(if (r == "American Express") "Amex" else r, style = BodyXs, maxLines = 1) }
-                    )
+        }
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().imePadding()
+            .padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            com.example.rutautpnative.ui.components.SeccionMenu(pie = L.t("Se guardarán el nombre, la red y los últimos cuatro dígitos en este dispositivo. No introduzcas el número completo ni el CVV. No vincula la tarjeta con el banco ni habilita pagos.",
+                "The name, network and last four digits will be saved on this device. Don't enter the full card number or CVV. This does not link the card to the bank or enable payments.")) {
+                TextField(nombre, { nombre = it.take(60) }, singleLine = true, colors = colores,
+                    placeholder = { Text(L.t("Nombre (ej. Débito personal)", "Name (e.g. Personal debit)")) },
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = L.t("Nombre (ej. Débito personal)", "Name (e.g. Personal debit)") })
+                com.example.rutautpnative.ui.components.DivisorSeccion()
+                Box {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.DropdownList) { menuRed = true }
+                        .padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(L.t("Red de la tarjeta", "Card network"), style = BodyMd, color = OnSurface, modifier = Modifier.weight(1f))
+                        Text(red, style = BodyMd, color = OnSurfaceVariant)
+                        Icon(Icons.Filled.UnfoldMore, null, tint = OnSurfaceVariant, modifier = Modifier.size(18.dp))
+                    }
+                    DropdownMenu(expanded = menuRed, onDismissRequest = { menuRed = false }) {
+                        redes.forEach { r -> DropdownMenuItem(text = { Text(r) }, onClick = { red = r; menuRed = false },
+                            trailingIcon = { if (r == red) Icon(Icons.Filled.Check, null, tint = AcentoInterfaz) }) }
+                    }
+                }
+                com.example.rutautpnative.ui.components.DivisorSeccion()
+                TextField(ultimos4, { entrada -> ultimos4 = entrada.filter { it in '0'..'9' }.take(4) }, singleLine = true, colors = colores,
+                    placeholder = { Text(L.t("Últimos 4 dígitos", "Last 4 digits")) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = L.t("Últimos 4 dígitos", "Last 4 digits") })
+            }
+            com.example.rutautpnative.ui.components.SeccionMenu {
+                TextButton(onClick = { onGuardar(nombre.trim(), red, ultimos4) }, enabled = valido, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(L.t("Guardar referencia", "Save reference"), color = if (valido) AcentoInterfaz else OnSurfaceVariant, modifier = Modifier.fillMaxWidth())
                 }
             }
-
-            Spacer(Modifier.height(14.dp))
-            Text(L.t("ÚLTIMOS 4 DÍGITOS", "LAST 4 DIGITS"), style = LabelCapsMd, color = OnSurfaceVariant)
-            Spacer(Modifier.height(6.dp))
-            OutlinedTextField(
-                value = ultimos4,
-                onValueChange = { entrada ->
-                    // Solo digitos ASCII, maximo 4 (teclado numerico).
-                    ultimos4 = entrada.filter { it.isDigit() }.take(4)
-                },
-                placeholder = { Text("1234") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                supportingText = {
-                    if (ultimos4.isNotEmpty() && !digitos4) {
-                        Text(L.t("Deben ser exactamente 4 dígitos.", "Must be exactly 4 digits."), color = AppError)
-                    }
-                },
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(Modifier.height(18.dp))
-            Button(
-                onClick = { onGuardar(nombre.trim(), red, ultimos4) },
-                enabled = puedeGuardar,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = AppPrimary)
-            ) {
-                Text(L.t("Guardar referencia", "Save reference"), style = HeadlineSm, color = Color.White)
-            }
-
-            Spacer(Modifier.height(12.dp))
-            Text(
-                L.t(
-                    "No introduzcas el número completo ni el CVV. Esta referencia no vincula la tarjeta con el banco ni habilita pagos.",
-                    "Don't enter the full number or the CVV. This reference doesn't link the card to the bank or enable payments."
-                ),
-                style = BodyXs, color = OnSurfaceVariant
-            )
         }
     }
 }

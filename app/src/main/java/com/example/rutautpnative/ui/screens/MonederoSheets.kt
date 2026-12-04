@@ -11,6 +11,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -138,156 +141,103 @@ private fun BotonMonedero(titulo: String, icono: androidx.compose.ui.graphics.ve
     }
 }
 
-//----MetodosPagoSheet: referencias de tarjetas (solo ultimos 4)----
-@OptIn(ExperimentalMaterial3Api::class)
+//----Mis tarjetas (MetodosPagoSheet de iOS)----
+// Referencias con nombre, red y últimos 4 dígitos. Nunca guarda el número
+// completo ni el CVV, y no permite pagar.
 @Composable
 fun MetodosPagoSheet(onDismiss: () -> Unit) {
     val tarjetas by TarjetasStore.tarjetas.collectAsState()
     var mostrarForm by remember { mutableStateOf(false) }
-    var detalle by remember { mutableStateOf<TarjetasStore.TarjetaGuardada?>(null) }
-    var tarjetaAEliminar by remember { mutableStateOf<TarjetasStore.TarjetaGuardada?>(null) }
-    var confirmarEliminar by remember { mutableStateOf(false) }
+    var detalleId by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val detalle = detalleId?.let { id -> tarjetas.firstOrNull { it.id == id } }
+    val noGuardado = L.t("No se pudo guardar el cambio. Tus tarjetas anteriores se conservan.", "Couldn't save the change. Your previous cards are preserved.")
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = AppSurface) {
-        Column(
-            modifier = Modifier
-                .padding(horizontal = 20.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 24.dp)
-        ) {
-            Text(L.t("Mis tarjetas", "My cards"), style = HeadlineMd, color = OnSurface)
-            Spacer(Modifier.height(8.dp))
-            Text(
-                L.t(
-                    "Estas referencias se guardan cifradas en este dispositivo. No permiten pagar, recargar el monedero ni usar NFC.",
-                    "These references are stored encrypted on this device. They can't be used to pay, top up the wallet or use NFC."
-                ),
-                style = BodySm, color = OnSurfaceVariant
-            )
-            Spacer(Modifier.height(14.dp))
-
-            if (tarjetas.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(L.t("Aún no hay tarjetas guardadas", "No saved cards yet"), style = BodySm, color = OnSurfaceVariant)
+    if (detalle != null) DetalleTarjeta(detalle, esPrincipal = tarjetas.firstOrNull()?.id == detalle.id,
+        onVolver = { detalleId = null },
+        onPrincipal = { if (!TarjetasStore.hacerPrincipalConResultado(detalle.id)) error = noGuardado },
+        onEliminar = { if (TarjetasStore.eliminar(detalle.id)) detalleId = null else error = noGuardado })
+    else com.example.rutautpnative.ui.components.HojaMenu(L.t("Mis tarjetas", "My cards"), onDismiss, textoCerrar = L.t("Listo", "Done")) {
+        com.example.rutautpnative.ui.components.SeccionMenu {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Filled.CreditCard, null, tint = AcentoInterfaz, modifier = Modifier.size(22.dp))
+                    Text(L.t("Referencias de tarjetas", "Card references"), style = HeadlineXs, color = OnSurface)
                 }
-            } else {
-                tarjetas.forEach { tarjeta ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(SurfaceContainerLow)
-                            .clickable { detalle = tarjeta }
-                            .padding(horizontal = 12.dp, vertical = 12.dp)
-                    ) {
-                        Icon(Icons.Filled.CreditCard, null, tint = AppPrimary, modifier = Modifier.size(20.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(tarjeta.etiqueta, style = BodyMdMedium, color = OnSurface)
-                            Text(tarjeta.nombre, style = BodyXs, color = OnSurfaceVariant, maxLines = 1)
-                        }
-                        if (tarjeta.id == tarjetas.first().id) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(PrimaryContainer)
-                                    .padding(horizontal = 8.dp, vertical = 3.dp)
-                            ) {
-                                Text(L.t("PRINCIPAL", "PRIMARY"), style = LabelCapsSm, color = OnPrimaryContainer)
-                            }
-                        }
+                Text(L.t("Organiza tus tarjetas con un nombre, su red y los últimos cuatro dígitos. Estas referencias se guardan en el llavero de este dispositivo. No permiten pagar, recargar el monedero ni usar NFC.",
+                    "Organize your cards using a name, their network and the last four digits. These references are saved in this device's Keychain. They cannot be used to pay, top up the wallet or use NFC."),
+                    style = BodyXs, color = OnSurfaceVariant)
+            }
+        }
+        com.example.rutautpnative.ui.components.SeccionMenu(pie = L.t("Son referencias guardadas en este dispositivo. No habilitan pagos ni verifican la tarjeta con el banco.",
+            "These are references saved on this device. They don't enable payments or verify cards with the bank.")) {
+            if (tarjetas.isEmpty()) Column(Modifier.fillMaxWidth().padding(vertical = 24.dp, horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Filled.CreditCard, null, tint = OnSurfaceVariant, modifier = Modifier.size(36.dp))
+                Text(L.t("Sin referencias guardadas", "No saved references"), style = HeadlineXs, color = OnSurface)
+                Text(L.t("Añade una referencia para identificar tus tarjetas aquí.", "Add a reference to identify your cards here."),
+                    style = BodySm, color = OnSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+            tarjetas.forEachIndexed { i, tarjeta ->
+                if (i > 0 || tarjetas.isEmpty()) com.example.rutautpnative.ui.components.DivisorSeccion(52)
+                Row(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { detalleId = tarjeta.id }
+                    .padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(Icons.Filled.CreditCard, null, tint = AcentoInterfaz, modifier = Modifier.size(22.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(tarjeta.etiqueta, style = HeadlineXs, color = OnSurface)
+                        Text(tarjeta.nombre, style = BodySm, color = OnSurfaceVariant)
+                        if (i == 0) Text(L.t("Principal", "Default"), style = BodyXsMedium, color = AcentoInterfaz)
                     }
-                    Spacer(Modifier.height(8.dp))
+                    Icon(Icons.Filled.ChevronRight, null, tint = OnSurfaceVariant.copy(alpha = .55f), modifier = Modifier.size(18.dp))
                 }
             }
-
-            Spacer(Modifier.height(10.dp))
-            OutlinedButton(
-                onClick = { mostrarForm = true },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(Icons.Filled.Add, null, tint = AppPrimary, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(L.t("Añadir referencia", "Add reference"), style = BodyMdMedium, color = AppPrimary)
+            com.example.rutautpnative.ui.components.DivisorSeccion(52)
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = androidx.compose.ui.semantics.Role.Button) { mostrarForm = true }
+                .padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(Icons.Filled.AddCircle, null, tint = AcentoInterfaz, modifier = Modifier.size(22.dp))
+                Text(L.t("Añadir referencia", "Add reference"), style = BodyMd, color = AcentoInterfaz)
             }
         }
     }
+    if (mostrarForm) TarjetaFormSheet(onGuardar = { nombre, red, ultimos4 ->
+        if (TarjetasStore.agregar(nombre, red, ultimos4)) { mostrarForm = false; true }
+        else { error = L.t("La referencia no es válida o ya está guardada.", "The reference is invalid or already saved.").takeIf { nombre.isBlank() || ultimos4.length != 4 } ?: noGuardado; false }
+    }, onCancelar = { mostrarForm = false })
+    error?.let { mensaje -> AlertDialog(onDismissRequest = { error = null },
+        title = { Text(L.t("No se pudo guardar", "Couldn't save")) }, text = { Text(mensaje) },
+        confirmButton = { TextButton(onClick = { error = null }) { Text(L.t("Aceptar", "OK")) } }) }
+}
 
-    // Detalle: elegir como principal / eliminar.
-    detalle?.let { tarjeta ->
-        AlertDialog(
-            onDismissRequest = { detalle = null },
-            title = { Text(tarjeta.etiqueta, style = HeadlineSm) },
-            text = {
-                Column {
-                    Row {
-                        Text(L.t("Nombre", "Name"), style = BodySm, color = OnSurfaceVariant, modifier = Modifier.width(110.dp))
-                        Text(tarjeta.nombre, style = BodySm, color = OnSurface)
-                    }
-                    Row {
-                        Text(L.t("Red", "Network"), style = BodySm, color = OnSurfaceVariant, modifier = Modifier.width(110.dp))
-                        Text(tarjeta.red, style = BodySm, color = OnSurface)
-                    }
-                    Row {
-                        Text(L.t("Últimos 4", "Last 4"), style = BodySm, color = OnSurfaceVariant, modifier = Modifier.width(110.dp))
-                        Text(tarjeta.ultimos4, style = BodySm, color = OnSurface, fontFamily = FontFamily.Monospace)
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { TarjetasStore.hacerPrincipal(tarjeta.id); detalle = null }) {
-                    Text(L.t("Elegir como principal", "Set as primary"), color = AppPrimary)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { tarjetaAEliminar = tarjeta; confirmarEliminar = true; detalle = null }) {
-                    Icon(Icons.Filled.Delete, null, tint = AppError, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(L.t("Eliminar", "Remove"), color = AppError)
-                }
+/** Detalle de una referencia: datos, elegir como principal y eliminar. */
+@Composable
+private fun DetalleTarjeta(tarjeta: TarjetasStore.TarjetaGuardada, esPrincipal: Boolean, onVolver: () -> Unit,
+    onPrincipal: () -> Unit, onEliminar: () -> Unit) {
+    var confirmar by remember { mutableStateOf(false) }
+    com.example.rutautpnative.ui.components.HojaMenu(tarjeta.etiqueta, onVolver, textoCerrar = L.t("Volver", "Back")) {
+        com.example.rutautpnative.ui.components.SeccionMenu {
+            FilaConstancia(L.t("Nombre", "Name"), tarjeta.nombre)
+            com.example.rutautpnative.ui.components.DivisorSeccion()
+            FilaConstancia(L.t("Red", "Network"), tarjeta.red)
+            com.example.rutautpnative.ui.components.DivisorSeccion()
+            FilaConstancia(L.t("Últimos 4 dígitos", "Last 4 digits"), "•••• ${tarjeta.ultimos4}")
+        }
+        com.example.rutautpnative.ui.components.SeccionMenu {
+            if (esPrincipal) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(Icons.Filled.CheckCircle, null, tint = AcentoInterfaz, modifier = Modifier.size(20.dp))
+                Text(L.t("Referencia principal", "Primary reference"), style = BodyMd, color = OnSurface)
+            } else TextButton(onClick = onPrincipal, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(L.t("Elegir como principal", "Set as default"), color = AcentoInterfaz, modifier = Modifier.fillMaxWidth())
             }
-        )
-    }
-
-    if (confirmarEliminar) {
-        AlertDialog(
-            onDismissRequest = { confirmarEliminar = false },
-            title = { Text(L.t("¿Eliminar referencia?", "Remove reference?")) },
-            text = {
-                Text(
-                    L.t(
-                        "Solo se eliminará la referencia local; tu tarjeta bancaria no se modifica.",
-                        "Only the local reference will be removed; your bank card isn't modified."
-                    )
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    tarjetaAEliminar?.let { TarjetasStore.eliminar(it.id) }
-                    tarjetaAEliminar = null
-                    confirmarEliminar = false
-                }) {
-                    Text(L.t("Eliminar", "Remove"), color = AppError)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmarEliminar = false }) { Text(L.t("Cancelar", "Cancel")) }
+            com.example.rutautpnative.ui.components.DivisorSeccion()
+            TextButton(onClick = { confirmar = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(L.t("Eliminar referencia", "Delete reference"), color = AppError, modifier = Modifier.fillMaxWidth())
             }
-        )
+        }
     }
-
-    if (mostrarForm) {
-        TarjetaFormSheet(
-            onGuardar = { nombre, red, ultimos4 ->
-                TarjetasStore.agregar(nombre, red, ultimos4)
-                mostrarForm = false
-            },
-            onCancelar = { mostrarForm = false }
-        )
-    }
+    if (confirmar) AlertDialog(onDismissRequest = { confirmar = false },
+        title = { Text(L.t("¿Eliminar esta referencia?", "Delete this reference?")) },
+        text = { Text(L.t("Solo se eliminará la referencia local; tu tarjeta bancaria no se modifica.", "Only the local reference will be removed; your bank card will not change.")) },
+        confirmButton = { TextButton(onClick = { confirmar = false; onEliminar() }) { Text(L.t("Eliminar", "Delete"), color = AppError) } },
+        dismissButton = { TextButton(onClick = { confirmar = false }) { Text(L.t("Cancelar", "Cancel")) } })
 }

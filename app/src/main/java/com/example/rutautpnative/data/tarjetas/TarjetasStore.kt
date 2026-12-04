@@ -88,11 +88,14 @@ object TarjetasStore {
     }
 
     /// Reordena poniendo la elegida primero ("Elegir como principal" del iOS).
-    fun hacerPrincipal(id: String) {
+    fun hacerPrincipal(id: String) { hacerPrincipalConResultado(id) }
+
+    /// Igual que hacerPrincipal, pero dice si el cambio se guardó.
+    fun hacerPrincipalConResultado(id: String): Boolean {
         val actual = _tarjetas.value
-        val elegida = actual.firstOrNull { it.id == id } ?: return
+        val elegida = actual.firstOrNull { it.id == id } ?: return false
         val nueva = listOf(elegida) + actual.filter { it.id != id }
-        if (persistir(nueva)) _tarjetas.value = nueva
+        return if (persistir(nueva)) { _tarjetas.value = nueva; true } else false
     }
 
     //----Interno----
