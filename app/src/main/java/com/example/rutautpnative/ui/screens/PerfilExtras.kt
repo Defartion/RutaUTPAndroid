@@ -274,7 +274,7 @@ fun AyudaAccesibilidadSheet(onCerrar: () -> Unit) {
                 L.t("Ver una foto", "View a photo") to
                     L.t("Toca dos veces la foto para abrirla a pantalla completa. Usa las acciones Ampliar y Reducir del menú de TalkBack, y el botón Cerrar para salir.",
                         "Double-tap the photo to open it full screen. Use the Zoom in and Zoom out actions in the TalkBack menu, and the Close button to exit."),
-                L.t("Ayuda cercana", "Help nearby") to
+                L.t("Cerca de ti", "Near you") to
                     L.t("En Seguridad, sección Ayuda, Comisarías, Salud y Bomberos abren un mapa con los lugares más cercanos y su distancia.",
                         "In Safety, Help section, Police stations, Healthcare and Fire stations open a map with the nearest places and their distance."),
                 L.t("Sin conexión", "Offline") to

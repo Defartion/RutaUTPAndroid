@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -72,31 +73,31 @@ internal val CategoriaAyuda.pista: String
         CategoriaAyuda.BOMBEROS -> L.t("Muestra las compañías de bomberos más cercanas en un mapa", "Shows the nearest fire stations on a map")
     }
 
-/// Accesos de Seguridad > Ayuda: una fila (columna con letra grande) por categoría.
+/// «Cerca de ti» en Seguridad > Ayuda: icono y nombre por categoría, sin
+/// tarjeta, como en iOS. Con letra grande se apilan en columna.
 @Composable
 internal fun AyudaCercanaCategorias(router: AppRouter) {
     var abierta by remember { mutableStateOf<CategoriaAyuda?>(null) }
     val letraGrande = LocalConfiguration.current.fontScale >= 1.5f
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(L.t("Ayuda cercana", "Help nearby"), style = HeadlineSm, color = OnSurface, modifier = Modifier.semantics { heading() })
+        Text(L.t("Cerca de ti", "Near you"), style = HeadlineSm, color = OnSurface, modifier = Modifier.semantics { heading() })
         val acceso: @Composable (CategoriaAyuda, Modifier) -> Unit = { categoria, modifier ->
             Column(
                 modifier
                     .heightIn(min = 64.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(SuperficieAgrupada)
-                    .clickable(onClickLabel = categoria.pista) { AppHaptics.seleccion(); abierta = categoria }
-                    .padding(vertical = 12.dp, horizontal = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(role = Role.Button, onClickLabel = categoria.pista) { AppHaptics.seleccion(); abierta = categoria }
+                    .padding(vertical = 8.dp, horizontal = 4.dp),
+                horizontalAlignment = if (letraGrande) Alignment.Start else Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(categoria.icono, null, tint = AcentoInterfaz, modifier = Modifier.size(24.dp))
-                Text(categoria.titulo, style = BodySm, color = OnSurfaceVariant)
+                Text(categoria.titulo, style = BodySm, color = OnSurfaceVariant, textAlign = if (letraGrande) TextAlign.Start else TextAlign.Center)
             }
         }
         if (letraGrande) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CategoriaAyuda.entries.forEach { acceso(it, Modifier.fillMaxWidth()) }
-        } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
             CategoriaAyuda.entries.forEach { acceso(it, Modifier.weight(1f)) }
         }
     }

@@ -2,7 +2,14 @@ package com.example.rutautpnative.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.*
+import com.example.rutautpnative.ui.components.AppHaptics
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -29,66 +36,115 @@ import java.util.*
 
 @Composable
 internal fun SaludoSeguridad(fecha: Date? = null, zonaHoraria: TimeZone = TimeZone.getDefault()) {
+    val contexto = LocalContext.current
     val ahora by produceState(fecha ?: Date(), fecha) { if (fecha == null) while (true) { delay(30_000); value = Date() } }
     val hora = Calendar.getInstance(zonaHoraria).apply { time = ahora }.get(Calendar.HOUR_OF_DAY)
     val saludo = when (hora) { in 5..11 -> L.t("Buenos días", "Good morning"); in 12..18 -> L.t("Buenas tardes", "Good afternoon"); else -> L.t("Buenas noches", "Good evening") }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val idioma = Locale.forLanguageTag(L.codigo)
+    // Plantilla «EEEE d MMMM» de iOS en el orden del idioma, con mayúscula en cada palabra.
+    val textoFecha = SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(idioma, "EEEEdMMMM"), idioma)
+        .apply { timeZone = zonaHoraria }.format(ahora)
+        .split(" ").joinToString(" ") { palabra -> palabra.replaceFirstChar { it.titlecase(idioma) } }
+    // La hora sigue el formato de 12 o 24 horas del teléfono (plantilla «jmm» de iOS).
+    val textoHora = android.text.format.DateFormat.getTimeFormat(contexto)
+        .apply { timeZone = zonaHoraria }.format(ahora)
+    val saludoYFecha: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(saludo, style = HeadlineBody, color = OnSurface)
-            Text(SimpleDateFormat("EEEE, d MMMM", Locale.forLanguageTag(L.codigo)).apply { timeZone = zonaHoraria }.format(ahora), style = BodySm, color = OnSurfaceVariant)
+            Text(textoFecha, style = BodySm, color = OnSurfaceVariant)
         }
-        Text(SimpleDateFormat("HH:mm", Locale.getDefault()).apply { timeZone = zonaHoraria }.format(ahora), style = HeadlineSm, color = AcentoInterfaz)
+    }
+    val reloj: @Composable () -> Unit = { Text(textoHora, style = HeadlineSm, color = AcentoInterfaz, maxLines = 1, softWrap = false) }
+    // Si la hora no cabe junto al saludo, baja bajo la fecha (ViewThatFits de iOS).
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
+        if (LocalDensity.current.fontScale >= 1.5f || maxWidth < 260.dp) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { saludoYFecha(); reloj() }
+        else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Box(Modifier.weight(1f)) { saludoYFecha() }
+            reloj()
+        }
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun AyudaRapidaSeguridad(onEmergencia: () -> Unit, onEditarContacto: () -> Unit, onReportar: () -> Unit) {
     val context = LocalContext.current
     val store = PreferenciasPerfilStore
     var llamar by remember { mutableStateOf(false) }
     val principal = ContactoEmergencia.telefonoValido(store.emergenciaNumero)
-    val alternativo = ContactoEmergencia.telefonoValido(store.emergenciaAlternativo)
+    val alternativo = ContactoEmergencia.telefonoValido(store.emergenciaAlternativo)?.takeIf { it != principal }
     val textoGrande = LocalDensity.current.fontScale >= 1.5f
+    val nombre = store.emergenciaNombre.trim()
+    val iniciales = nombre.split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2).map { it.first() }.joinToString("").uppercase()
+    val relacion = Parentesco.desdeClave(store.emergenciaParentesco) ?: store.emergenciaParentesco
+    val detalle = if (principal != null && nombre.isNotEmpty()) listOf(nombre, relacion).filter { it.isNotEmpty() }.joinToString(" · ")
+        else L.t("Mi contacto", "My contact")
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Button(onClick = { com.example.rutautpnative.data.senias.SeniasOverlay.ejecutarTrasVerSenia("seguridad.emergencia", onEmergencia) }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp), shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.buttonColors(containerColor = PrimaryFill, contentColor = OnPrimaryFill)) {
-            if (LocalDensity.current.fontScale >= 1.8f) {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(L.t("Emergencias", "Emergency"), style = BodyMdMedium)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Icon(Icons.Filled.Phone, null); Text("105", style = BodyMdMedium)
+        // Emergencias: botón ancho con el teléfono y el texto alineados a la izquierda.
+        Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(18.dp)).background(PrimaryFill)
+            .clickable(role = Role.Button) { com.example.rutautpnative.data.senias.SeniasOverlay.ejecutarTrasVerSenia("seguridad.emergencia", onEmergencia) }
+            .clearAndSetSemantics { contentDescription = L.t("Llamar al 105 emergencias", "Call emergency services at 105"); role = Role.Button }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(Icons.Filled.Phone, null, tint = OnPrimaryFill, modifier = Modifier.size(20.dp))
+            Text(L.t("Emergencias", "Emergency"), style = BodyMdMedium, color = OnPrimaryFill)
+        }
+        val contacto: @Composable (Modifier) -> Unit = { modifier ->
+            Box(modifier) {
+                Column(Modifier.fillMaxWidth().heightIn(min = 114.dp).clip(RoundedCornerShape(18.dp)).background(SuperficieAgrupada)
+                    .combinedClickable(
+                        onClickLabel = if (principal == null) L.t("Configura tu contacto de emergencia", "Set up your emergency contact") else nombre.ifEmpty { null },
+                        onLongClickLabel = L.t("Editar contacto", "Edit contact"),
+                        onLongClick = { AppHaptics.impacto(); onEditarContacto() }) {
+                        AppHaptics.seleccion()
+                        if (principal == null) onEditarContacto() else llamar = true
+                    }
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = if (principal == null) L.t("Añadir contacto", "Add contact") else L.t("Llamar a mi contacto", "Call my contact")
+                        role = Role.Button
+                    }
+                    .padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(32.dp).clip(CircleShape).background(SurfaceContainerHigh), contentAlignment = Alignment.Center) {
+                            if (principal != null && iniciales.isNotEmpty()) Text(iniciales, style = BodySmMedium, color = AcentoInterfaz, maxLines = 1)
+                            else Icon(Icons.Filled.Person, null, tint = AcentoInterfaz, modifier = Modifier.size(18.dp))
+                        }
+                        Spacer(Modifier.weight(1f))
+                        if (principal == null) Icon(Icons.Filled.Add, null, tint = AcentoInterfaz, modifier = Modifier.size(18.dp))
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(if (principal == null) L.t("Añadir contacto", "Add contact") else L.t("Llamar", "Call"), style = BodyMdMedium, color = OnSurface)
+                        Text(detalle, style = BodyXs, color = OnSurface)
                     }
                 }
-            } else {
-                Icon(Icons.Filled.Phone, null); Spacer(Modifier.width(10.dp)); Text(L.t("Emergencias", "Emergency"), modifier = Modifier.weight(1f), style = BodyMdMedium); Text("105", style = BodyMdMedium)
+                // Lápiz aparte, solo con un contacto guardado.
+                if (principal != null) IconButton(onClick = onEditarContacto, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(44.dp)) {
+                    Icon(Icons.Filled.Edit, L.t("Editar contacto de emergencia", "Edit emergency contact"), tint = AcentoInterfaz, modifier = Modifier.size(18.dp))
+                }
             }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
-            maxItemsInEachRow = if (textoGrande) 1 else 2) {
-            Card(onClick = { if (principal == null) onEditarContacto() else llamar = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = SuperficieAgrupada)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Person, null, tint = AcentoInterfaz)
-                        IconButton(onClick = onEditarContacto, modifier = Modifier.size(32.dp)) { Icon(if (principal == null) Icons.Filled.Add else Icons.Filled.Edit, L.t("Editar contacto de emergencia", "Edit emergency contact"), tint = AcentoInterfaz, modifier = Modifier.size(18.dp)) }
-                    }
-                    Text(if (principal == null) L.t("Añadir contacto", "Add contact") else L.t("Llamar", "Call"), style = BodyMdMedium, color = OnSurface)
-                    Text(store.emergenciaNombre.ifBlank { L.t("Mi contacto", "My contact") }, style = BodyXs, color = OnSurfaceVariant)
-                }
+        val reportar: @Composable (Modifier) -> Unit = { modifier ->
+            Column(modifier.heightIn(min = 114.dp).clip(RoundedCornerShape(18.dp)).background(SurfaceContainerLowest)
+                .clickable(role = Role.Button) { com.example.rutautpnative.data.senias.SeniasOverlay.ejecutarTrasVerSenia("seguridad.reportar", onReportar) }
+                .padding(16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                Icon(Icons.Filled.WarningAmber, null, tint = AcentoInterfaz, modifier = Modifier.size(24.dp))
+                Text(L.t("Reportar", "Report"), style = BodyMdMedium, color = OnSurface)
             }
-            Card(onClick = { com.example.rutautpnative.data.senias.SeniasOverlay.ejecutarTrasVerSenia("seguridad.reportar", onReportar) }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = SuperficieAgrupada)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 102.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(Icons.Filled.WarningAmber, null, tint = AcentoInterfaz)
-                    Text(L.t("Reportar", "Report"), style = BodyMdMedium, color = OnSurface)
-                }
-            }
+        }
+        if (textoGrande) { contacto(Modifier.fillMaxWidth()); reportar(Modifier.fillMaxWidth()) }
+        else Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+            contacto(Modifier.weight(1f)); reportar(Modifier.weight(1f))
         }
     }
     if (llamar) AlertDialog(onDismissRequest = { llamar = false }, title = { Text(L.t("Llamar a mi contacto", "Call my contact")) },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Text(store.emergenciaNombre); Text(principal.orEmpty()); alternativo?.let { numero -> TextButton(onClick = { llamar = false; context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$numero"))) }) { Text(L.t("Llamar al otro número", "Call the alternate number")) } }
+        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(listOfNotNull(nombre.ifEmpty { null }, principal, alternativo?.let { L.t("Teléfono alternativo", "Alternate phone") + ": " + it }).joinToString("\n"))
+            alternativo?.let { numero -> TextButton(onClick = { llamar = false; marcarTelefono(context, numero) }) { Text(L.t("Llamar al otro número", "Call the alternate number")) } }
             // Contactos 2 y 3; el principal sigue arriba (beacb63 de iOS).
             ContactosEmergenciaStore.llamables.filter { it.ranura > 0 }.forEach { otro ->
                 TextButton(onClick = { llamar = false; otro.numero?.let { marcarTelefono(context, it) } }) { Text(L.t("Llamar a ", "Call ") + otro.nombreVisible) }
             } } },
-        confirmButton = { TextButton(onClick = { llamar = false; principal?.let { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$it"))) } }) { Text(L.t("Llamar", "Call")) } },
+        confirmButton = { TextButton(onClick = { llamar = false; principal?.let { marcarTelefono(context, it) } }) { Text(L.t("Llamar", "Call")) } },
         dismissButton = { TextButton(onClick = { llamar = false }) { Text(L.t("Cancelar", "Cancel")) } })
 }
 
