@@ -120,7 +120,7 @@ class Fase6Capturas {
                 else if(lineas) { TituloGuardado("Líneas guardadas",1);RutaOpcionCard(ruta,accion=AccionTarjetaRuta.GUARDADA) {} }
                 else {
                     TituloGuardado("Lugares guardados",if(vacio)0 else 1)
-                    if(vacio) VacioGuardado("Aún no tienes lugares guardados","Toca Añadir lugar para guardar tu primer lugar.")
+                    if(vacio) VacioGuardado(androidx.compose.material.icons.Icons.Filled.BookmarkRemove, "Aún no tienes lugares guardados","Toca Añadir lugar para guardar tu primer lugar.")
                     else LugarRow(LugarGuardado("casa","Casa","Av. España 123",CategoriaLugar.HOGAR,true)) {}
                     TituloGuardado("Paraderos guardados",if(vacio)0 else 1)
                     if(!vacio) LugarRow(LugarGuardado("paradero","Av. Miguel Grau","Trujillo",CategoriaLugar.PARADERO)) {}

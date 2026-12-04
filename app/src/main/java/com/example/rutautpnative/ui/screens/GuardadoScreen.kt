@@ -25,6 +25,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.stateDescription
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.rutautpnative.data.geo.Geocodificacion
@@ -47,58 +50,31 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 // Pantalla
+/** Fila de lugar o paradero guardado, como la de iOS: icono en cuadro, nombre, dirección y «Frecuente». */
 @Composable
-internal fun LugarRow(lugar: LugarGuardado, onClick: () -> Unit) {
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceContainerLowest),
-        modifier = Modifier.fillMaxWidth().clickable { onClick() }
+internal fun LugarRow(lugar: LugarGuardado, esParadero: Boolean = false, onClick: () -> Unit) {
+    val descripcion = lugar.nombre + ", " + lugar.direccion + (if (lugar.esFrecuente) L.t(". Frecuente", ". Frequent") else "")
+    val pista = if (esParadero) L.t("Muestra las opciones del paradero guardado", "Shows saved stop options")
+        else L.t("Muestra las opciones del lugar guardado", "Shows saved place options")
+    Row(
+        Modifier.fillMaxWidth().clickable(onClickLabel = pista, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = descripcion }
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            val isUTP = lugar.esFijo
-            Box(
-                modifier = Modifier.size(48.dp).clip(CircleShape).background(if (isUTP) AppPrimary else PrimaryContainer.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(com.example.rutautpnative.ui.components.iconoParaLugar(lugar), null, tint = if (isUTP) Color.White else AppPrimary, modifier = Modifier.size(24.dp))
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(lugar.nombre, style = BodyMdMedium, color = OnSurface)
-                    if (lugar.esFrecuente) {
-                        Box(modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Tertiary).padding(horizontal = 6.dp, vertical = 2.dp)) {
-                            Text(L.t("FRECUENTE", "FREQUENT"), style = LabelCapsMd, color = OnTertiary)
-                        }
-                    }
-                }
-                Text(lugar.direccion, style = BodySm, color = OnSurfaceVariant, maxLines = 2)
-            }
-            Icon(Icons.Filled.ChevronRight, null, tint = OnSurfaceVariant, modifier = Modifier.size(18.dp))
+        val icono = if (esParadero && lugar.iconoPersonalizado == null) Icons.Filled.DirectionsBus else com.example.rutautpnative.ui.components.iconoParaLugar(lugar)
+        Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(SurfaceContainerLow), contentAlignment = Alignment.Center) {
+            Icon(icono, null, tint = if (lugar.esFijo || esParadero) AcentoInterfaz else OnSurfaceVariant, modifier = Modifier.size(24.dp))
         }
-    }
-}
-
-@Composable
-private fun LineaRow(ruta: RutaGTFS, onClick: () -> Unit) {
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceContainerLowest),
-        modifier = Modifier.fillMaxWidth().clickable { onClick() }
-    ) {
-        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(ruta.color.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
-                Text(ruta.linea, style = HeadlineSm, color = ruta.color, maxLines = 1)
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(ruta.empresa, style = BodyMdMedium, color = OnSurface)
-                Text(ruta.recorrido, style = BodySm, color = OnSurfaceVariant, maxLines = 1)
-            }
-            Box(modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Tertiary).padding(horizontal = 8.dp, vertical = 4.dp)) {
-                Text(ruta.frecuenciaTexto, style = LabelCapsMd, color = Color.White)
+        Column(Modifier.weight(1f).clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(lugar.nombre, style = BodyMdMedium, color = OnSurface)
+            if (lugar.direccion.isNotEmpty()) Text(lugar.direccion, style = BodySm, color = OnSurfaceVariant, maxLines = 2)
+            if (lugar.esFrecuente) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Icon(Icons.Filled.Star, null, tint = OnSurfaceVariant, modifier = Modifier.size(12.dp))
+                Text(L.t("Frecuente", "Frequent"), style = BodyXs.copy(fontWeight = FontWeight.Medium), color = OnSurfaceVariant)
             }
         }
+        Icon(Icons.Filled.ChevronRight, null, tint = OnSurfaceVariant, modifier = Modifier.size(18.dp))
     }
 }
 
