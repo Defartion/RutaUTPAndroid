@@ -7,11 +7,12 @@ import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CenterFocusStrong
+import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -90,8 +91,8 @@ fun EditorEncuadre(
         onDismissRequest = onCancelar,
         title = {
             Text(
-                if (circular) L.t("Encuadre de tu foto", "Frame your photo")
-                else L.t("Encuadre del carné", "Frame your ID card")
+                if (circular) L.t("Encuadrar foto de perfil", "Frame profile photo")
+                else L.t("Encuadrar carné", "Frame card")
             )
         },
         text = {
@@ -102,6 +103,16 @@ fun EditorEncuadre(
                         .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
                         .background(Color.Black)
                         .transformable(estadoTransformable)
+                        .semantics {
+                            contentDescription = L.t("Vista previa del recorte", "Crop preview")
+                            stateDescription = L.f("Ampliación {0} por ciento", "Zoom {0} percent", (zoom * 100).roundToInt().toString())
+                            customActions = listOf(
+                                CustomAccessibilityAction(L.t("Mover foto arriba", "Move photo up")) { pan = desplazamientoValido(pan + Offset(0f, -40f), zoom); true },
+                                CustomAccessibilityAction(L.t("Mover foto abajo", "Move photo down")) { pan = desplazamientoValido(pan + Offset(0f, 40f), zoom); true },
+                                CustomAccessibilityAction(L.t("Mover foto a la izquierda", "Move photo left")) { pan = desplazamientoValido(pan + Offset(-40f, 0f), zoom); true },
+                                CustomAccessibilityAction(L.t("Mover foto a la derecha", "Move photo right")) { pan = desplazamientoValido(pan + Offset(40f, 0f), zoom); true }
+                            )
+                        }
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val escala = base * zoom
@@ -132,19 +143,26 @@ fun EditorEncuadre(
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Filled.CenterFocusStrong, null, tint = OnSurfaceVariant, modifier = Modifier.size(14.dp))
-                    Text(
-                        L.t("Arrastra para mover; pellizca para acercar. Guarda solo lo visible.",
-                            "Drag to move; pinch to zoom in. Save keeps only what's visible."),
-                        style = BodyXs, color = OnSurfaceVariant
-                    )
+                // Ampliación con control, como en iOS, y vuelta al encuadre inicial.
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Filled.ZoomIn, null, tint = OnSurfaceVariant, modifier = Modifier.size(18.dp))
+                    Slider(value = zoom, onValueChange = { zoom = it; pan = desplazamientoValido(pan, it) }, valueRange = 1f..6f,
+                        modifier = Modifier.weight(1f).semantics {
+                            contentDescription = L.t("Ampliación", "Zoom")
+                            stateDescription = L.f("{0} por ciento", "{0} percent", (zoom * 100).roundToInt().toString())
+                        })
                 }
+                TextButton(onClick = { zoom = 1f; pan = Offset.Zero }) { Text(L.t("Restablecer encuadre", "Reset framing")) }
+                Text(
+                    if (circular) L.t("Mueve la foto y ajusta el zoom para centrar tu rostro en el círculo.", "Drag and zoom to center your face in the circle.")
+                    else L.t("Mueve la foto y pellizca para acercarla. Deja el carné completo dentro del marco.", "Drag and pinch to zoom. Keep the entire card inside the frame."),
+                    style = BodyXs, color = OnSurfaceVariant
+                )
             }
         },
         confirmButton = {
             TextButton(onClick = { onGuardar(recortarVisible()) }) {
-                Text(L.t("Guardar encuadre", "Save frame"))
+                Text(L.t("Guardar encuadre", "Save framing"))
             }
         },
         dismissButton = {
