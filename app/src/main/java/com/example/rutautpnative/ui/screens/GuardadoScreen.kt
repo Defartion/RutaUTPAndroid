@@ -6,6 +6,10 @@ import com.example.rutautpnative.ui.components.ordenAccesiblePantalla
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.ui.semantics.selected
+import com.example.rutautpnative.ui.components.RutaOpcionCard
+import com.example.rutautpnative.ui.components.AccionTarjetaRuta
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -421,7 +425,7 @@ private fun ParaderoExtremo(icono: androidx.compose.ui.graphics.vector.ImageVect
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** «Añadir línea» de iOS: cabecera con el total, buscador y catálogo; las guardadas aparecen marcadas. */
 @Composable
 internal fun AddLineaSheet(
     catalogo: List<RutaGTFS>,
@@ -432,242 +436,78 @@ internal fun AddLineaSheet(
     errorCatalogo: String? = null,
     onReintentar: () -> Unit = {}
 ) {
-    var textoBusqueda by remember { mutableStateOf("") }
-
+    var texto by remember { mutableStateOf("") }
+    val foco = androidx.compose.ui.platform.LocalFocusManager.current
     val indices = remember(catalogo) { catalogo.associate { it.id to com.example.rutautpnative.data.gtfs.IndiceBusquedaRuta(it) } }
-    val disponibles = remember(catalogo, idsGuardados, textoBusqueda) {
-        val consulta = com.example.rutautpnative.data.gtfs.ConsultaRuta(textoBusqueda, indices.values.map { it.letra }.toSet())
-        catalogo.filter { it.id !in idsGuardados && indices[it.id]?.coincide(consulta) == true }
+    val rutas = remember(catalogo, texto) {
+        if (texto.isBlank()) catalogo else {
+            val consulta = com.example.rutautpnative.data.gtfs.ConsultaRuta(texto, indices.values.map { it.letra }.toSet())
+            catalogo.filter { indices[it.id]?.coincide(consulta) == true }
+        }
     }
-
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = AppSurface) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Text(L.t("Añadir línea", "Add route"), style = HeadlineMd, color = OnSurface)
-            Spacer(Modifier.height(16.dp))
-            OutlinedTextField(
-                value = textoBusqueda,
-                onValueChange = { textoBusqueda = it },
-                placeholder = { Text(L.t("Buscar línea, empresa o avenida", "Search route, company or avenue"), style = BodySm, color = OnSurfaceVariant) },
-                leadingIcon = { Icon(Icons.Filled.Search, null, tint = OnSurfaceVariant) },
-                trailingIcon = {
-                    if (textoBusqueda.isNotEmpty()) {
-                        IconButton(onClick = { textoBusqueda = "" }) {
-                            Icon(Icons.Filled.Close, null, tint = OnSurfaceVariant, modifier = Modifier.size(18.dp))
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Surface(Modifier.fillMaxSize(), color = AppBackground) {
+            Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
+                    TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterStart)) { Text(L.t("Cancelar", "Cancel"), style = BodyMd, color = AcentoInterfaz) }
+                    Text(L.t("Añadir línea", "Add line"), style = HeadlineXs, color = OnSurface, modifier = Modifier.semantics { heading() }.then(recordarFocoDeTitulo("linea.anadir")))
+                }
+                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(L.t("Elige tu ruta", "Pick your route"), style = HeadlineSm, color = OnSurface, modifier = Modifier.semantics { heading() })
+                        Text(L.t("Toca una línea para guardarla.", "Tap a line to save it."), style = BodySm, color = OnSurfaceVariant)
+                    }
+                    if (!cargando && errorCatalogo == null && catalogo.isNotEmpty()) Text("${rutas.size}", style = HeadlineBody.copy(fontFeatureSettings = "tnum"),
+                        color = OnPrimaryContainer, modifier = Modifier.clip(CircleShape).background(PrimaryContainer).padding(12.dp)
+                            .semantics { contentDescription = L.f("{0} rutas encontradas", "{0} routes found", rutas.size.toString()) })
+                }
+                // Buscador
+                Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp).fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp))
+                    .background(SurfaceContainerLowest).border(1.dp, OutlineVariant.copy(alpha = .4f), RoundedCornerShape(16.dp)).padding(start = 14.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Filled.Search, null, tint = OnSurfaceVariant, modifier = Modifier.size(20.dp))
+                    androidx.compose.foundation.text.BasicTextField(texto, { texto = it }, singleLine = true, textStyle = BodySm.copy(color = OnSurface),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(AcentoInterfaz),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(autoCorrectEnabled = false, imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { foco.clearFocus() }),
+                        modifier = Modifier.weight(1f).semantics { contentDescription = L.t("Buscar línea para guardar", "Search for a line to save") },
+                        decorationBox = { campo -> Box { if (texto.isEmpty()) Text(L.t("Buscar línea, empresa o avenida", "Search line, company or avenue"), style = BodySm, color = OnSurfaceVariant); campo() } })
+                    if (texto.isNotEmpty()) IconButton(onClick = { texto = "" }) { Icon(Icons.Filled.Cancel, L.t("Borrar búsqueda", "Clear search"), tint = OnSurfaceVariant) }
+                }
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    when {
+                        cargando -> EstadoCatalogo(null, L.t("Cargando rutas…", "Loading routes…"))
+                        errorCatalogo != null -> {
+                            EstadoCatalogo(Icons.Filled.Warning, errorCatalogo)
+                            Button(onClick = onReintentar, modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 44.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryFill, contentColor = OnPrimaryFill)) { Text(L.t("Reintentar", "Try again"), style = BodyMdMedium) }
+                        }
+                        catalogo.isEmpty() -> EstadoCatalogo(Icons.Filled.DirectionsBus, if (com.example.rutautpnative.data.gtfs.TransporteApp.rutasUTPPendientes)
+                            com.example.rutautpnative.data.gtfs.TransporteApp.mensajePendiente else L.t("El catálogo no contiene líneas.", "The catalog contains no routes."))
+                        rutas.isEmpty() -> EstadoCatalogo(Icons.Filled.Search, L.t("Sin coincidencias para ", "No matches for ") + "“$texto”")
+                        else -> rutas.forEach { ruta ->
+                            val guardada = ruta.id in idsGuardados
+                            Box(Modifier.semantics { if (guardada) selected = true }) {
+                                RutaOpcionCard(ruta, accion = if (guardada) AccionTarjetaRuta.GUARDADA else AccionTarjetaRuta.ANADIR) {
+                                    if (!guardada) { foco.clearFocus(); AppHaptics.exito(); onAgregar(ruta) }
+                                }
+                            }
                         }
                     }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(12.dp))
-            if (cargando) {
-                CircularProgressIndicator(Modifier.padding(20.dp))
-                Text(L.t("Cargando líneas…", "Loading routes…"), style = BodySm)
-            } else if (errorCatalogo != null) {
-                Text(L.t("No se pudo cargar el catálogo.", "Could not load the catalog."), color = AppError)
-                TextButton(onClick = onReintentar) { Text(L.t("Reintentar", "Try again")) }
-            } else if (disponibles.isEmpty()) {
-                Text(
-                    if (textoBusqueda.isNotBlank()) L.t("No hay líneas que coincidan", "No matching routes") else L.t("No hay más líneas para agregar", "No more routes to add"),
-                    style = BodySm,
-                    color = OnSurfaceVariant
-                )
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 420.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    disponibles.forEach { ruta ->
-                        com.example.rutautpnative.ui.components.RutaOpcionCard(ruta, accion = com.example.rutautpnative.ui.components.AccionTarjetaRuta.ANADIR) { onAgregar(ruta) }
-                        Spacer(Modifier.height(10.dp))
-                    }
                 }
             }
-            Spacer(Modifier.height(24.dp))
         }
     }
 }
 
-// Estado de la geocodificación de la dirección (AddLugarSheet).
-private enum class EstadoDireccion {
-    SIN_BUSCAR,      // campo vacío o muy corto
-    BUSCANDO,        // debounce/geocoder en vuelo
-    ENCONTRADA,      // coordenada resuelta ✓
-    NO_ENCONTRADA,   // el geocoder no la reconoció → ajustar en el mapa
-    AJUSTADA         // el usuario la fijó manualmente en el mapa
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AddLugarSheet(onSave: (LugarGuardado) -> Unit, onDismiss: () -> Unit, inicial: LugarGuardado? = null) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-
-    var nombre by remember { mutableStateOf(inicial?.nombre.orEmpty()) }
-    var direccion by remember { mutableStateOf(inicial?.direccion.orEmpty()) }
-    var categoria by remember { mutableStateOf(inicial?.categoria ?: CategoriaLugar.OTRO) }
-    var icono by remember { mutableStateOf(inicial?.iconoPersonalizado) }
-    var frecuente by remember { mutableStateOf(inicial?.esFrecuente ?: false) }
-    var coordenada by remember { mutableStateOf(inicial?.let { lugar -> lugar.lat?.let { lat -> lugar.lon?.let { lon -> LatLng(lat, lon) } } }) }
-    var estadoDireccion by remember { mutableStateOf(EstadoDireccion.SIN_BUSCAR) }
-    var geocodeJob by remember { mutableStateOf<Job?>(null) }
-    var mostrarPicker by remember { mutableStateOf(false) }
-
-    // Geocodificación con debounce (puerto del AddLugarSheet de iOS: misma
-    // consulta "direccion, Trujillo, Peru" y 0.7 s de espera). Una edición
-    // invalida la coordenada anterior hasta resolver la nueva.
-    fun programarBusqueda(texto: String) {
-        geocodeJob?.cancel()
-        val t = texto.trim()
-        if (t.length < 5) {
-            estadoDireccion = EstadoDireccion.SIN_BUSCAR
-            if (coordenada != null) coordenada = null
-            return
-        }
-        estadoDireccion = EstadoDireccion.BUSCANDO
-        coordenada = null
-        geocodeJob = scope.launch {
-            delay(700)
-            val punto = Geocodificacion.coordenadaDe("$t, Trujillo, Perú", context)
-            coordenada = punto
-            estadoDireccion = if (punto != null) EstadoDireccion.ENCONTRADA else EstadoDireccion.NO_ENCONTRADA
-        }
-    }
-
-    // Solo se guarda con nombre + dirección + COORDENADA resuelta (o ajustada
-    // en el mapa): sin coordenada no puede ser chip ni destino.
-    val puedeGuardar = nombre.isNotBlank() && direccion.isNotBlank() && coordenada != null
-
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = AppSurface) {
-        Column(modifier = Modifier.fillMaxHeight(0.9f).verticalScroll(rememberScrollState()).padding(20.dp)) {
-            Text(L.t("Guardar lugar", "Save place"), style = HeadlineMd, color = OnSurface)
-            Spacer(Modifier.height(16.dp))
-            Text(L.t("NOMBRE", "NAME"), style = LabelCapsMd, color = OnSurfaceVariant)
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = nombre,
-                onValueChange = { nombre = it },
-                placeholder = { Text(L.t("Ej. Mi trabajo", "E.g. My job")) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(L.t("DIRECCIÓN", "ADDRESS"), style = LabelCapsMd, color = OnSurfaceVariant)
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = direccion,
-                onValueChange = {
-                    direccion = it
-                    programarBusqueda(it)
-                },
-                placeholder = { Text(L.t("Ej. Av. España 123", "E.g. España Ave 123")) },
-                trailingIcon = {
-                    Icon(Icons.Filled.LocationOn, null, tint = OnSurfaceVariant.copy(alpha = 0.5f), modifier = Modifier.size(18.dp))
-                },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            )
-
-            Text(L.t("Categoría", "Category"), style = BodyMdMedium, modifier = Modifier.padding(top = 12.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                CategoriaLugar.entries.forEach { valor -> FilterChip(categoria == valor, { categoria = valor }, label = { Text(valor.etiqueta) }) }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(frecuente, { frecuente = it }); Text(L.t("Lugar frecuente", "Frequent place"))
-            }
-            Text(L.t("Icono personalizado", "Custom icon"), style = BodyMdMedium)
-            val iconos = listOf("favorite", "flag", "people", "pets", "local_pharmacy", "sports_soccer", "movie", "music_note", "star")
-            iconos.chunked(5).forEach { fila -> Row {
-                fila.forEach { valor ->
-                    IconButton(onClick = { icono = if (icono == valor) null else valor }) {
-                        Icon(com.example.rutautpnative.ui.components.iconoParaLugar(LugarGuardado(nombre = "", direccion = "", categoria = categoria, iconoPersonalizado = valor)), valor,
-                            tint = if (icono == valor) AppPrimary else OnSurfaceVariant)
-                    }
-                }
-            } }
-            // Estado de la geocodificación (con coordenada visible).
-            Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                when (estadoDireccion) {
-                    EstadoDireccion.SIN_BUSCAR -> {}
-                    EstadoDireccion.BUSCANDO -> {
-                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = AppPrimary)
-                        Text(L.t("Buscando dirección…", "Looking up address…"), style = BodyXs, color = OnSurfaceVariant)
-                    }
-                    EstadoDireccion.ENCONTRADA -> {
-                        Icon(Icons.Filled.CheckCircle, null, tint = AppPrimary, modifier = Modifier.size(14.dp))
-                        Text(L.t("Dirección encontrada", "Address found"), style = BodyXs, color = OnSurfaceVariant)
-                    }
-                    EstadoDireccion.NO_ENCONTRADA -> {
-                        Icon(Icons.Filled.Info, null, tint = OnSurfaceVariant, modifier = Modifier.size(14.dp))
-                        Text(L.t("No la encontramos; ubícala en el mapa", "Couldn't find it; set it on the map"), style = BodyXs, color = OnSurfaceVariant)
-                    }
-                    EstadoDireccion.AJUSTADA -> {
-                        Icon(Icons.Filled.CheckCircle, null, tint = AppPrimary, modifier = Modifier.size(14.dp))
-                        Text(L.t("Ubicación ajustada en el mapa", "Location set on the map"), style = BodyXs, color = OnSurfaceVariant)
-                    }
-                }
-            }
-            coordenada?.let {
-                Text("%.4f, %.4f".format(it.latitude, it.longitude), style = BodyXs, color = OnSurfaceVariant)
-            }
-
-            Spacer(Modifier.height(10.dp))
-            // Ajuste manual en el mapa (equivale al mini-mapa tocable del iOS).
-            OutlinedButton(
-                onClick = { mostrarPicker = true },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(Icons.Filled.Map, null, tint = AppPrimary, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(L.t("Ubicar en el mapa", "Set on map"), style = BodyMdMedium, color = AppPrimary)
-            }
-
-            Spacer(Modifier.height(20.dp))
-            Button(
-                onClick = {
-                    // Botón señable (Fase 6): tarjeta 3 s y luego guarda.
-                    com.example.rutautpnative.data.senias.SeniasOverlay.ejecutarTrasVerSenia("guardado.guardar_lugar") {
-                        val p = coordenada ?: return@ejecutarTrasVerSenia
-                        onSave(LugarGuardado(
-                            id = inicial?.id ?: java.util.UUID.randomUUID().toString(),
-                            esFijo = inicial?.esFijo ?: false,
-                            paraderoID = inicial?.paraderoID,
-                            iconoPersonalizado = icono,
-                            esFrecuente = frecuente,
-                            nombre = nombre.ifBlank { "Nuevo lugar" },
-                            direccion = direccion.ifBlank { "Sin dirección" },
-                            categoria = categoria,
-                            lat = p.latitude,
-                            lon = p.longitude
-                        ))
-                    }
-                },
-                enabled = puedeGuardar,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = AppPrimary)
-            ) {
-                Text(L.t("Guardar", "Save"), style = HeadlineSm, color = Color.White)
-            }
-            Spacer(Modifier.height(24.dp))
-        }
-    }
-
-    if (mostrarPicker) {
-        MapaUbicacionPicker(
-            inicial = coordenada,
-            titulo = L.t("Arrastra el mapa hasta el lugar", "Drag the map to the place"),
-            textoConfirmar = L.t("Usar esta ubicación", "Use this location"),
-            onConfirmar = { punto ->
-                coordenada = punto
-                estadoDireccion = EstadoDireccion.AJUSTADA
-            },
-            onCerrar = { mostrarPicker = false }
-        )
+private fun EstadoCatalogo(icono: androidx.compose.ui.graphics.vector.ImageVector?, mensaje: String) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 32.dp).semantics(mergeDescendants = true) {},
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (icono == null) CircularProgressIndicator(color = AcentoInterfaz) else Icon(icono, null, tint = OnSurfaceVariant, modifier = Modifier.size(32.dp))
+        Text(mensaje, style = BodySm, color = OnSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
