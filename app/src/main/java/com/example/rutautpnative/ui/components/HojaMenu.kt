@@ -28,14 +28,14 @@ import com.example.rutautpnative.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HojaMenu(titulo: String, onCerrar: () -> Unit, contenido: @Composable ColumnScope.() -> Unit) {
+fun HojaMenu(titulo: String, onCerrar: () -> Unit, textoCerrar: String? = null, contenido: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(onDismissRequest = onCerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = AppBackground) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
             Text(titulo, style = HeadlineXs, color = OnSurface, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 88.dp).semantics { heading() }.then(recordarFocoDeTitulo(titulo)))
             TextButton(onClick = onCerrar, modifier = Modifier.align(Alignment.CenterEnd)) {
-                Text(L.t("Cerrar", "Close"), style = BodyMdMedium, color = AcentoInterfaz)
+                Text(textoCerrar ?: L.t("Cerrar", "Close"), style = BodyMdMedium, color = AcentoInterfaz)
             }
         }
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()

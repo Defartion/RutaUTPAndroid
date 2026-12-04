@@ -7,6 +7,14 @@ import android.view.accessibility.AccessibilityManager
 import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.font.FontWeight
+import com.example.rutautpnative.data.notificaciones.resumen
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -72,82 +80,100 @@ fun PerfilScreen(router: AppRouter) {
     val talkback = (contexto.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager)?.isTouchExplorationEnabled == true
     val rol = empresa.afiliacionPerfil
 
+    // Resumen de notificaciones como en Ajustes; se actualiza cada minuto.
+    val ahora by produceState(System.currentTimeMillis()) { while (true) { kotlinx.coroutines.delay(60_000); value = System.currentTimeMillis() } }
+    val mostrarFoto = PreferenciasVisualesPerfilStore.visible(CarnetPerfil.FOTO, empresa)
+    val mostrarDigital = PreferenciasVisualesPerfilStore.visible(CarnetPerfil.DIGITAL, empresa)
+
     Scaffold(containerColor = AppBackground, contentWindowInsets = WindowInsets(0, 0, 0, 0), bottomBar = { BottomNavBar(router) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).statusBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
-            PerfilIdentidad(nombre, rol, foto, carnetGuardado && PreferenciasVisualesPerfilStore.visible(CarnetPerfil.FOTO, empresa)) { datos = true }
+        Column(Modifier.fillMaxSize().padding(padding).statusBarsPadding().verticalScroll(rememberScrollState()).padding(top = 20.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(28.dp)) {
+            Box(Modifier.padding(horizontal = 20.dp)) {
+                PerfilIdentidad(nombre, rol, foto, carnetGuardado && mostrarFoto) { datos = true }
+            }
 
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            // Mi billetera
+            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    Text(L.t("Mi billetera", "My wallet"), style = HeadlineSm, color = OnSurface, modifier = Modifier.semantics { heading() })
-                    TextButton(onClick = { credenciales = true }) { Icon(Icons.Filled.Tune, null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(5.dp)); Text(L.t("Credenciales", "Credentials")) }
+                    Text(L.t("Mi billetera", "My wallet"), style = HeadlineSm, color = OnSurface,
+                        modifier = Modifier.align(Alignment.CenterVertically).semantics { heading() })
+                    Row(Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp))
+                        .clickable(role = Role.Button, onClickLabel = L.t("Elige qué carnés aparecen en tu billetera", "Choose which cards appear in your wallet")) {
+                            com.example.rutautpnative.ui.components.AppHaptics.impacto(); credenciales = true
+                        }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Filled.Tune, null, tint = AcentoInterfaz, modifier = Modifier.size(18.dp))
+                        Text(L.t("Credenciales", "Credentials"), style = BodySmMedium, color = AcentoInterfaz)
+                    }
                 }
-                Box(Modifier.clip(RoundedCornerShape(20.dp)).background(PrimaryFill)) { MonederoCard({ recargar = true }, { qr = true }) }
+                MonederoCard({ recargar = true }, { qr = true }, empresa)
                 GrupoPerfil {
-                    if (PreferenciasVisualesPerfilStore.visible(CarnetPerfil.FOTO, empresa)) {
-                        FilaPerfil(Icons.Filled.Badge, CarnetPerfil.FOTO.titulo(empresa), if (carnetGuardado) L.t("Ver foto", "View photo") else L.t("Añadir foto", "Add photo")) { fotoCarnet = true }
+                    if (mostrarFoto) {
+                        FilaPerfil(Icons.Filled.Badge, tituloBreve(CarnetPerfil.FOTO, empresa), if (carnetGuardado) L.t("Ver foto", "View photo") else L.t("Añadir foto", "Add photo")) { fotoCarnet = true }
                         SeparadorPerfil()
                     }
-                    if (PreferenciasVisualesPerfilStore.visible(CarnetPerfil.DIGITAL, empresa)) {
-                        FilaPerfil(Icons.Filled.School, CarnetPerfil.DIGITAL.titulo(empresa), L.t("Muestra · sin validez", "Sample · not valid")) { digital = true }
+                    if (mostrarDigital) {
+                        FilaPerfil(Icons.Filled.AccountBox, tituloBreve(CarnetPerfil.DIGITAL, empresa), L.t("Muestra · sin validez", "Sample · not valid")) { digital = true }
                         SeparadorPerfil()
                     }
-                    FilaPerfil(Icons.Filled.CreditCard, L.t("Mis tarjetas", "My cards"), L.t("Referencias locales · sin pagos", "Local references · no payments")) { tarjetas = true }
+                    FilaPerfil(Icons.Filled.CreditCard, L.t("Mis tarjetas", "My cards"), L.t("Referencias locales · sin pagos", "Local references · no payments"),
+                        pista = L.t("Organiza referencias guardadas en este dispositivo. No permite pagar", "Organize references saved on this device. Payments are not supported")) { tarjetas = true }
                 }
             }
-            MisCuponesSection(cupones, { router.navigate(AppScreen.TrackingDemo) }, { negocio -> scope.launch { CuponesStore.alternarCupon(negocio) } }, { detalleNegocio = it })
+            MisCuponesSection(cupones, { router.navigate(AppScreen.TrackingDemo) }, { negocio -> scope.launch { CuponesStore.alternarCupon(negocio) } }, { detalleNegocio = it },
+                modifier = Modifier.padding(horizontal = 20.dp))
 
-            if (TransporteApp.busesUTPDisponibles) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(L.t("Transporte", "Transport"), style = HeadlineSm, color = OnSurface)
-                GrupoPerfil { SwitchPerfil(Icons.Filled.DirectionsBus, L.t("Buses de la UTP", "UTP buses"), TransporteApp.busesUTPActivos) { TransporteApp.establecerBusesUTP(it) } }
-                Text(if (TransporteApp.rutasUTPPendientes) TransporteApp.mensajePendiente else L.t("Los viajes en curso terminan al cambiar de modo.", "Current trips end when you switch modes."), style = BodySm, color = OnSurfaceVariant)
-            }
+            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
+                if (TransporteApp.busesUTPDisponibles) ModoBusesUTPSection()
 
-            SeccionPerfil(L.t("Preferencias", "Preferences")) {
-                FilaPerfil(Icons.Filled.Language, L.t("Idioma", "Language"), L.nombreIdioma) { idiomas = true }
-                SeparadorPerfil()
-                FilaPerfil(Icons.Filled.Notifications, L.t("Notificaciones", "Notifications"), if (!PreferenciasPerfilStore.notificaciones) L.t("Desactivadas", "Off") else if (!NotificacionesService.permitido(contexto)) L.t("Sin permiso", "Permission needed") else L.t("Activadas", "On")) { notificaciones = true }
-                SeparadorPerfil()
-                FilaPerfil(Icons.Filled.CloudSync, L.t("Conexión de transporte", "Transport connection"),
-                    com.example.rutautpnative.data.conexion.ConexionInstalacionStore.revision.let {
-                        if (com.example.rutautpnative.data.conexion.ConexionInstalacionStore.receptor() == null) L.t("Sin cuenta en este teléfono", "No account on this phone") else L.t("Cuenta guardada", "Account saved")
-                    }) { conexionTransporte = true }
-                SeparadorPerfil()
-                FilaPerfil(Icons.Filled.CloudOff, L.t("Modo offline", "Offline mode"), when {
-                    offlineManual -> L.t("Activado", "On")
-                    red == ConectividadService.Estado.SIN_CONEXION -> L.t("Sin conexión · automático", "No connection · automatic")
-                    else -> L.t("Automático", "Automatic")
-                }) { offline = true }
-            }
-            SeccionPerfil(L.t("Accesibilidad", "Accessibility")) {
-                SwitchPerfil(Icons.Filled.SignLanguage, L.t("Modo Señas", "Sign Language Mode"), modoSenias) { activo ->
-                    scope.launch { SeniasPrefs.establecerActivo(activo); if (activo) SeniasOverlay.mostrarActivacionDelModo() else SeniasOverlay.cancelarPorNavegacion() }
-                }
-                SeparadorPerfil()
-                FilaPerfil(Icons.Filled.RecordVoiceOver, "TalkBack", if (talkback) L.t("Activado", "On") else L.t("Desactivado", "Off")) { accesibilidad = true }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SeccionPerfil(L.t("Privacidad y datos", "Privacy and data")) {
-                    FilaPerfil(Icons.Filled.Person, L.t("Datos personales", "Personal details")) { datos = true }
+                SeccionPerfil(L.t("Preferencias", "Preferences")) {
+                    FilaPerfil(Icons.Filled.Language, L.t("Idioma", "Language"), L.nombreIdioma) { idiomas = true }
                     SeparadorPerfil()
-                    FilaPerfil(Icons.Filled.Archive, L.t("Respaldos guardados", "Saved backups")) { respaldos = true }
+                    FilaPerfil(Icons.Filled.Notifications, L.t("Notificaciones", "Notifications"),
+                        NotificacionesService.resumen(contexto, java.time.Instant.ofEpochMilli(ahora))) { notificaciones = true }
                     SeparadorPerfil()
-                    SwitchPerfil(Icons.Filled.LocationOn, L.t("Preferencia de ubicación", "Location preference"), PreferenciasPerfilStore.compartirUbicacion) { PreferenciasPerfilStore.establecerCompartirUbicacion(it); ubicacionInfo = true }
+                    FilaPerfil(Icons.Filled.CloudSync, L.t("Conexión de transporte", "Transport connection"),
+                        com.example.rutautpnative.data.conexion.ConexionInstalacionStore.revision.let {
+                            if (com.example.rutautpnative.data.conexion.ConexionInstalacionStore.receptor() == null) L.t("Sin cuenta en este teléfono", "No account on this phone") else L.t("Cuenta guardada", "Account saved")
+                        }) { conexionTransporte = true }
+                    SeparadorPerfil()
+                    FilaPerfil(Icons.Filled.WifiOff, L.t("Modo offline", "Offline mode"), when {
+                        offlineManual -> L.t("Activado", "On")
+                        red == ConectividadService.Estado.SIN_CONEXION -> L.t("Sin conexión · automático", "No connection · automatic")
+                        else -> L.t("Automático", "Automatic")
+                    }, colorIcono = Secondary,
+                        pista = L.t("Muestra la conexión, activa el modo y qué funciona sin internet", "Shows the connection, turns the mode on and what works without internet")) { offline = true }
                 }
-                TextButton(onClick = { ampliarUbicacion = !ampliarUbicacion }) { Text(L.t("Sobre la ubicación", "About location")); Icon(if (ampliarUbicacion) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null) }
-                if (ampliarUbicacion) Text(L.t("La preferencia se guarda en este dispositivo. No comparte tu ubicación con otros usuarios ni desactiva el GPS del mapa.", "This preference is saved on this device. It does not share your location with other users or turn off map GPS."), style = BodySm, color = OnSurfaceVariant)
+                SeccionPerfil(L.t("Accesibilidad", "Accessibility")) {
+                    SwitchPerfil(Icons.Filled.SignLanguage, L.t("Modo Señas", "Sign Language Mode"), modoSenias, colorIcono = Tertiary) { activo ->
+                        scope.launch { SeniasPrefs.establecerActivo(activo); if (activo) SeniasOverlay.mostrarActivacionDelModo() else SeniasOverlay.cancelarPorNavegacion() }
+                    }
+                    SeparadorPerfil()
+                    FilaPerfil(if (talkback) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff, "TalkBack",
+                        if (talkback) L.t("Activado", "On") else L.t("Desactivado", "Off"),
+                        pista = L.t("Muestra instrucciones de activación y gestos de navegación", "Shows activation instructions and navigation gestures")) { accesibilidad = true }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SeccionPerfil(L.t("Privacidad y datos", "Privacy and data")) {
+                        FilaPerfil(Icons.Filled.AccountCircle, L.t("Datos personales", "Personal details")) { datos = true }
+                        SeparadorPerfil()
+                        FilaPerfil(Icons.Filled.Archive, L.t("Respaldos guardados", "Saved backups")) { respaldos = true }
+                        SeparadorPerfil()
+                        SwitchPerfil(Icons.Filled.LocationOn, L.t("Preferencia de ubicación", "Location preference"), PreferenciasPerfilStore.compartirUbicacion, colorIcono = Secondary) {
+                            PreferenciasPerfilStore.establecerCompartirUbicacion(it); ubicacionInfo = true
+                        }
+                    }
+                    MasInformacion(L.t("Sobre la ubicación", "About location"), ampliarUbicacion, { ampliarUbicacion = it }) {
+                        Text(L.t("La preferencia de compartir ubicación se guarda en este dispositivo. No comparte tu ubicación con otros usuarios ni desactiva el GPS del mapa.",
+                            "The location sharing preference is saved on this device. It does not share your location with other users or turn off map GPS."),
+                            style = BodySm, color = OnSurfaceVariant)
+                    }
+                }
             }
         }
     }
     if (conexionTransporte) ConexionTransporteScreen { conexionTransporte = false }
     if (idiomas) com.example.rutautpnative.ui.components.SelectorIdiomaSheet { idiomas = false }
-    if (credenciales) ModalBottomSheet(onDismissRequest = { credenciales = false }, containerColor = AppSurface) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(L.t("Credenciales", "Credentials"), style = HeadlineMd)
-            Text(empresa.nombre, style = BodyMdMedium)
-            CarnetPerfil.entries.forEach { carnet -> SwitchPerfil(if (carnet == CarnetPerfil.FOTO) Icons.Filled.Badge else Icons.Filled.School, CarnetPerfil.entries.first { it == carnet }.titulo(empresa), PreferenciasVisualesPerfilStore.visible(carnet, empresa)) { PreferenciasVisualesPerfilStore.establecer(it, carnet, empresa) } }
-            Text(L.t("Elige qué carnés aparecen en tu billetera. Ocultarlos conserva tus fotos.", "Choose which cards appear in your wallet. Hiding cards keeps your photos."), style = BodySm, color = OnSurfaceVariant)
-        }
-    }
+    if (credenciales) CredencialesSheet(empresa) { credenciales = false }
     if (notificaciones) NotificacionesScreen { notificaciones = false }
     if (datos) DatosPersonalesSheet { datos = false }
     if (respaldos) RespaldosRecuperacionSheet { respaldos = false }
@@ -159,41 +185,171 @@ fun PerfilScreen(router: AppRouter) {
     if (digital) CarneDigitalScreen(nombre, empresa) { digital = false }
     if (fotoCarnet) VisorFotoCarnet(empresa) { fotoCarnet = false }
     detalleNegocio?.let { NegocioDetalleSheet(it, com.google.android.gms.maps.model.LatLng(it.latitud, it.longitud), onCerrar = { detalleNegocio = null }) }
-    if (ubicacionInfo) AlertDialog(onDismissRequest = { ubicacionInfo = false }, title = { Text(L.t("Preferencia guardada", "Preference saved")) }, text = { Text(L.t("Este ajuste no cambia los permisos de GPS. El mapa y la contribución de viajes se controlan por separado.", "This setting does not change GPS permissions. Map location and trip contributions are controlled separately.")) }, confirmButton = { TextButton(onClick = { ubicacionInfo = false }) { Text(L.t("Entendido", "Got it")) } })
+    if (ubicacionInfo) {
+        val activa = PreferenciasPerfilStore.compartirUbicacion
+        AlertDialog(onDismissRequest = { ubicacionInfo = false },
+            title = { Text(if (activa) L.t("Preferencia activada", "Preference enabled") else L.t("Preferencia desactivada", "Preference disabled")) },
+            text = { Text(if (activa) L.t("Se guardó tu preferencia. Esta versión no comparte tu ubicación con otros usuarios ni modifica los permisos de GPS de Android.",
+                    "Your preference was saved. This version does not share your location with other users or change Android GPS permissions.")
+                else L.t("Se guardó tu preferencia. El GPS del mapa se controla por separado; este ajuste no cambia los permisos de Android.",
+                    "Your preference was saved. Map GPS is controlled separately; this setting does not change Android permissions.")) },
+            confirmButton = { TextButton(onClick = { ubicacionInfo = false }) { Text(L.t("Entendido", "Got it")) } })
+    }
 }
+
+/** Nombre corto del carné en la billetera (tituloBreve de iOS). */
+private fun tituloBreve(carnet: CarnetPerfil, empresa: TematicaEmpresa): String = when {
+    carnet == CarnetPerfil.DIGITAL -> L.t("Carné Digital", "Digital ID")
+    empresa == TematicaEmpresa.UTP -> L.t("Foto del carné", "Card photo")
+    else -> L.t("Foto de credencial", "ID photo")
+}
+
+/** Con tema oscuro todos los iconos usan el acento, como en iOS. */
+@Composable
+private fun colorIconoPerfil(base: Color): Color = if (OnSurface.luminance() > 0.5f) AcentoInterfaz else base
 
 @Composable
 private fun GrupoPerfil(contenido: @Composable ColumnScope.() -> Unit) {
-    Surface(shape = RoundedCornerShape(20.dp), color = SuperficieAgrupada) { Column(Modifier.fillMaxWidth(), content = contenido) }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(SuperficieAgrupada), content = contenido)
+}
+
+/** Título pequeño en mayúsculas sobre el grupo, como en Ajustes de iOS. */
+@Composable
+private fun TituloSeccionPerfil(titulo: String) {
+    Text(titulo.uppercase(java.util.Locale.forLanguageTag(L.codigo)), color = OnSurfaceVariant,
+        style = BodySm.copy(fontWeight = FontWeight.SemiBold),
+        modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() })
 }
 
 @Composable
 private fun SeccionPerfil(titulo: String, contenido: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(titulo, style = HeadlineSm, color = OnSurface, modifier = Modifier.semantics { heading() })
+        TituloSeccionPerfil(titulo)
         GrupoPerfil(contenido)
     }
 }
 
 @Composable
-private fun SeparadorPerfil() { HorizontalDivider(Modifier.padding(start = 56.dp), color = OutlineVariant.copy(alpha = .3f)) }
+private fun SeparadorPerfil() { HorizontalDivider(Modifier.padding(start = 56.dp), color = OutlineVariant.copy(alpha = .4f)) }
 
 @Composable
-private fun FilaPerfil(icono: ImageVector, titulo: String, detalle: String? = null, accion: () -> Unit) {
-    Surface(onClick = accion, color = SuperficieAgrupada) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(icono, null, tint = AcentoInterfaz, modifier = Modifier.size(23.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { Text(titulo, style = BodyMdMedium, color = OnSurface); detalle?.let { Text(it, style = BodySm, color = OnSurfaceVariant) } }
-            Icon(Icons.Filled.ChevronRight, null, tint = OnSurfaceVariant, modifier = Modifier.size(18.dp))
+private fun FilaPerfil(icono: ImageVector, titulo: String, detalle: String? = null, colorIcono: Color = AcentoInterfaz,
+    pista: String? = null, accion: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 60.dp)
+            .clickable(role = Role.Button, onClickLabel = pista) { com.example.rutautpnative.ui.components.AppHaptics.impacto(); accion() }
+            .semantics(mergeDescendants = true) {}
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { Icon(icono, null, tint = colorIconoPerfil(colorIcono), modifier = Modifier.size(22.dp)) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(titulo, style = BodyMd, color = OnSurface)
+            detalle?.let { Text(it, style = BodySm, color = OnSurfaceVariant) }
         }
+        Icon(Icons.Filled.ChevronRight, null, tint = OnSurfaceVariant.copy(alpha = .55f), modifier = Modifier.size(18.dp))
     }
 }
 
 @Composable
-private fun SwitchPerfil(icono: ImageVector, titulo: String, valor: Boolean, accion: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(icono, null, tint = AcentoInterfaz, modifier = Modifier.size(23.dp))
-        Text(titulo, style = BodyMdMedium, color = OnSurface, modifier = Modifier.weight(1f))
-        Switch(valor, accion)
+private fun SwitchPerfil(icono: ImageVector, titulo: String, valor: Boolean, colorIcono: Color = AcentoInterfaz, detalle: String? = null,
+    accion: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 60.dp)
+            .toggleable(value = valor, role = Role.Switch) { accion(it) }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { Icon(icono, null, tint = colorIconoPerfil(colorIcono), modifier = Modifier.size(22.dp)) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(titulo, style = BodyMd, color = OnSurface)
+            detalle?.let { Text(it, style = BodySm, color = OnSurfaceVariant) }
+        }
+        Switch(valor, onCheckedChange = null)
+    }
+}
+
+/** «Más información» que se despliega, como el DisclosureGroup de iOS. */
+@Composable
+private fun MasInformacion(titulo: String, abierto: Boolean, onCambio: (Boolean) -> Unit, contenido: @Composable () -> Unit) {
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp)
+            .toggleable(value = abierto, role = Role.Button) { onCambio(it) }
+            .semantics { stateDescription = if (abierto) L.t("Expandido", "Expanded") else L.t("Contraído", "Collapsed") },
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(titulo, style = BodySm, color = OnSurfaceVariant, modifier = Modifier.weight(1f))
+            Icon(if (abierto) Icons.Filled.ExpandMore else Icons.Filled.ChevronRight, null, tint = AcentoInterfaz, modifier = Modifier.size(18.dp))
+        }
+        if (abierto) Box(Modifier.padding(top = 6.dp)) { contenido() }
+    }
+}
+
+/** Modo UTP (ModoBusesUTPSection de iOS): interruptor, estado y más información. */
+@Composable
+private fun ModoBusesUTPSection() {
+    val activado = TransporteApp.busesUTPActivos
+    var info by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TituloSeccionPerfil(L.t("Transporte", "Transport"))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(SuperficieAgrupada).padding(vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                .toggleable(value = activado, role = Role.Switch,
+                    onValueChange = { TransporteApp.establecerBusesUTP(it) })
+                .semantics(mergeDescendants = true) {
+                    contentDescription = L.t("Buses de la UTP", "UTP buses") + ". " + (if (activado)
+                        L.t("Vuelve al transporte urbano y termina el viaje en curso", "Returns to city transport and ends the current trip")
+                        else L.t("Cambia el mapa y las rutas al transporte de la UTP y termina el viaje en curso", "Switches the map and routes to UTP transport and ends the current trip"))
+                }
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { Icon(Icons.Filled.DirectionsBus, null, tint = AcentoInterfaz, modifier = Modifier.size(22.dp)) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(L.t("Buses UTP", "UTP buses"), style = BodyMd, color = OnSurface)
+                    Text(if (activado) (if (TransporteApp.rutasUTPPendientes) L.t("Rutas pendientes", "Routes pending") else L.t("Modo UTP activado", "UTP mode on"))
+                        else L.t("Transporte urbano", "City transport"), style = BodySm, color = OnSurfaceVariant)
+                }
+                Switch(activado, onCheckedChange = null)
+            }
+            Text(L.t("Cambiar de modo termina tu viaje actual.", "Switching modes ends your current trip."), style = BodyXs, color = OnSurfaceVariant,
+                modifier = Modifier.padding(start = 56.dp, end = 16.dp))
+            MasInformacion(L.t("Más información", "More information"), info, { info = it }) {
+                Text(if (TransporteApp.rutasUTPPendientes) TransporteApp.mensajePendiente
+                    else L.t("Al activarlo, el mapa y las rutas usarán los buses de la UTP. Al desactivarlo, volverás al transporte urbano.",
+                        "When enabled, the map and routes use UTP buses. When disabled, you return to city transport."), style = BodySm, color = OnSurfaceVariant)
+            }
+            Spacer(Modifier.height(4.dp))
+        }
+    }
+}
+
+/** Credenciales (PerfilPreferenciasVisuales de iOS): qué carnés se ven en la billetera. */
+@Composable
+private fun CredencialesSheet(empresa: TematicaEmpresa, onCerrar: () -> Unit) {
+    var info by remember { mutableStateOf(false) }
+    com.example.rutautpnative.ui.components.HojaMenu(L.t("Credenciales", "Credentials"), onCerrar, textoCerrar = L.t("Listo", "Done")) {
+        com.example.rutautpnative.ui.components.SeccionMenu(cabecera = empresa.nombre, pie = L.t("Ocultarlas conserva tus fotos.", "Hiding them keeps your photos.")) {
+            CarnetPerfil.entries.forEachIndexed { i, carnet ->
+                if (i > 0) com.example.rutautpnative.ui.components.DivisorSeccion(56)
+                val visible = PreferenciasVisualesPerfilStore.visible(carnet, empresa)
+                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                    .toggleable(value = visible, role = Role.Switch) { PreferenciasVisualesPerfilStore.establecer(it, carnet, empresa) }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(if (carnet == CarnetPerfil.FOTO) Icons.Filled.Badge else Icons.Filled.AccountBox, null, tint = AcentoInterfaz, modifier = Modifier.size(24.dp))
+                    Text(tituloBreve(carnet, empresa), style = BodyMd, color = OnSurface, modifier = Modifier.weight(1f))
+                    Switch(visible, onCheckedChange = null)
+                }
+            }
+        }
+        com.example.rutautpnative.ui.components.SeccionMenu {
+            Box(Modifier.padding(vertical = 4.dp)) {
+                MasInformacion(L.t("Más información", "More information"), info, { info = it }) {
+                    Text(L.f("Elige los carnets que aparecen en tu billetera de {0}. Se recuerda para cada empresa; ocultarlos conserva tus fotos.",
+                        "Choose the cards shown in your {0} wallet. Choices are remembered for each company; hiding cards keeps your photos.", empresa.nombre),
+                        style = BodySm, color = OnSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
+                }
+            }
+        }
     }
 }

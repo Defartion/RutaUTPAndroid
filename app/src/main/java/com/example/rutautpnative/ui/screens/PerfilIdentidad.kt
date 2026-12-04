@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,7 +31,7 @@ internal fun PerfilIdentidad(nombre: String, rol: String, foto: Bitmap?, carnetG
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(L.t("Perfil", "Profile"), style = BodyMdMedium, color = OnSurfaceVariant,
                     modifier = Modifier.weight(1f).semantics { heading() })
-                FilledTonalIconButton(onClick = onEditar,
+                FilledTonalIconButton(onClick = { com.example.rutautpnative.ui.components.AppHaptics.impacto(); onEditar() }, modifier = Modifier.size(44.dp),
                     colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = SurfaceContainerLow, contentColor = AcentoInterfaz)) {
                     Icon(Icons.Filled.Edit, L.t("Editar perfil", "Edit profile"))
                 }
@@ -60,9 +62,14 @@ private fun AvatarPerfil(nombre: String, foto: Bitmap?) {
 
 @Composable
 private fun DatosIdentidad(nombre: String, rol: String, carnetGuardado: Boolean) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.semantics(mergeDescendants = true) {
+        contentDescription = nombre + ", " + rol + if (carnetGuardado) L.t(", carné guardado", ", card saved") else ""
+    }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(nombre, style = HeadlineMd, color = OnSurface)
-        Text(rol, style = BodyXs, color = OnSurfaceVariant)
-        if (carnetGuardado) Text(L.t("✓ Carné guardado", "✓ Card saved"), style = BodyXs, color = AcentoInterfaz)
+        Text(rol, style = BodyXs.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = OnSurfaceVariant)
+        if (carnetGuardado) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Icon(androidx.compose.material.icons.Icons.Filled.CheckCircle, null, tint = AcentoInterfaz, modifier = Modifier.size(14.dp))
+            Text(L.t("Carné guardado", "Card saved"), style = BodyXsMedium, color = AcentoInterfaz)
+        }
     }
 }

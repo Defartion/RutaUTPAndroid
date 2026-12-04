@@ -11,6 +11,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.ConfirmationNumber
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CreditCard
@@ -52,61 +59,82 @@ private fun descripcionMovimiento(m: MovimientoMonedero): String =
 private fun fechaMovimiento(m: MovimientoMonedero): String =
     SimpleDateFormat("d MMM, HH:mm", Locale.getDefault()).format(Date((m.fecha * 1000).toLong()))
 
-//----MonederoCard (dentro del hero de Perfil)----
+//----MonederoCard (MonederoCard.swift de iOS)----
+// Tarjeta clara con el saldo de demostración, botón para ocultarlo, su
+// equivalencia en pasajes y los botones Recargar y Pagar con QR.
+private const val CLAVE_SALDO_OCULTO = "perfil.monedero.saldoOculto.v1"
+
 @Composable
-fun MonederoCard(onRecargar: () -> Unit, onPagarQR: () -> Unit) {
+fun MonederoCard(onRecargar: () -> Unit, onPagarQR: () -> Unit, empresa: TematicaEmpresa = TematicaEmpresaStore.seleccion) {
+    val contexto = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { contexto.getSharedPreferences("rutautp.persistencia", android.content.Context.MODE_PRIVATE) }
+    var saldoOculto by remember { mutableStateOf(prefs.getBoolean(CLAVE_SALDO_OCULTO, false)) }
     val saldo by MonederoStore.saldoCentimos.collectAsState()
     val invalido by MonederoStore.datosLocalesInvalidos.collectAsState()
+    val saldoTexto = if (invalido) "S/ —" else "S/ %.2f".format(saldo / 100.0)
+    val pasajes = (saldo / MonederoStore.TARIFA_CENTIMOS).toInt()
+    val resumen = if (saldoOculto) L.t("Saldo oculto", "Balance hidden")
+        else L.f("Saldo de demostración {0}, aproximadamente {1} pasajes a {2}", "Demo balance {0}, approximately {1} fares at {2}",
+            saldoTexto, pasajes.toString(), MonederoStore.tarifaTexto)
+    val textoGrande = LocalDensity.current.fontScale >= 1.5f
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = 0.14f))
-            .padding(16.dp)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(SuperficieAgrupada)
+            .semantics { contentDescription = L.t("Monedero ", "Wallet ") + empresa.nombre }
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(L.t("Saldo de demostración", "Demo balance"), style = LabelCapsSm, color = Color.White.copy(alpha = 0.85f))
-        Spacer(Modifier.height(4.dp))
-        Text(
-            if (invalido) "S/ —" else "S/ %.2f".format(saldo / 100.0),
-            style = TextStyle(
-                fontSize = 32.sp,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-                fontFamily = FontFamily.Monospace
-            ),
-            color = Color.White
-        )
-        Text(
-            L.t("≈", "≈") + " ${(saldo / MonederoStore.TARIFA_CENTIMOS).toInt()} " +
-                L.t("pasajes a", "rides at") + " " + MonederoStore.tarifaTexto,
-            style = BodyXs, color = Color.White.copy(alpha = 0.8f)
-        )
-        Spacer(Modifier.height(14.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
-            maxItemsInEachRow = if (LocalDensity.current.fontScale >= 1.5f) 1 else 2) {
-            Button(
-                onClick = onRecargar,
-                enabled = !invalido,
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White)
-            ) {
-                Icon(Icons.Filled.ArrowDownward, null, tint = AppPrimary, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(L.t("Recargar", "Top up"), style = BodyMdMedium, color = AppPrimary)
-            }
-            OutlinedButton(
-                onClick = onPagarQR,
-                enabled = !invalido,
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
-            ) {
-                Icon(Icons.Filled.QrCodeScanner, null, tint = Color.White, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(L.t("Pagar con QR", "Pay with QR"), style = BodyMdMedium, color = Color.White)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(Icons.Outlined.ConfirmationNumber, null, tint = AcentoInterfaz, modifier = Modifier.size(22.dp))
+            Text(L.t("Saldo de demostración", "Demo balance"), style = BodySmMedium, color = OnSurfaceVariant, modifier = Modifier.weight(1f))
+            IconButton(onClick = {
+                com.example.rutautpnative.ui.components.AppHaptics.seleccion()
+                saldoOculto = !saldoOculto
+                prefs.edit().putBoolean(CLAVE_SALDO_OCULTO, saldoOculto).apply()
+            }, modifier = Modifier.size(44.dp)) {
+                Icon(if (saldoOculto) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+                    if (saldoOculto) L.t("Mostrar saldo", "Show balance") else L.t("Ocultar saldo", "Hide balance"), tint = AcentoInterfaz)
             }
         }
+        Column(Modifier.clearAndSetSemantics { contentDescription = L.t("Saldo de demostración", "Demo balance"); stateDescription = resumen },
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(if (saldoOculto) "••••" else saldoTexto, maxLines = 1, color = OnSurface,
+                style = TextStyle(fontSize = 34.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum"))
+            Text(if (saldoOculto) L.t("Saldo oculto", "Balance hidden")
+                else L.f("≈ {0} pasajes a {1}", "≈ {0} fares at {1}", pasajes.toString(), MonederoStore.tarifaTexto),
+                style = BodySm, color = OnSurfaceVariant)
+        }
+        val recargar: @Composable (Modifier) -> Unit = { m ->
+            BotonMonedero(L.t("Recargar", "Top up"), Icons.Filled.Add, destacado = false, habilitado = !invalido, modifier = m, accion = onRecargar)
+        }
+        val pagar: @Composable (Modifier) -> Unit = { m ->
+            BotonMonedero(L.t("Pagar con QR", "Pay with QR"), Icons.Filled.QrCodeScanner, destacado = true, habilitado = !invalido, modifier = m, accion = onPagarQR)
+        }
+        if (textoGrande) Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            recargar(Modifier.fillMaxWidth()); pagar(Modifier.fillMaxWidth())
+        } else Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            recargar(Modifier.weight(1f)); pagar(Modifier.weight(1f))
+        }
+    }
+}
+
+/** Botón del monedero: «Pagar con QR» va destacado con el color del texto. */
+@Composable
+private fun BotonMonedero(titulo: String, icono: androidx.compose.ui.graphics.vector.ImageVector, destacado: Boolean, habilitado: Boolean,
+    modifier: Modifier, accion: () -> Unit) {
+    val fondo = if (destacado) OnSurface else SurfaceContainerHigh
+    val tinta = if (destacado) AppBackground else OnSurface
+    Row(
+        modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).background(if (habilitado) fondo else fondo.copy(alpha = .4f))
+            .clickable(enabled = habilitado, role = androidx.compose.ui.semantics.Role.Button) {
+                com.example.rutautpnative.ui.components.AppHaptics.impacto(); accion()
+            }
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+    ) {
+        Icon(icono, null, tint = tinta, modifier = Modifier.size(18.dp))
+        Text(titulo, style = BodySmMedium, color = tinta)
     }
 }
 
