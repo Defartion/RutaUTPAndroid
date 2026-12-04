@@ -195,7 +195,7 @@ fun GuardadoScreen(router: AppRouter, viewModel: GuardadoViewModel = viewModel()
     editar?.let { lugar -> AddLugarSheet({ viewModel.actualizar(it); editar = null }, { editar = null }, lugar) }
     if (anadirLugar) AddLugarSheet({ viewModel.agregar(it); anadirLugar = false }, { anadirLugar = false })
     if (anadirLinea) AddLineaSheet(catalogo, lineas.map { it.id }.toSet(), { viewModel.agregarLinea(it); anadirLinea = false }, { anadirLinea = false }, cargandoCatalogo, errorCatalogo, { viewModel.cargarCatalogo(true) })
-    linea?.let { ruta -> LineaDetailSheet(ruta, { linea = null; explorar = ruta }, { viewModel.quitarLinea(ruta.id); linea = null }, { linea = null }) }
+    linea?.let { ruta -> LineaDetailSheet(ruta, onVerRecorrido = { linea = null; explorar = ruta }, onQuitar = { viewModel.quitarLinea(ruta.id); linea = null }, onDismiss = { linea = null }) }
     explorar?.let { ruta -> ExploradorRutaScreen(ruta) { explorar = null } }
     if (paraderosMapa) ParaderosIluminadosScreen(catalogo, router) { paraderosMapa = false }
 }

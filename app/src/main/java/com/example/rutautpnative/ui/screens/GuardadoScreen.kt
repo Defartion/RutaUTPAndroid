@@ -25,6 +25,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.TripOrigin
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +47,9 @@ import com.example.rutautpnative.navigation.AppRouter
 import com.example.rutautpnative.navigation.AppScreen
 import com.example.rutautpnative.navigation.DestinoPendiente
 import com.example.rutautpnative.ui.components.BottomNavBar
+import com.example.rutautpnative.ui.components.AppHaptics
+import com.example.rutautpnative.ui.components.DivisorSeccion
+import com.example.rutautpnative.ui.components.recordarFocoDeTitulo
 import com.example.rutautpnative.ui.components.Signable
 import com.example.rutautpnative.ui.components.iconoParaCategoria
 import com.example.rutautpnative.ui.components.senableAccion
@@ -308,50 +320,103 @@ private fun EtiquetaLugar(icono: androidx.compose.ui.graphics.vector.ImageVector
     }
 }
 
+/** «Línea guardada» como en iOS: insignia con la letra, datos del viaje, paraderos extremos y «Ver recorrido en el mapa». */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun LineaDetailSheet(ruta: RutaGTFS, onQuitar: () -> Unit, onVerRutaCompleta: () -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = AppSurface) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.size(64.dp).clip(CircleShape).background(ruta.color.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
-                    Text(ruta.linea, style = DisplayNumberMd, color = ruta.color, maxLines = 1)
+internal fun LineaDetailSheet(ruta: RutaGTFS, onVerRecorrido: () -> Unit, onQuitar: () -> Unit, onDismiss: () -> Unit) {
+    val tarjeta = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(SuperficieAgrupada)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = AppBackground) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+            Text(L.t("Línea guardada", "Saved line"), style = HeadlineXs, color = OnSurface,
+                modifier = Modifier.semantics { heading() }.then(recordarFocoDeTitulo("linea.guardada")))
+            IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterEnd)) {
+                Icon(Icons.Filled.Close, L.t("Cerrar", "Close"), tint = AcentoInterfaz)
+            }
+        }
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            // Resumen
+            Column(tarjeta.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    val tinta = if (ruta.color.luminance() > 0.179f) Color.Black else Color.White
+                    Column(Modifier.size(76.dp).clip(RoundedCornerShape(18.dp)).background(ruta.color).clearAndSetSemantics {}.padding(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        if (ruta.letraTransporte.isEmpty()) Icon(Icons.Filled.DirectionsBus, null, tint = tinta, modifier = Modifier.size(30.dp))
+                        else {
+                            Text(L.t("Letra", "Letter"), style = BodyXs.copy(fontWeight = FontWeight.Medium), color = tinta)
+                            Text(ruta.letraTransporte, style = DisplayNumberMd, color = tinta, maxLines = 1)
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(ruta.empresa, style = HeadlineSm, color = OnSurface, modifier = Modifier.semantics { heading() })
+                        Text(L.t("Línea ", "Line ") + ruta.lineaConLetra, style = BodySm, color = OnSurfaceVariant)
+                    }
                 }
-                Spacer(Modifier.width(16.dp))
-                Column {
-                    Text(ruta.empresa, style = HeadlineSm, color = OnSurface)
-                    Box(modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(TertiaryContainer).padding(horizontal = 8.dp, vertical = 4.dp)) {
-                        Text(ruta.frecuenciaTexto, style = LabelCapsMd, color = Tertiary)
+                Text(ruta.recorrido, style = BodySm, color = OnSurfaceVariant)
+                HorizontalDivider(color = OutlineVariant.copy(alpha = .4f))
+                FlowRow(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Outlined.Schedule, null, tint = OnSurfaceVariant, modifier = Modifier.size(16.dp))
+                        Text(L.t("Frecuencia", "Frequency"), style = BodySm, color = OnSurfaceVariant)
+                    }
+                    Text(ruta.frecuenciaTexto, style = BodySmMedium, color = OnSurface)
+                }
+            }
+            // Datos del viaje (2 columnas)
+            val datos = listOf(
+                Triple(Icons.Outlined.Schedule, L.t("Tiempo de viaje", "Travel time"), ruta.tiempoTexto),
+                Triple(Icons.Outlined.Payments, L.t("Pasaje", "Fare"), ruta.precioTexto),
+                Triple(Icons.Outlined.Place, L.t("Paraderos", "Stops"), ruta.paraderos.size.toString()),
+                Triple(Icons.Filled.Route, L.t("Distancia", "Distance"), String.format(java.util.Locale.getDefault(), "%.1f km", ruta.distanciaKm)))
+            Column(tarjeta.padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                datos.chunked(2).forEach { par ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        par.forEach { (icono, etiqueta, valor) ->
+                            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Icon(icono, null, tint = OnSurfaceVariant, modifier = Modifier.size(14.dp))
+                                    Text(etiqueta, style = BodyXs, color = OnSurfaceVariant)
+                                }
+                                Text(valor, style = HeadlineSm.copy(fontFeatureSettings = "tnum"), color = OnSurface)
+                            }
+                        }
                     }
                 }
             }
-            Spacer(Modifier.height(16.dp)); Divider(); Spacer(Modifier.height(16.dp))
-            Text(L.t("RECORRIDO", "ROUTE"), style = LabelCapsMd, color = OnSurfaceVariant)
-            Spacer(Modifier.height(8.dp))
-            Text(ruta.recorrido, style = BodyMd, color = OnSurface)
-            Spacer(Modifier.height(16.dp))
-            Text(L.t("PARADAS PRINCIPALES", "MAIN STOPS"), style = LabelCapsMd, color = OnSurfaceVariant)
-            Spacer(Modifier.height(8.dp))
-            ruta.paraderos.take(5).forEach { paradero ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
-                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(AppPrimary))
-                    Spacer(Modifier.width(10.dp))
-                    Text(paradero.nombre, style = BodyMd, color = OnSurface)
-                }
+            // Paraderos extremos
+            Column(tarjeta) {
+                ParaderoExtremo(Icons.Outlined.TripOrigin, L.t("Paradero inicial", "First stop"), ruta.paradaInicioVisible)
+                DivisorSeccion(68)
+                ParaderoExtremo(Icons.Outlined.Flag, L.t("Paradero final", "Last stop"), ruta.paradaFinVisible)
             }
-            Spacer(Modifier.height(20.dp))
-            Button(onClick = onVerRutaCompleta, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = AppPrimary)) {
-                Icon(Icons.Filled.LocationOn, null, tint = Color.White); Spacer(Modifier.width(8.dp)); Text(L.t("Ver ruta completa", "See full route"), style = HeadlineSm, color = Color.White)
+            // Quitar
+            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp)).background(SuperficieAgrupada)
+                .clickable(role = androidx.compose.ui.semantics.Role.Button) { AppHaptics.impacto(); onQuitar() }.padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Outlined.Delete, null, tint = AppError, modifier = Modifier.size(20.dp))
+                Text(L.t("Quitar de guardados", "Remove from saved"), style = BodyMd, color = AppError)
             }
-            Spacer(Modifier.height(8.dp))
-            Button(onClick = onQuitar, modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = ErrorContainer)) {
-                Icon(Icons.Filled.Delete, null, tint = OnErrorContainer); Spacer(Modifier.width(8.dp)); Text(L.t("Quitar de guardados", "Remove from saved"), style = BodyMdMedium, color = OnErrorContainer)
+        }
+        HorizontalDivider(color = OutlineVariant.copy(alpha = .4f))
+        Box(Modifier.fillMaxWidth().background(AppSurface).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
+            Button(onClick = onVerRecorrido, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp), shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = PrimaryFill, contentColor = OnPrimaryFill)) {
+                Icon(Icons.Outlined.Map, null, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(8.dp))
+                Text(L.t("Ver recorrido en el mapa", "View route on map"), style = HeadlineSm)
             }
-            Spacer(Modifier.height(8.dp))
-            TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
-                Text(L.t("Cerrar", "Close"), style = BodyMdMedium, color = OnSurfaceVariant)
-            }
-            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun ParaderoExtremo(icono: androidx.compose.ui.graphics.vector.ImageVector, titulo: String, nombre: String) {
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(36.dp).clip(CircleShape).background(SurfaceContainerLow), contentAlignment = Alignment.Center) {
+            Icon(icono, null, tint = AcentoInterfaz, modifier = Modifier.size(20.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(titulo, style = BodyXs, color = OnSurfaceVariant)
+            Text(nombre, style = BodyMdMedium, color = OnSurface)
         }
     }
 }
