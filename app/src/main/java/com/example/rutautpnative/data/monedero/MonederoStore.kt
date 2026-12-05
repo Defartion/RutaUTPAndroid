@@ -53,6 +53,7 @@ object MonederoStore {
     const val MAXIMO_CENTIMOS = 100_000_000L    // S/ 1 000 000
     const val MAX_MOVIMIENTOS = 20
 
+    private const val NOMBRE_DS = "monedero_v1"
     private val LLAVE_SALDO = longPreferencesKey("monedero.saldo.v1")
     private val LLAVE_MOVIMIENTOS = stringPreferencesKey("monedero.movimientos.v1")
 
@@ -84,6 +85,7 @@ object MonederoStore {
     }
 
     val saldo: Double get() = _saldoCentimos.value / 100.0
+    val pasajesDisponibles: Int get() = (_saldoCentimos.value / TARIFA_CENTIMOS).toInt()
     val saldoTexto: String get() = "S/ %.2f".format(saldo)
     val tarifaTexto: String get() = "S/ %.2f".format(TARIFA_CENTIMOS / 100.0)
 

@@ -40,6 +40,17 @@ object CuponesStore {
         return ctx.cuponesDataStore.data.map { leerIds(it) }
     }
 
+    //----¿Este negocio tiene su cupón guardado?----
+    suspend fun cuponGuardado(negocio: Negocio): Boolean = negocio.id in idsGuardados()
+
+    //----Negocios con cupón guardado (ordenados por nombre)----
+    suspend fun cuponesGuardados(): List<Negocio> {
+        val ids = idsGuardados()
+        return NegociosService.todos()
+            .filter { it.cupon != null && it.id in ids }
+            .sortedBy { it.nombre }
+    }
+
     //----Guardar / quitar (persiste de inmediato)----
     suspend fun alternarCupon(negocio: Negocio) {
         val ctx = appContext ?: return
