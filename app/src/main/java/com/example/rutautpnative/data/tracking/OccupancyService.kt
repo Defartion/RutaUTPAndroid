@@ -115,6 +115,10 @@ class OccupancyService(private val config: MQTTConfiguration, context: android.c
     private val _resultado = MutableStateFlow<String?>(null)
     val resultado: StateFlow<String?> = _resultado.asStateFlow()
 
+    /// La respuesta elegida en el viaje (tripSelection de iOS): la hoja la marca.
+    private val _seleccionViaje = MutableStateFlow<EstadoOcupacion?>(null)
+    val seleccionViaje: StateFlow<EstadoOcupacion?> = _seleccionViaje.asStateFlow()
+
     //----Interno----
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val handler = Handler(Looper.getMainLooper())
@@ -142,6 +146,7 @@ class OccupancyService(private val config: MQTTConfiguration, context: android.c
     fun prepararReporteViaje(routeId: String, estado: EstadoOcupacion) {
         if (!config.puedeContribuir) return
         reporteViaje = ReporteViaje(routeId, estado, System.currentTimeMillis() / 1000.0)
+        _seleccionViaje.value = estado
         requestIdPendiente = null
         _enviando.value = false
         _resultado.value = L.t(
@@ -152,6 +157,7 @@ class OccupancyService(private val config: MQTTConfiguration, context: android.c
 
     fun limpiarReporteViaje() {
         reporteViaje = null
+        _seleccionViaje.value = null
         requestIdPendiente = null
         _enviando.value = false
         _resultado.value = null

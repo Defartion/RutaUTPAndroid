@@ -1106,7 +1106,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
 
     //----Detalles del viaje activo: ocupacion, estado, cambio de linea----
     if (mostrarDetallesViaje) {
-        HojaDetallesViaje(onCerrar = { mostrarDetallesViaje = false })
+        HojaDetallesViaje(onCerrar = { mostrarDetallesViaje = false }, itinerario = vm.itinerario)
     }
 }
 
