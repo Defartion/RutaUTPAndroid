@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "verifiedAt": "2026-12-04",
+  "verifiedAt": "2026-12-05",
   "repositories": {
     "ios": {
       "url": "https://github.com/JDiazD33/RutaUTP.git",
       "branch": "main",
-      "commit": "1a3ada6c4b0f3e3130484d78c780d39928dd60d2"
+      "commit": "aa4462d8e3cacd899a287b987936dbbf5fc4f514"
     },
     "android": {
       "url": "https://github.com/Defartion/RutaUTPAndroid.git",
@@ -132,7 +132,7 @@
     {
       "androidPath": "app/src/main/assets/traducciones.json",
       "iosPath": "RutaUTP/Localization/Traducciones.json",
-      "sha256": "b87bf1e1a40d3a855017137b3d50e743b49180f79a2af06098cfed6d5da8fb73",
+      "sha256": "afe983b6470069591b30921525b5938c751a1b39ac2e076feba361fe533a3983",
       "hashMode": "lf"
     },
     {
@@ -491,7 +491,7 @@
     },
     {
       "path": "RutaUTP/Services/Routing/TransitPlanning.swift",
-      "sha256": "41f83fc38c2d2dca4980038301f2401e5d8574e15d418a9974063c967bc58d39",
+      "sha256": "9a195a7feab9cad74d3eeb467b6f76626773db662dfae1e016fc3b92fce46395",
       "hashMode": "lf"
     },
     {
@@ -546,7 +546,7 @@
     },
     {
       "path": "RutaUTP/Screens/Mapa/MapaView.swift",
-      "sha256": "339b63d8bbeb0b3531e1af93860a35af6c0641e73cf05dd3d6188188f33fc771",
+      "sha256": "9bd4f7ae1db53b91210fd9e4096c9d81fa3d8cabd25dfcc4986f9b463c42efa4",
       "hashMode": "lf"
     },
     {
@@ -566,7 +566,7 @@
     },
     {
       "path": "RutaUTP/Screens/Mapa/SideDrawer.swift",
-      "sha256": "223a83764b286a7b712223264c7ecd3b5746d7320faf6d3148f27be8c755af1a",
+      "sha256": "a9aca60e9c7bd45a6a76e219afb4286c0a8d2baf18713bfcada1fc99ccf30462",
       "hashMode": "lf"
     },
     {
@@ -661,7 +661,7 @@
     }
   ],
   "backendContracts": {
-    "referenceCommit": "1a3ada6c4b0f3e3130484d78c780d39928dd60d2",
+    "referenceCommit": "aa4462d8e3cacd899a287b987936dbbf5fc4f514",
     "vehiclePosition": {
       "schemaVersions": [
         2,

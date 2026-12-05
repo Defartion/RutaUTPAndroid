@@ -1078,10 +1078,10 @@ fun AvisoViajeIniciado(
 ) {
     val duracionS = 6.0
     val lector = remember { com.example.rutautpnative.ui.components.AppHaptics.lectorDePantallaActivo() }
-    var segundosRestantes by remember { mutableStateOf(6) }
-    var progreso by remember { mutableStateOf(1f) }
-    var desplazamientoY by remember { mutableStateOf(0f) }
-    var desplazamientoX by remember { mutableStateOf(0f) }
+    var segundosRestantes by remember { mutableIntStateOf(6) }
+    var progreso by remember { mutableFloatStateOf(1f) }
+    var desplazamientoY by remember { mutableFloatStateOf(0f) }
+    var desplazamientoX by remember { mutableFloatStateOf(0f) }
     val progresoAnimado by animateFloatAsState(progreso, tween(300), label = "avisoViaje")
 
     LaunchedEffect(viajeIniciadoEn, lector) {

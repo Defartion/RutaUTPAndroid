@@ -7,6 +7,7 @@ import com.example.rutautpnative.data.monedero.*
 import com.example.rutautpnative.data.notificaciones.*
 import com.example.rutautpnative.data.tracking.*
 import com.example.rutautpnative.model.*
+import com.example.rutautpnative.ui.screens.mapa.encuadreCaminataSubida
 import com.google.android.gms.maps.model.LatLng
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
@@ -193,7 +194,7 @@ class ParidadIosTest {
 
     //----Acercamiento a la caminata de subida (iOS aa4462d)----
     @Test fun acercamientoNuncaPasaDelBotonDeUbicacionYAbreSoloLoNecesario() {
-        val encuadre = com.example.rutautpnative.ui.screens.mapa::encuadreCaminataSubida
+        val encuadre = ::encuadreCaminataSubida
         val persona = LatLng(-8.1, -79.03)
         // Paradero a ~50 m: queda el alcance del botón de ubicación.
         val (centroCerca, zoomCerca) = encuadre(listOf(persona, LatLng(-8.1, -79.0295)), 390f, 400f, 16f)
