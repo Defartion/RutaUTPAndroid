@@ -195,17 +195,57 @@ object TransitPlanner {
 
     fun tiempoRazonable(plan: Plan, rapida: Double): Boolean = plan.viajeEstimadoSeg <= rapida * 1.5 + 300
 
+    /// Una opción que camina más que esto por encima de la que menos camina no
+    /// tiene sentido como tarjeta: de un punto del centro a Mallplaza, la M-20
+    /// subía a 258 m pero dejaba a 1,3 km del destino; la M-06 deja en la puerta.
+    const val MARGEN_CAMINATA = 500.0
+
+    fun caminataRazonable(metros: Double, menor: Double): Boolean = metros <= menor + MARGEN_CAMINATA
+
+    /// Diferencias que no justifican otra tarjeta ni cambian la recomendada:
+    /// unos metros a pie no compensan más minutos y viceversa.
+    const val EMPATE_CAMINATA = 200.0
+    const val EMPATE_SUBIDA = 100.0
+    const val EMPATE_TIEMPO = 120.0
+
+    /// Preferencia de la recomendada (iOS `preferencia`): la que menos camina en
+    /// total, contando la subida, el transbordo y la bajada. Con caminatas
+    /// parecidas (menos de 200 m de diferencia), la más rápida.
+    fun preferencia(caminata: Double, segundos: Double, menorCaminata: Double): Pair<Double, Double> =
+        max(caminata, menorCaminata + EMPATE_CAMINATA) to segundos
+
+    /// Orden de `preferencia` para ordenar planes; desempata por optionID.
+    fun comparadorPreferencia(menorCaminata: Double): Comparator<Plan> =
+        compareBy<Plan>({ preferencia(it.caminataTotalMetros, it.viajeEstimadoSeg, menorCaminata).first },
+            { it.viajeEstimadoSeg }, { it.optionID })
+
     suspend fun candidatos(origen: LatLng, destino: LatLng, rutas: List<RutaGTFS>, radioMetros: Double): List<Plan> =
         buscar(origen, destino, rutas, radioMetros)
 
     suspend fun opciones(origen: LatLng, destino: LatLng, rutas: List<RutaGTFS>, radioMetros: Double = RADIO_PIE_METROS): Opciones {
         val todas = buscar(origen, destino, rutas, radioMetros, comparar = true)
-        val rapida = todas.minWithOrNull(compareBy({ it.viajeEstimadoSeg }, { it.optionID }))
+        // La recomendada es la que menos camina en total: subida, transbordo y
+        // bajada. Antes era la subida más cercana y proponía bajar a 1,3 km del
+        // destino teniendo una línea que deja en la puerta. Con caminatas
+        // parecidas gana la más rápida. Solo compiten las opciones sensatas: el
+        // micro acerca al destino, no da una vuelta mucho más larga que la más
+        // rápida y no obliga a caminar mucho más que la que menos camina.
+        val rapidaSeg = todas.minOfOrNull { it.viajeEstimadoSeg } ?: 0.0
         val ahorro = todas.filter { ahorraCaminata(it, origen, destino) }
-        val sensatas = ahorro.filter { rapida != null && tiempoRazonable(it, rapida.viajeEstimadoSeg) }
+        val sensatas = ahorro.filter { tiempoRazonable(it, rapidaSeg) }
         val pool = sensatas.ifEmpty { ahorro.ifEmpty { todas } }
-        val cercana = pool.minWithOrNull(compareBy({ it.caminataBoardMetros }, { it.viajeEstimadoSeg }, { it.optionID }))
-        val ganadoras = listOfNotNull(cercana?.let { it to Categoria.RECOMENDADA }, rapida?.let { it to Categoria.MAS_RAPIDA }, cercana?.let { it to Categoria.SUBIDA_CERCANA })
+        val menorCaminata = pool.minOfOrNull { it.caminataTotalMetros } ?: 0.0
+        val razonables = pool.filter { caminataRazonable(it.caminataTotalMetros, menorCaminata) }
+        // La de mejor preferencia entre las que empatan en `criterio`.
+        fun mejor(planes: List<Plan>, criterio: (Plan) -> Double): Plan? =
+            planes.minWithOrNull(compareBy<Plan> { criterio(it) }.then(comparadorPreferencia(menorCaminata)))
+        // Otra tarjeta solo si sube bastante más cerca (100 m) o llega bastante
+        // antes (2 min); si no, la recomendada lleva también esa etiqueta.
+        val subidaMinima = razonables.minOfOrNull { it.caminataBoardMetros } ?: 0.0
+        val ganadoras = listOfNotNull(
+            mejor(razonables) { 0.0 }?.let { it to Categoria.RECOMENDADA },
+            mejor(todas) { max(it.viajeEstimadoSeg, rapidaSeg + EMPATE_TIEMPO) }?.let { it to Categoria.MAS_RAPIDA },
+            mejor(razonables) { max(it.caminataBoardMetros, subidaMinima + EMPATE_SUBIDA) }?.let { it to Categoria.SUBIDA_CERCANA })
         val destacadas = ganadoras.groupBy { it.first.optionID }.values.map { pares -> Destacada(pares.first().first, pares.map { it.second }.toSet()) }
         return Opciones(todas, destacadas)
     }

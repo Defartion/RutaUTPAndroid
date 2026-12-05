@@ -24,7 +24,8 @@ import com.example.rutautpnative.ui.theme.*
 /** Las claves se mantienen solo en memoria de la hoja hasta su guardado seguro. */
 @Composable
 fun ConexionTransporteScreen(onCerrar: () -> Unit) {
-    var rol by remember { mutableStateOf(RolConexion.CONTRIBUCION) }
+    // Leer el mapa es el uso habitual; aportar ubicaciones exige otra cuenta.
+    var rol by remember { mutableStateOf(RolConexion.LECTURA) }
     val guardada = remember(ConexionInstalacionStore.revision, rol) { ConexionInstalacionStore.cuenta(rol) }
     val canal = guardada?.canal ?: ConexionInstalacionStore.receptor()?.canal ?: MQTTConfiguration.canalPublico()
     var host by remember(rol) { mutableStateOf(canal?.host.orEmpty()) }
@@ -36,6 +37,8 @@ fun ConexionTransporteScreen(onCerrar: () -> Unit) {
     var avanzado by remember { mutableStateOf(false) }
     var web by remember { mutableStateOf("") }
     var mensaje by remember { mutableStateOf<String?>(null) }
+    // Error de la cuenta, mostrado junto a «Guardar cuenta» para que se vea.
+    var errorCuenta by remember { mutableStateOf<String?>(null) }
     var pendiente by remember { mutableStateOf<(() -> Unit)?>(null) }
     var borrarTodo by remember { mutableStateOf(false) }
     fun ejecutar(accion: () -> Unit) {
@@ -49,8 +52,8 @@ fun ConexionTransporteScreen(onCerrar: () -> Unit) {
                 if (!ConexionInstalacionStore.disponible) Text(L.t("No se puede abrir la configuración protegida. Puedes borrar la configuración de conexión y volver a introducir tus cuentas.", "Protected settings could not be opened. You can clear connection settings and enter your accounts again."), color = AppError)
                 if (ConexionInstalacionStore.autorizacionRechazada) Text(L.t("La cuenta no fue autorizada. Revisa los datos o solicita una nueva.", "The account was not authorized. Check the details or request a new one."), color = AppError)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(rol == RolConexion.LECTURA, { rol = RolConexion.LECTURA; mensaje = null }, { Text(L.t("Leer el mapa", "Read the map")) })
-                    FilterChip(rol == RolConexion.CONTRIBUCION, { rol = RolConexion.CONTRIBUCION; mensaje = null }, { Text(L.t("Aportar ubicaciones", "Contribute locations")) })
+                    FilterChip(rol == RolConexion.LECTURA, { rol = RolConexion.LECTURA; mensaje = null; errorCuenta = null }, { Text(L.t("Leer el mapa", "Read the map")) })
+                    FilterChip(rol == RolConexion.CONTRIBUCION, { rol = RolConexion.CONTRIBUCION; mensaje = null; errorCuenta = null }, { Text(L.t("Aportar ubicaciones", "Contribute locations")) })
                 }
                 guardada?.let { Text(L.t("Cuenta guardada: ", "Saved account: ") + it.usuario, style = BodySm) }
                 OutlinedTextField(host, { host = it }, label = { Text(L.t("Servidor", "Server")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -64,14 +67,20 @@ fun ConexionTransporteScreen(onCerrar: () -> Unit) {
                 TextButton(onClick = { avanzado = !avanzado }) { Text(L.t("Certificado del servidor", "Server certificate")) }
                 if (avanzado) OutlinedTextField(ca, { ca = it }, label = { Text(L.t("Certificado del administrador (opcional)", "Administrator certificate (optional)")) }, modifier = Modifier.fillMaxWidth(), minLines = 3)
                 Button(onClick = {
-                    val cuenta = CuentaConexion(CanalConexion(host.trim(), puerto.toIntOrNull() ?: 0, tls,
-                        if (ca.isBlank()) canal?.caAsset.orEmpty() else "", ca), rol, usuario.trim(), clave)
+                    errorCuenta = null
+                    // Al pegar desde un chat suelen colarse espacios o saltos de línea.
+                    val cuenta = CuentaConexion(CanalConexion(host.trim(), puerto.trim().toIntOrNull() ?: 0, tls,
+                        if (ca.isBlank()) canal?.caAsset.orEmpty() else "", ca), rol, usuario.trim(), clave.trim())
                     ejecutar {
                         if (ConexionInstalacionStore.guardar(cuenta)) { clave = ""; onCerrar() }
-                        else mensaje = L.t("No se pudo guardar. Revisa el servidor, la cuenta y el certificado. Las cuentas de lectura y aporte deben ser distintas.", "Could not save. Check the server, account and certificate. Reading and contribution accounts must be different.")
+                        else errorCuenta = if (rol == RolConexion.CONTRIBUCION && cuenta.usuario in setOf("observer", "presentation-reader"))
+                            L.t("Esta cuenta es de solo lectura. Elige «Leer el mapa» y vuelve a escribirla.", "This account is read-only. Choose «Read the map» and enter it again.")
+                        else L.t("No se pudo guardar. Revisa el servidor, la cuenta y el certificado. Las cuentas de lectura y aporte deben ser distintas.", "Could not save. Check the server, account and certificate. Reading and contribution accounts must be different.")
                     }
                 }, enabled = ConexionInstalacionStore.disponible && host.isNotBlank() && usuario.isNotBlank() && clave.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text(L.t("Guardar cuenta", "Save account")) }
-                if (guardada != null) OutlinedButton(onClick = { ejecutar { if (ConexionInstalacionStore.borrar(rol)) onCerrar() else mensaje = L.t("No se pudo borrar la cuenta.", "Could not remove the account.") } }, modifier = Modifier.fillMaxWidth()) { Text(L.t("Quitar esta cuenta", "Remove this account")) }
+                if (guardada != null) OutlinedButton(onClick = { ejecutar { if (ConexionInstalacionStore.borrar(rol)) onCerrar() else errorCuenta = L.t("No se pudo borrar la cuenta.", "Could not remove the account.") } }, modifier = Modifier.fillMaxWidth()) { Text(L.t("Quitar esta cuenta", "Remove this account")) }
+                errorCuenta?.let { Text(it, style = BodySm, color = AppError) }
+                Text(L.t("Después de guardar, cierra la app y ábrela de nuevo para que el mapa use la cuenta.", "After saving, close and reopen the app so the map uses the account."), style = BodySm, color = OnSurfaceVariant)
                 HorizontalDivider()
                 Text(L.t("Mapas y búsqueda", "Maps and search"), style = HeadlineSm)
                 Text(if (ServiciosGoogle.mapaConfigurado) L.t("La configuración del mapa está incluida en esta versión.", "Map configuration is included in this version.") else L.t("Falta la configuración del mapa en esta versión.", "Map configuration is missing in this version."), style = BodySm)

@@ -74,7 +74,7 @@ internal fun AjustesSheet(onDismiss: () -> Unit) {
         PassiveTrackingCoordinator.establecerSegundoPlano(concedido)
     }
 
-    HojaMenu(L.t("Ajustes", "Settings"), onDismiss) {
+    HojaMenu(L.t("Ajustes", "Settings"), onDismiss, altoCompleto = true) {
         // Apariencia
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(L.t("APARIENCIA", "APPEARANCE"), style = LabelCapsMd, color = OnSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))

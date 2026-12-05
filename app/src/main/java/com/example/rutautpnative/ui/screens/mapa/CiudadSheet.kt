@@ -35,7 +35,7 @@ internal fun CiudadSheet(onDismiss: () -> Unit) {
         contexto.getSharedPreferences("rutautp.persistencia", Context.MODE_PRIVATE).edit()
             .putString("ciudadSeleccionada", "Trujillo").apply()
     }
-    HojaMenu(L.t("Ciudad", "City"), onDismiss) {
+    HojaMenu(L.t("Ciudad", "City"), onDismiss, altoCompleto = true) {
         SeccionMenu(pie = L.t("RutaUTP opera con datos de transporte de Trujillo. Estamos trabajando para llegar a más ciudades.",
             "RutaUTP runs on Trujillo transit data. We're working on more cities.")) {
             Row(

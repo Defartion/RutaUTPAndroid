@@ -103,7 +103,7 @@ class Fase6Capturas {
         }
         MapaHeader({},fuenteReal=true,datosRecientes=!cargando&&!vacio&&!fallo&&!utp)
         Box(Modifier.align(Alignment.BottomCenter)) {
-            BottomPanel(if(vacio||utp||cargando||fallo) emptyList() else listOf(bus),true,utp,false,{}, {}, {},
+            BottomPanel(if(vacio||utp||cargando||fallo) emptyList() else listOf(bus),true,utp,false,{}, {},
                 cargando=cargando,fallo=fallo)
         }
     }

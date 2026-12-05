@@ -123,7 +123,8 @@ fun NotificacionesScreen(onCerrar: () -> Unit) {
                 Text(L.t("Cerrar", "Close"), style = BodyMdMedium, color = AcentoInterfaz)
             }
         }
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
+        // Alto completo, como .large de iOS en las hojas del menú lateral.
+        Column(Modifier.fillMaxWidth().fillMaxHeight().verticalScroll(rememberScrollState()).navigationBarsPadding()
             .padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
             if (servicio.datosInvalidos) Text(L.t("Los ajustes guardados no se pueden leer. Se conservan sin sobrescribirlos.",
                 "Saved settings cannot be read. They are preserved without being overwritten."), color = AppError, style = BodySm)

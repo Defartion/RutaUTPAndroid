@@ -3,6 +3,7 @@ package com.example.rutautpnative.ui.screens.mapa
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
@@ -31,6 +32,7 @@ import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.CameraPositionState
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
@@ -296,6 +298,7 @@ class MapaViewModel(
         caminataDirecta = null
         alternativas = emptyList()
         destacadas = emptyList()
+        alternativasAceptadas = emptySet()
         mensajeAlternativa = null
         rutasCercanas = emptyList()
         busSeleccionado = null
@@ -372,29 +375,124 @@ class MapaViewModel(
         private set
     var mensajeAlternativa by mutableStateOf<String?>(null)
         private set
+    /// Opciones con su caminata real ya comprobada: instaladas o tarjetas que
+    /// cumplieron el límite (alternativasAceptadas de iOS). Elegir una la
+    /// instala sin repetir Directions ni rechazarla, aunque sea la sugerencia
+    /// que excede el límite porque ninguna otra lo cumplía.
+    private var alternativasAceptadas: Set<String> = emptySet()
     private var alternativaJob: Job? = null
+    /// Opciones que se comprueban con la caminata real antes de quedarse con
+    /// la de menos caminata como sugerencia. Las tarjetas que no entren entre
+    /// ellas se comprueban después: antes de recurrir a esa sugerencia o, con
+    /// la guía ya instalada, en segundo plano.
+    private val OPCIONES_COMPROBADAS = 6
     private var itinerarioJob: Job? = null
 
     fun seleccionarAlternativa(plan: TransitPlanner.Plan) {
-        if (plan.optionID == itinerario?.optionID || alternativas.none { it.optionID == plan.optionID }) return
+        if (plan.optionID == itinerario?.optionID) return
+        val candidato = alternativas.firstOrNull { it.optionID == plan.optionID } ?: return
         alternativaJob?.cancel()
+        // Elegir una tarjeta corta la búsqueda y la comprobación en segundo plano.
+        if (itinerarioJob?.isActive == true) {
+            itinerarioJob?.cancel()
+            calculandoItinerario = false
+        }
+        // Ya se guió con su caminata real: basta reinstalarla. Antes se volvía a
+        // comprobar y la sugerencia instalada por falta de otra se rechazaba al
+        // regresar a su tarjeta: el carrusel mostraba una opción y el mapa otra.
+        if (candidato.optionID in alternativasAceptadas) {
+            seleccionandoAlternativa = false
+            instalarItinerario(candidato)
+            return
+        }
         val destino = destinoSeleccionado?.id
         val token = seleccion.revision
         alternativaJob = viewModelScope.launch {
+            // «Comprobando caminatas…» solo cuando de verdad se consulta Directions.
             seleccionandoAlternativa = true
             mensajeAlternativa = null
             try {
-                val verificada = TransitPlanner.conCaminatasReales(plan, servicios.caminar)
+                val verificada = TransitPlanner.conCaminatasReales(candidato, servicios.caminar)
                 coroutineContext.ensureActive()
                 if (!seleccion.vigente(token) || destinoSeleccionado?.id != destino) return@launch
-                if (verificada.caminataBoardMetros > radioBusqueda || verificada.caminataDestinoMetros > radioBusqueda || !verificada.dentroDeLimiteTransbordo) {
-                    mensajeAlternativa = L.t("La caminata de esta ruta supera el límite. Elige otra opción.", "This route's walk exceeds the limit. Choose another option.")
+                if (!cumpleCaminata(verificada, radioBusqueda)) {
+                    // Como en la búsqueda, deja de ofrecerse, también como tarjeta:
+                    // el carrusel vuelve a la opción instalada sin poder elegirla otra vez.
+                    quitarOpcion(candidato.optionID)
+                    val lineas = listOfNotNull(candidato.ruta, candidato.transbordo?.ruta).joinToString(" → ") { it.lineaConLetra }
+                    mensajeAlternativa = L.f("La caminata de la opción {0} supera el límite permitido. Elige otra ruta.",
+                        "The walking distance for option {0} exceeds the allowed limit. Choose another route.", lineas)
                 } else {
-                    itinerario = verificada
-                    alternativas = alternativas.map { if (it.optionID == plan.optionID) verificada else it }
-                    enfocarItinerario(verificada)
+                    instalarItinerario(verificada)
                 }
             } finally { if (isActive && seleccion.vigente(token)) seleccionandoAlternativa = false }
+        }
+    }
+
+    /// La caminata real cabe en el límite de la búsqueda en cada extremo y el
+    /// transbordo no obliga a caminar de más (cumpleCaminata de iOS).
+    private fun cumpleCaminata(plan: TransitPlanner.Plan, limite: Double): Boolean =
+        plan.caminataBoardMetros <= limite && plan.caminataDestinoMetros <= limite && plan.dentroDeLimiteTransbordo
+
+    /// Deja de ofrecer una opción: sale de la lista y de las tarjetas.
+    private fun quitarOpcion(optionID: String) {
+        alternativas = alternativas.filterNot { it.optionID == optionID }
+        destacadas = destacadas.filterNot { it.plan.optionID == optionID }
+    }
+
+    /// Cambia una opción por su versión con caminatas reales en la lista y las tarjetas.
+    private fun reemplazarOpcion(plan: TransitPlanner.Plan) {
+        alternativas = alternativas.map { if (it.optionID == plan.optionID) plan else it }
+        destacadas = destacadas.map { if (it.plan.optionID == plan.optionID) it.copy(plan = plan) else it }
+    }
+
+    /// Instala la guía elegida y la deja como aceptada.
+    private fun instalarItinerario(plan: TransitPlanner.Plan) {
+        itinerario = plan
+        alternativasAceptadas = alternativasAceptadas + plan.optionID
+        if (alternativas.none { it.optionID == plan.optionID }) alternativas = alternativas + plan
+        reemplazarOpcion(plan)
+        mensajeRuta = null
+        mensajeAlternativa = null
+        enfocarItinerario(plan)
+    }
+
+    /// Instala la opción comprobada como recomendada si todavía no hay otra.
+    /// `masCercana`: sube prácticamente igual de cerca que las opciones
+    /// sensatas que quedan; lleva esa etiqueta si ninguna otra tarjeta la tiene.
+    private fun instalarRecomendada(plan: TransitPlanner.Plan, masCercana: Boolean) {
+        if (destacadas.none { TransitPlanner.Categoria.RECOMENDADA in it.categorias }) {
+            val previas = destacadas.firstOrNull { it.plan.optionID == plan.optionID }?.categorias.orEmpty()
+            val resto = destacadas.filterNot { it.plan.optionID == plan.optionID }
+            val cercana = masCercana && resto.none { TransitPlanner.Categoria.SUBIDA_CERCANA in it.categorias }
+            val categorias = TransitPlanner.Categoria.entries.filter {
+                it == TransitPlanner.Categoria.RECOMENDADA || (it == TransitPlanner.Categoria.SUBIDA_CERCANA && cercana) || it in previas
+            }.toSet()
+            destacadas = (listOf(TransitPlanner.Destacada(plan, categorias)) + resto).take(3)
+        }
+        instalarItinerario(plan)
+    }
+
+    /// «Más cercana» cayó con las que no cumplen: la hereda la instalada si
+    /// sube prácticamente igual de cerca que las opciones sensatas que quedan.
+    private fun subeMasCerca(subida: Double, sensatas: Set<String>): Boolean {
+        val menor = alternativas.filter { it.optionID in sensatas }.minOfOrNull { it.caminataBoardMetros } ?: subida
+        return subida <= menor + TransitPlanner.EMPATE_SUBIDA
+    }
+
+    /// Comprueba con la caminata real las demás tarjetas, detrás de la guía ya
+    /// instalada. La que no cumple deja de ofrecerse antes de que se elija; la
+    /// que cumple guarda su caminata y elegirla la instala sin esperar a
+    /// Directions. Elegir otra tarjeta o buscar otro destino la corta.
+    private suspend fun comprobarTarjetas(token: Long, limite: Double) {
+        for (candidato in destacadas.map { it.plan }) {
+            if (candidato.optionID in alternativasAceptadas) continue
+            val plan = TransitPlanner.conCaminatasReales(candidato, servicios.caminar)
+            currentCoroutineContext().ensureActive()
+            if (!seleccion.vigente(token)) return
+            if (!cumpleCaminata(plan, limite)) { quitarOpcion(plan.optionID); continue }
+            reemplazarOpcion(plan)
+            alternativasAceptadas = alternativasAceptadas + plan.optionID
         }
     }
 
@@ -422,7 +520,7 @@ class MapaViewModel(
                 userRealCoordinate = LatLng(loc.latitude, loc.longitude)
                 if (recentrarAlRecibir) {
                     recentrarAlRecibir = false
-                    enfocarPunto(LatLng(loc.latitude, loc.longitude), 16f)
+                    enfocarPunto(LatLng(loc.latitude, loc.longitude), ZOOM_PERSONA)
                 }
                 // El destino pudo elegirse antes del primer fix (con el mensaje
                 // de "necesitamos tu ubicacion"): al llegar el GPS se recalcula.
@@ -446,7 +544,7 @@ class MapaViewModel(
         val pos = userRealCoordinate
         val fresco = android.os.SystemClock.elapsedRealtimeNanos() - ultimoFixElapsed in 0..20_000_000_000L
         if (pos != null && fresco) {
-            enfocarPunto(pos, 16f)
+            enfocarPunto(pos, ZOOM_PERSONA)
         } else {
             recentrarAlRecibir = true
             iniciarGPS()
@@ -601,6 +699,7 @@ class MapaViewModel(
         alternativaJob?.cancel()
         alternativas = emptyList()
         destacadas = emptyList()
+        alternativasAceptadas = emptySet()
         itinerarioJob = viewModelScope.launch {
             calculandoItinerario = true
             mensajeRuta = null
@@ -636,44 +735,70 @@ class MapaViewModel(
                 alternativas = opciones.alternativas
                 destacadas = opciones.destacadas
                 val recomendadas = opciones.destacadas.filter { TransitPlanner.Categoria.RECOMENDADA in it.categorias }.map { it.plan }
-                var plan: TransitPlanner.Plan? = null
-                var sugerencia: TransitPlanner.Plan? = null
+                // Tras la recomendada, con su misma preferencia: menos caminata en
+                // total, subida y bajada incluidas, y con caminatas parecidas la
+                // más rápida. Primero las opciones sensatas: el micro acerca al
+                // destino, no da una vuelta mucho más larga que la más rápida ni
+                // obliga a caminar mucho más que la que menos camina.
                 val rapida = opciones.alternativas.minOfOrNull { it.viajeEstimadoSeg } ?: 0.0
-                val ordenadas = opciones.alternativas.sortedWith(compareBy<TransitPlanner.Plan>(
-                    { !TransitPlanner.ahorraCaminata(it, origen, destino) || !TransitPlanner.tiempoRazonable(it, rapida) },
-                    { it.caminataBoardMetros }, { it.viajeEstimadoSeg }))
-                for (candidato in (recomendadas + ordenadas).distinctBy { it.optionID }.take(6)) {
+                val acercan = opciones.alternativas.filter {
+                    TransitPlanner.ahorraCaminata(it, origen, destino) && TransitPlanner.tiempoRazonable(it, rapida)
+                }
+                val menorCaminata = acercan.ifEmpty { opciones.alternativas }.minOfOrNull { it.caminataTotalMetros } ?: 0.0
+                val sensatas = acercan.filter { TransitPlanner.caminataRazonable(it.caminataTotalMetros, menorCaminata) }
+                    .map { it.optionID }.toSet()
+                val preferidas = opciones.alternativas.sortedWith(compareBy<TransitPlanner.Plan> { it.optionID !in sensatas }
+                    .then(TransitPlanner.comparadorPreferencia(menorCaminata)))
+                val primeras = (recomendadas + preferidas).distinctBy { it.optionID }.take(OPCIONES_COMPROBADAS)
+                // Antes de quedarse con una sugerencia que excede el límite, también
+                // las demás tarjetas del resumen: una sin comprobar puede cumplir
+                // aunque las primeras no.
+                val tarjetas = opciones.destacadas.map { it.plan }.filter { t -> primeras.none { it.optionID == t.optionID } }
+                // La comprobada con menos caminata real, por si ninguna cumple el límite.
+                var sugerencia: Pair<TransitPlanner.Plan, Double>? = null
+                for (candidato in primeras + tarjetas) {
                     val resuelto = TransitPlanner.conCaminatasReales(candidato, servicios.caminar)
                     coroutineContext.ensureActive()
-                    if (sugerencia == null || resuelto.caminataTotalMetros < sugerencia.caminataTotalMetros) sugerencia = resuelto
-                    if (resuelto.caminataBoardMetros <= radioBusqueda && resuelto.caminataDestinoMetros <= radioBusqueda && resuelto.dentroDeLimiteTransbordo && TransitPlanner.ahorraCaminata(resuelto, origen, destino)) {
-                        plan = resuelto
-                        break
+                    if (!seleccion.vigente(token)) return@launch
+                    if (!cumpleCaminata(resuelto, radioBusqueda)) {
+                        if (resuelto.dentroDeLimiteTransbordo &&
+                            (sugerencia == null || resuelto.caminataTotalMetros < sugerencia.first.caminataTotalMetros)) {
+                            sugerencia = resuelto to candidato.caminataBoardMetros
+                        }
+                        quitarOpcion(candidato.optionID)
+                        continue
                     }
+                    instalarRecomendada(resuelto, subeMasCerca(candidato.caminataBoardMetros, sensatas))
+                    // La guía ya está a la vista: las demás tarjetas se comprueban detrás.
+                    calculandoItinerario = false
+                    comprobarTarjetas(token, radioBusqueda)
+                    return@launch
                 }
-                if (!seleccion.vigente(token)) return@launch
                 // Ninguna cumple el límite con la caminata real: mejor una sugerencia
                 // con el paradero y la caminata a la vista, salvo que ir a pie hasta
                 // el destino sea más corto.
                 val largo = caminataLarga
-                if (plan == null && largo != null && (sugerencia == null || sugerencia.caminataTotalMetros >= largo.metros)) {
+                val sugerida = sugerencia
+                if (sugerida != null && (largo == null || sugerida.first.caminataTotalMetros < largo.metros)) {
+                    instalarRecomendada(sugerida.first, subeMasCerca(sugerida.second, sensatas))
+                    mensajeRuta = L.t("Esta opción requiere más caminata de la habitual. Revisa los otros recorridos.", "This option requires more walking than usual. Check the other routes.")
+                    return@launch
+                }
+                if (largo != null) {
                     instalarCaminataDirecta(largo.sinMicroUtil())
                     return@launch
                 }
-                if (plan == null && sugerencia != null) {
-                    plan = sugerencia
-                    mensajeRuta = L.t("Esta opción requiere más caminata de la habitual. Revisa los otros recorridos.", "This option requires more walking than usual. Check the other routes.")
-                }
-                itinerario = plan
-                if (plan == null) {
+                itinerario = null
+                if (alternativas.isNotEmpty()) {
+                    mensajeRuta = L.t("No pudimos confirmar la ruta recomendada. Revisa Otras rutas para elegir otra línea.",
+                        "We couldn't confirm the recommended route. Check Other routes to choose another line.")
+                } else {
                     // Radio de busqueda del mapa: hasta 1600 m a pie en cada
                     // extremo (radioBusquedaRuta del iOS).
                     mensajeRuta = L.f(
                         "No encontramos una ruta directa ni con un transbordo con paraderos a menos de {0} m de ambos extremos. Prueba otro destino.",
                         "No direct or one-transfer route has stops within {0} m of both ends. Try another destination.",
                         radioBusqueda.toInt().toString())
-                } else {
-                    enfocarItinerario(plan)
                 }
             } finally {
                 if (isActive && seleccion.vigente(token)) calculandoItinerario = false
@@ -685,6 +810,7 @@ class MapaViewModel(
     private fun instalarCaminataDirecta(caminata: CaminataDirecta) {
         alternativas = emptyList()
         destacadas = emptyList()
+        alternativasAceptadas = emptySet()
         itinerario = null
         mensajeRuta = null
         caminataDirecta = caminata
@@ -695,13 +821,35 @@ class MapaViewModel(
         }
     }
 
+    /// Sube cada vez que se encuadra un itinerario (itinerarioFocusTick de
+    /// iOS): el mapa programa después el acercamiento a la caminata de subida.
+    var enfoqueItinerarioTick by mutableIntStateOf(0)
+        private set
+
     // Encuadra la camara en el plan completo (equivalente al
     // itinerarioFocusTick de iOS, que ajusta el boundingRect del itinerario).
     private fun enfocarItinerario(plan: TransitPlanner.Plan) {
+        enfoqueItinerarioTick++
         camaraJob?.cancel()
         val token = seleccion.revision
         camaraJob = viewModelScope.launch {
             if (seleccion.vigente(token)) controlCamara.encuadrar(TransitPlanner.puntosCombinados(plan))
+        }
+    }
+
+    /// Tras ver el recorrido completo, acerca la cámara a la persona y a su
+    /// caminata hasta el paradero de subida, como el botón de ubicación (iOS
+    /// aa4462d). `anchoDp` y `altoLibreDp` miden la franja libre del mapa,
+    /// entre la cabecera y la tarjeta de la ruta.
+    fun enfocarCaminataSubida(anchoDp: Float, altoLibreDp: Float) {
+        val plan = itinerario ?: return
+        val usuario = userRealCoordinate ?: return
+        val (centro, zoom) = encuadreCaminataSubida(listOf(usuario) + plan.walkToBoard + plan.board.coordinate,
+            anchoDp, altoLibreDp)
+        camaraJob?.cancel()
+        val token = seleccion.revision
+        camaraJob = viewModelScope.launch {
+            if (seleccion.vigente(token)) controlCamara.acercar(centro, zoom, 800)
         }
     }
 
@@ -767,6 +915,7 @@ class MapaViewModel(
         alternativaJob?.cancel()
         alternativas = emptyList()
         destacadas = emptyList()
+        alternativasAceptadas = emptySet()
         itinerario = null
         caminataDirecta = null
         mensajeRuta = null
@@ -1056,4 +1205,37 @@ class MapaViewModel(
         providerReal?.stop()
         etaCache.instalar(emptyMap())
     }
+}
+
+/** Acercamiento del botón de ubicación: el acercamiento automático nunca pasa de él. */
+internal const val ZOOM_PERSONA = 16f
+
+/// La persona y su caminata hasta la subida (encuadreCaminataSubida de iOS).
+/// Parte del alcance del botón de ubicación y solo se abre lo necesario para
+/// que el paradero quede a la vista: la caminata ocupa como mucho tres cuartos
+/// del ancho y el 80 % de la franja libre del mapa, centrada en ella. En iOS
+/// esa franja es el 40 % del alto de la pantalla al 62 %; en Android el
+/// contentPadding del mapa ya la deja libre entre la cabecera y la tarjeta.
+internal fun encuadreCaminataSubida(puntos: List<LatLng>, anchoDp: Float, altoLibreDp: Float,
+                                    zoomMaximo: Float = ZOOM_PERSONA): Pair<LatLng, Float> {
+    fun mundoX(p: LatLng) = (p.longitude + 180.0) / 360.0 * 256.0
+    fun mundoY(p: LatLng): Double {
+        val seno = kotlin.math.sin(Math.toRadians(p.latitude)).coerceIn(-0.9999, 0.9999)
+        return (0.5 - kotlin.math.ln((1 + seno) / (1 - seno)) / (4 * Math.PI)) * 256.0
+    }
+    val xs = puntos.map(::mundoX)
+    val ys = puntos.map(::mundoY)
+    val minX = xs.minOrNull() ?: 0.0; val maxX = xs.maxOrNull() ?: 0.0
+    val minY = ys.minOrNull() ?: 0.0; val maxY = ys.maxOrNull() ?: 0.0
+    // Sin medidas todavía: un teléfono en vertical.
+    val ancho = if (anchoDp > 0f) anchoDp.toDouble() else 390.0
+    val alto = if (altoLibreDp > 0f) altoLibreDp.toDouble() else 400.0
+    fun ajuste(espacio: Double, tramo: Double) =
+        if (tramo > 0) kotlin.math.log2(espacio / tramo) else Double.POSITIVE_INFINITY
+    val zoom = minOf(zoomMaximo.toDouble(), ajuste(0.75 * ancho, maxX - minX), ajuste(0.80 * alto, maxY - minY))
+    val cx = (minX + maxX) / 2
+    val cy = (minY + maxY) / 2
+    val n = Math.PI * (1 - 2 * cy / 256.0)
+    val centro = LatLng(Math.toDegrees(kotlin.math.atan(kotlin.math.sinh(n))), cx / 256.0 * 360.0 - 180.0)
+    return centro to zoom.toFloat()
 }

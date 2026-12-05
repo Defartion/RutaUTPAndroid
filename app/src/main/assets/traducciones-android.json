@@ -1191,13 +1191,6 @@
       "de": "Suche fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut.",
       "zh-Hans": "搜索失败。请检查网络连接并重试。"
     },
-    "La caminata de esta ruta supera el límite. Elige otra opción.": {
-      "en": "This route's walk exceeds the limit. Choose another option.",
-      "fr": "La marche de ce trajet dépasse la limite. Choisissez une autre option.",
-      "pt-BR": "A caminhada desta rota supera o limite. Escolha outra opção.",
-      "de": "Der Fußweg dieser Route überschreitet das Limit. Wähle eine andere Option.",
-      "zh-Hans": "此路线的步行距离超出限制。请选择其他方案。"
-    },
     "Necesitamos tu ubicación para calcular la ruta. Activa la ubicación con el botón de la derecha.": {
       "en": "We need your location to calculate the route. Enable it with the button on the right.",
       "fr": "Votre position est nécessaire pour calculer le trajet. Activez-la avec le bouton à droite.",
@@ -3913,6 +3906,20 @@
       "pt-BR": "Ele será apagado do celular e não é possível desfazer. As cópias que você exportou são mantidas.",
       "de": "Es wird vom Telefon gelöscht und kann nicht rückgängig gemacht werden. Exportierte Kopien bleiben erhalten.",
       "zh-Hans": "它将从手机中删除，且无法撤销。你导出的副本会保留。"
+    },
+    "Esta cuenta es de solo lectura. Elige «Leer el mapa» y vuelve a escribirla.": {
+      "en": "This account is read-only. Choose «Read the map» and enter it again.",
+      "fr": "Ce compte est en lecture seule. Choisissez « Lire la carte » et saisissez-le à nouveau.",
+      "pt-BR": "Esta conta é somente leitura. Escolha «Ler o mapa» e digite-a novamente.",
+      "de": "Dieses Konto ist schreibgeschützt. Wähle „Karte lesen“ und gib es erneut ein.",
+      "zh-Hans": "此账户为只读账户。请选择“读取地图”，然后重新输入。"
+    },
+    "Después de guardar, cierra la app y ábrela de nuevo para que el mapa use la cuenta.": {
+      "en": "After saving, close and reopen the app so the map uses the account.",
+      "fr": "Après l'enregistrement, fermez l'app et rouvrez-la pour que la carte utilise le compte.",
+      "pt-BR": "Depois de salvar, feche o app e abra de novo para que o mapa use a conta.",
+      "de": "Schließe die App nach dem Speichern und öffne sie erneut, damit die Karte das Konto verwendet.",
+      "zh-Hans": "保存后，请关闭并重新打开应用，以便地图使用该账户。"
     }
   }
 }

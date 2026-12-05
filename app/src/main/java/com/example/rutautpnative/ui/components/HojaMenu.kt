@@ -23,12 +23,15 @@ import com.example.rutautpnative.ui.idioma.L
 import com.example.rutautpnative.ui.theme.*
 
 //----Hojas del menú lateral (NavigationStack + Form de iOS)----
-// Hoja a alto completo con el título centrado y «Cerrar» a la derecha, y
+// Hoja expandida con el título centrado y «Cerrar» a la derecha, y
 // secciones agrupadas con cabecera y nota al pie, como los formularios de iOS.
+// Con altoCompleto ocupa toda la pantalla aunque su contenido sea corto, como
+// .presentationDetents([.large]) de iOS (hojas del menú lateral).
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HojaMenu(titulo: String, onCerrar: () -> Unit, textoCerrar: String? = null, contenido: @Composable ColumnScope.() -> Unit) {
+fun HojaMenu(titulo: String, onCerrar: () -> Unit, textoCerrar: String? = null, altoCompleto: Boolean = false,
+             contenido: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(onDismissRequest = onCerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = AppBackground) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
@@ -38,7 +41,8 @@ fun HojaMenu(titulo: String, onCerrar: () -> Unit, textoCerrar: String? = null, 
                 Text(textoCerrar ?: L.t("Cerrar", "Close"), style = BodyMdMedium, color = AcentoInterfaz)
             }
         }
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
+        Column(Modifier.fillMaxWidth().then(if (altoCompleto) Modifier.fillMaxHeight() else Modifier)
+            .verticalScroll(rememberScrollState()).navigationBarsPadding()
             .padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp), content = contenido)
     }
@@ -59,10 +63,15 @@ fun DivisorSeccion(inicio: Int = 16) {
     HorizontalDivider(Modifier.padding(start = inicio.dp), color = OutlineVariant.copy(alpha = .4f))
 }
 
+// onClick va al final: el bloque escrito tras la llamada, FilaPreferencia(...) { … },
+// es la acción al tocar la fila. Con `final` en último lugar ese bloque se
+// tomaba por el contenido del final de la fila y se ejecutaba en cada dibujo:
+// Ajustes abría Notificaciones sola, y esta pedía el permiso o abría los
+// ajustes de Android sin que se tocara nada, una y otra vez al volver.
 /** Fila con icono, título, detalle opcional y flecha (FilaAjustes de iOS). */
 @Composable
 fun FilaPreferencia(icono: ImageVector, titulo: String, detalle: String? = null, flecha: Boolean = true,
-    onClick: (() -> Unit)? = null, final: (@Composable () -> Unit)? = null) {
+    final: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button) { AppHaptics.impacto(); onClick() } else Modifier)

@@ -7,6 +7,7 @@ import com.example.rutautpnative.data.monedero.*
 import com.example.rutautpnative.data.notificaciones.*
 import com.example.rutautpnative.data.tracking.*
 import com.example.rutautpnative.model.*
+import com.example.rutautpnative.ui.screens.mapa.encuadreCaminataSubida
 import com.google.android.gms.maps.model.LatLng
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
@@ -137,14 +138,74 @@ class ParidadIosTest {
         fun linea(id: String, lat: Double, headway: Int) = ruta().copy(id = id, headwayMin = headway,
             shape = listOf(LatLng(lat, -79.0), LatLng(lat, -78.99)),
             paraderos = listOf(ParaderoGTFS("$id-p1", "Subida", lat, -79.0), ParaderoGTFS("$id-p2", "Bajada", lat, -78.99)))
-        // Espera de 5 min: más lenta que la rápida, pero dentro de rápida × 1,5 + 5 min
+        // Espera de 7 min: más lenta que la rápida, pero dentro de rápida × 1,5 + 5 min
         // (tiempoRazonable de iOS fc8563a), así que sigue siendo la recomendada.
-        val cercana = linea("cercana", -8.1, 10)
+        // La rápida llega más de 2 min antes: sale aparte (iOS fed6874).
+        val cercana = linea("cercana", -8.1, 14)
         val rapida = linea("rapida", -8.099, 1)
         val opciones = com.example.rutautpnative.data.routing.TransitPlanner.opciones(LatLng(-8.1, -79.0), LatLng(-8.1, -78.99), listOf(cercana, rapida), 300.0)
         assertEquals("cercana", opciones.destacadas.first { com.example.rutautpnative.data.routing.TransitPlanner.Categoria.RECOMENDADA in it.categorias }.plan.ruta.id)
         assertEquals("rapida", opciones.destacadas.first { com.example.rutautpnative.data.routing.TransitPlanner.Categoria.MAS_RAPIDA in it.categorias }.plan.ruta.id)
         assertEquals(2, opciones.alternativas.size)
+    }
+
+    //----Recomendada por caminata total (iOS fed6874)----
+    private fun lineaPorPuntos(id: String, vararg puntos: LatLng) = ruta().copy(id = id, headwayMin = 6,
+        shape = puntos.toList(),
+        paraderos = puntos.mapIndexed { i, p -> ParaderoGTFS("$id-p$i", "Paradero $i", p.latitude, p.longitude) })
+    private fun recomendada(o: com.example.rutautpnative.data.routing.TransitPlanner.Opciones) =
+        o.destacadas.first { com.example.rutautpnative.data.routing.TransitPlanner.Categoria.RECOMENDADA in it.categorias }
+    private fun cercana(o: com.example.rutautpnative.data.routing.TransitPlanner.Opciones) =
+        o.destacadas.first { com.example.rutautpnative.data.routing.TransitPlanner.Categoria.SUBIDA_CERCANA in it.categorias }
+
+    @Test fun masCercanaQuedaAparteSiOtraCaminaMenosEnTotal() = kotlinx.coroutines.runBlocking {
+        val origen = LatLng(-8.1, -79.04); val destino = LatLng(-8.1, -79.02)
+        val near = lineaPorPuntos("near", origen, LatLng(-8.097, -79.02))
+        val lessWalking = lineaPorPuntos("lessWalking", LatLng(-8.0985, -79.04), destino)
+        val opciones = com.example.rutautpnative.data.routing.TransitPlanner.opciones(origen, destino, listOf(near, lessWalking), 400.0)
+        assertEquals("near", cercana(opciones).plan.ruta.id)
+        assertEquals(0.0, cercana(opciones).plan.caminataBoardMetros, 0.01)
+        assertTrue(cercana(opciones).plan.caminataDestinoMetros > 300)
+        assertEquals("La recomendada pesa también la caminata al bajar", "lessWalking", recomendada(opciones).plan.ruta.id)
+        assertFalse(com.example.rutautpnative.data.routing.TransitPlanner.Categoria.RECOMENDADA in cercana(opciones).categorias)
+        assertTrue(opciones.destacadas.size <= 3)
+    }
+
+    @Test fun noRecomiendaLaQueDejaLejosDelDestino() = kotlinx.coroutines.runBlocking {
+        // Como la M-20 hacia Mallplaza: sube en la puerta pero deja a 1,3 km;
+        // la M-06 sube a 250 m y deja en la puerta.
+        val origen = LatLng(-8.1, -79.04); val destino = LatLng(-8.1, -79.02)
+        val m20 = lineaPorPuntos("M-20", origen, LatLng(-8.1, -79.032))
+        val m06 = lineaPorPuntos("M-06", LatLng(-8.0977, -79.04), destino)
+        val opciones = com.example.rutautpnative.data.routing.TransitPlanner.opciones(origen, destino, listOf(m20, m06), 1600.0)
+        assertEquals("M-06", recomendada(opciones).plan.ruta.id)
+        // Camina más de 500 m por encima de la que menos camina: no es la más cercana.
+        assertEquals("M-06", cercana(opciones).plan.ruta.id)
+    }
+
+    @Test fun reglasDeEmpateYMargenDeCaminata() {
+        val tp = com.example.rutautpnative.data.routing.TransitPlanner
+        assertTrue(tp.caminataRazonable(760.0, 260.0))
+        assertFalse(tp.caminataRazonable(1300.0, 260.0))
+        // Menos de 200 m de diferencia: empatan y decide el tiempo.
+        assertEquals(tp.preferencia(150.0, 900.0, 100.0).first, tp.preferencia(290.0, 600.0, 100.0).first, 0.0)
+        assertTrue(tp.preferencia(500.0, 600.0, 100.0).first > tp.preferencia(150.0, 900.0, 100.0).first)
+    }
+
+    //----Acercamiento a la caminata de subida (iOS aa4462d)----
+    @Test fun acercamientoNuncaPasaDelBotonDeUbicacionYAbreSoloLoNecesario() {
+        val encuadre = ::encuadreCaminataSubida
+        val persona = LatLng(-8.1, -79.03)
+        // Paradero a ~50 m: queda el alcance del botón de ubicación.
+        val (centroCerca, zoomCerca) = encuadre(listOf(persona, LatLng(-8.1, -79.0295)), 390f, 400f, 16f)
+        assertEquals(16f, zoomCerca, 0.0001f)
+        assertEquals(-79.02975, centroCerca.longitude, 1e-6)
+        // Paradero a ~1,1 km: se abre para que la caminata quepa en la franja libre.
+        val (centroLejos, zoomLejos) = encuadre(listOf(persona, LatLng(-8.09, -79.03)), 390f, 400f, 16f)
+        assertTrue(zoomLejos < 16f)
+        assertEquals(-8.095, centroLejos.latitude, 1e-3)
+        // A más espacio libre, más cerca.
+        assertTrue(encuadre(listOf(persona, LatLng(-8.09, -79.03)), 390f, 800f, 16f).second > zoomLejos)
     }
 
 }

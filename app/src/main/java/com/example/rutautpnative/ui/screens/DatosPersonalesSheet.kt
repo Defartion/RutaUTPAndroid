@@ -83,7 +83,7 @@ fun DatosPersonalesSheet(onCerrar: () -> Unit) {
     var ranuraEmergencia by remember { mutableStateOf<Int?>(null) }
     val textoGrande = LocalDensity.current.fontScale >= 1.5f
 
-    HojaMenu(L.t("Datos personales", "Personal details"), onCerrar) {
+    HojaMenu(L.t("Datos personales", "Personal details"), onCerrar, altoCompleto = true) {
         // Cabecera: foto (cambiar), logo de la empresa, nombre y afiliación.
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
             .background(Brush.linearGradient(listOf(AcentoInterfaz.copy(alpha = .14f), SuperficieAgrupada)))
