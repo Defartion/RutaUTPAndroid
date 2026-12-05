@@ -23,7 +23,6 @@ object GTFSCSV {
         val registros = registros(texto.removePrefix("\uFEFF"))
         return Tabla(registros.firstOrNull().orEmpty(), registros.drop(1))
     }
-    fun parsearLinea(linea: String): List<String> = registros(linea).firstOrNull() ?: listOf("")
     private fun registros(texto: String): List<List<String>> {
         val salida = mutableListOf<List<String>>()
         var fila = mutableListOf<String>()

@@ -2,15 +2,11 @@ package com.example.rutautpnative.data.gtfs
 
 import android.content.Context
 import android.content.res.AssetManager
-import android.util.Log
 import com.google.android.gms.maps.model.LatLng
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.min
@@ -69,9 +65,6 @@ object GTFSRepository {
             com.example.rutautpnative.ui.idioma.L.t("No se pudo cargar el catálogo de rutas. Vuelve a intentarlo.", "Could not load the route catalog. Try again.") else null
         return resultado
     }
-
-    /// Las `n` rutas cuyo recorrido pasa más cerca del campus UTP.
-    suspend fun rutasCercaDeUTP(n: Int): List<RutaGTFS> = rutas().take(n)
 
     /// Rutas cuyo recorrido pasa a `radioMetros` o menos de `punto`, ordenadas
     /// por cercanía. La consulta "¿qué líneas pasan por aquí?".

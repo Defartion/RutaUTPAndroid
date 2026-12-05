@@ -11,14 +11,12 @@ import com.example.rutautpnative.data.places.PlacesService
 import com.example.rutautpnative.model.LugarGuardado
 import com.example.rutautpnative.model.ReporteComunidad
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -61,18 +59,9 @@ class SeguridadViewModel : ViewModel() {
     private val _zonaEventos = MutableSharedFlow<ZonaEvento>()
     val zonaEventos: SharedFlow<ZonaEvento> = _zonaEventos.asSharedFlow()
 
-    private val _buscandoZona = MutableStateFlow(false)
-    val buscandoZona: StateFlow<Boolean> = _buscandoZona.asStateFlow()
-
     private var busquedaZonaJob: Job? = null
 
     //----Comunidad (declaraciones)----
-    // Ventana visible: grupos de 3, calculada del reloj real del dispositivo:
-    // (epochSeconds / 240) % totalVentanas. No es un timer desde que se abrió
-    // la pantalla: todas las sesiones ven la misma ventana a la misma hora.
-    private val _ventanaComunidad = MutableStateFlow(0)
-    val ventanaComunidad: StateFlow<Int> = _ventanaComunidad.asStateFlow()
-
     // Votos del usuario, SOLO en memoria (como en iOS: demo de sesión, no se
     // persiste). Se inician con los que vienen pre-marcados en el dato.
     private val _votosComunidad = MutableStateFlow(
@@ -105,8 +94,6 @@ class SeguridadViewModel : ViewModel() {
     val comentarios: StateFlow<Map<UUID, List<String>>> = _comentarios.asStateFlow()
 
     fun comentariosAgregados(id: UUID): List<String> = _comentarios.value[id].orEmpty()
-
-    fun totalComentarios(r: ReporteComunidad): Int = r.comentarios + comentariosAgregados(r.id).size
 
     /** Hasta 300 caracteres; un comentario vacío no se añade. */
     fun agregarComentario(id: UUID, texto: String): Boolean {
@@ -150,44 +137,14 @@ class SeguridadViewModel : ViewModel() {
         }
     }
 
-    //----Persiste la selección hecha en el sheet (qué lugares mostrar)----
-    fun guardarSeleccionElegidos(ids: List<String>) {
-        viewModelScope.launch {
-            SeguridadTilesStore.guardarElegidos(ids)
-            _elegidos.value = ids
-            _tiles.value = SeguridadTilesStore.reconstruir(_lugares.value, ids, _orden.value)
-        }
-    }
-
-    //----Quita un lugar de los tiles mostrados (no lo borra de LugaresStore)----
-    fun quitarTileElegido(id: String) {
-        val actuales = _tiles.value.filter { !it.esFijo }.map { it.id }
-        guardarSeleccionElegidos(actuales - id)
-    }
-
-    //----Persiste el nuevo orden al soltar un tile arrastrado----
-    // Persiste también como "elegidos" para que el orden reordene algo estable
-    // (los ids mostrados pasan a ser la selección, en ese orden).
-    fun reordenarTilesMostrados(idsOrdenados: List<String>) {
-        viewModelScope.launch {
-            SeguridadTilesStore.guardarOrden(idsOrdenados)
-            SeguridadTilesStore.guardarElegidos(idsOrdenados)
-            _orden.value = idsOrdenados
-            _elegidos.value = idsOrdenados
-            _tiles.value = SeguridadTilesStore.reconstruir(_lugares.value, idsOrdenados, idsOrdenados)
-        }
-    }
-
     //----Búsqueda de zonas de referencia (Places Text Search)----
     // buscarZona del port iOS: "{zona}, Trujillo, Perú" contra Places Text Search.
     // Si el usuario toca otra zona antes de que termine, la búsqueda anterior se
     // cancela y su respuesta se descarta (el job cancelado nunca emite).
     fun buscarZona(nombreZona: String) {
         busquedaZonaJob?.cancel()
-        _buscandoZona.value = true
         busquedaZonaJob = viewModelScope.launch {
             val resultado = PlacesService.buscarTexto("$nombreZona, Trujillo, Perú")
-            _buscandoZona.value = false
             val evento = when (resultado) {
                 is PlacesService.Resultado.Exito -> ZonaEvento.Exito(resultado.nombre, resultado.lat, resultado.lon)
                 PlacesService.Resultado.SinResultados -> ZonaEvento.SinResultados
@@ -197,19 +154,7 @@ class SeguridadViewModel : ViewModel() {
         }
     }
 
-    //----Comunidad: lógica de rotación y votos de sesión----
-
-    //----Ventana actual según el tiempo real----
-    private fun ventanaActual(): Int {
-        val total = (ComunidadDatos.publicaciones.size + 2) / 3
-        if (total == 0) return 0
-        val epochSeg = System.currentTimeMillis() / 1000
-        return ((epochSeg / 240) % total).toInt()
-    }
-
-    //----Publicaciones de la ventana actual----
-    fun publicacionesVisibles(): List<ReporteComunidad> =
-        ComunidadDatos.publicaciones.drop(_ventanaComunidad.value * 3).take(3)
+    //----Comunidad: votos de sesión----
 
     //----Votar: tocar el mismo voto lo retira; tocar el contrario lo cambia----
     fun votar(id: UUID, voto: VotoComunidad) {
@@ -227,21 +172,6 @@ class SeguridadViewModel : ViewModel() {
     fun noUtilesMostrados(r: ReporteComunidad): Int =
         r.dislikes + (if (_votosComunidad.value[r.id] == VotoComunidad.NO_UTIL) 1 else 0)
 
-    //----Reloj: despierta justo en el siguiente borde de 240 s del reloj real----
-    private var reloj: Job? = null
-    fun pausarPantalla() {
-        reloj?.cancel(); reloj = null
-        busquedaZonaJob?.cancel(); _buscandoZona.value = false
-    }
-    fun iniciarRelojComunidad() {
-        if (reloj?.isActive == true) return
-        reloj = viewModelScope.launch {
-            while (isActive) {
-                _ventanaComunidad.value = ventanaActual()
-                val ahoraMs = System.currentTimeMillis()
-                val siguienteBorde = ((ahoraMs / 240_000) + 1) * 240_000
-                delay(siguienteBorde - ahoraMs)
-            }
-        }
-    }
+    //----Al salir de la pantalla se descarta la búsqueda de zona en curso----
+    fun pausarPantalla() { busquedaZonaJob?.cancel() }
 }

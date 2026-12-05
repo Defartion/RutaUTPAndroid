@@ -188,8 +188,6 @@ val AltoEtiquetaBus = 36.dp
 /// Alto del modelo 3D: 56 dp (= 168 px a 3x, el lado del fotograma de la
 /// tira). Por debajo se convierte en una mancha y no compensa el coste.
 val AltoModeloBus = 56.dp
-/// Altura total del marcador: etiqueta + modelo.
-val AltoMarcadorBus = AltoEtiquetaBus + AltoModeloBus
 
 /// Punto (fracción 0..1) del marcador que se clava en la coordenada.
 /// El marcador completo es más alto que el bus solo, así que no se centra

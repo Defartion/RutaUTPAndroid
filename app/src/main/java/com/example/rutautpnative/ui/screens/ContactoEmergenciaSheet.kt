@@ -27,9 +27,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -201,40 +199,6 @@ private fun CampoContacto(titulo: String, valor: String, onCambio: (String) -> U
 @Composable
 private fun ErrorCampo(texto: String) {
     Text(texto, style = BodyXs, color = AppError, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
-}
-
-/** Contactos guardados, cada uno abre su editor, y «Añadir otro contacto»
- *  mientras quede una ranura libre (Datos personales de iOS beacb63). */
-@Composable
-fun ContactoEmergenciaCard(onEditar: (Int) -> Unit) {
-    val lista = ContactosEmergenciaStore.lista
-    val libre = ContactosEmergenciaStore.siguienteRanuraLibre()
-    OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(L.t("Contactos de emergencia", "Emergency contacts"), style = HeadlineSm)
-            lista.forEach { contacto ->
-                val detalle = listOfNotNull(contacto.relacion, contacto.numeroGuardado.ifEmpty { null }).joinToString(" · ")
-                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClickLabel = L.t("Editar contacto", "Edit contact")) { onEditar(contacto.ranura) },
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(Icons.Filled.AccountCircle, null, tint = AcentoInterfaz)
-                    Column(Modifier.weight(1f)) {
-                        Text(contacto.nombreVisible, style = BodyMd, color = OnSurface)
-                        if (detalle.isNotEmpty()) Text(detalle, style = BodyXs, color = OnSurfaceVariant)
-                    }
-                    Icon(Icons.Filled.ChevronRight, null, tint = OnSurfaceVariant)
-                }
-            }
-            libre?.let { ranura ->
-                TextButton(onClick = { onEditar(ranura) }) {
-                    Icon(Icons.Filled.PersonAdd, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (lista.isEmpty()) L.t("Añadir contacto", "Add contact") else L.t("Añadir otro contacto", "Add another contact"))
-                }
-            }
-            Text(L.t("Hasta 3 contactos. Los mismos en Perfil, Seguridad y durante el viaje.", "Up to 3 contacts. The same in Profile, Safety and during your trip."),
-                style = BodyXs, color = OnSurfaceVariant)
-        }
-    }
 }
 
 /** Abre la app Teléfono con el número: la persona confirma antes de llamar. */

@@ -51,8 +51,6 @@ object SedeTrabajoStore {
         }
     }
 
-    fun usarCampusUTP() = seleccionar(CatalogoSedesTrabajo.campusUTP.id)
-
     private fun configurarReferenciaUTP(activa: Boolean) {
         utpComoReferencia = activa
         appContext?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

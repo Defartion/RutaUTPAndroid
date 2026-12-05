@@ -6,11 +6,9 @@ import com.example.rutautpnative.model.TipoReporte
 import androidx.compose.ui.graphics.Color
 import com.example.rutautpnative.ui.theme.AppPrimary
 import com.example.rutautpnative.ui.theme.OnSecondaryContainer
-import com.example.rutautpnative.ui.theme.OnSurfaceVariant
 import com.example.rutautpnative.ui.theme.OnTertiaryContainer
 import com.example.rutautpnative.ui.theme.PrimaryContainer
 import com.example.rutautpnative.ui.theme.SecondaryContainer
-import com.example.rutautpnative.ui.theme.SurfaceContainerHigh
 import com.example.rutautpnative.ui.theme.TertiaryContainer
 
 //----Publicaciones de la comunidad (puerto del publicacionesDemo iOS)----
@@ -244,8 +242,4 @@ object ComunidadDatos {
         }
         addAll(restantes)
     }
-
-    /// Conteo real de alertas para la barra resumen de Seguridad (el "2"
-    /// fijo anterior): cuenta las publicaciones tipo ALERTA del feed.
-    val alertasHoy: Int get() = publicaciones.count { it.tipo == TipoReporte.ALERTA }
 }

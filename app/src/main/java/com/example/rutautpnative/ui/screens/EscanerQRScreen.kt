@@ -52,7 +52,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.LifecycleOwner
 import com.example.rutautpnative.data.monedero.MonederoStore
 import com.example.rutautpnative.data.monedero.PagoQR
 import com.example.rutautpnative.ui.idioma.L
@@ -84,9 +83,6 @@ import kotlin.math.min
 // Paleta oscura: importada de PaletaOscura.kt (compartida, antes duplicada).
 // El escaner tiene su fondo apenas mas oscuro que el resto.
 private val FondoScanner = Color(0xFF101012)
-private val TextoScanner = TextoOscuro
-private val TextoScannerVar = TextoOscuroVariante
-private val RojoError = RojoPeligro
 
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable

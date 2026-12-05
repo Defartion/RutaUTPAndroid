@@ -19,7 +19,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import java.util.UUID
@@ -75,7 +74,6 @@ object PassiveTrackingCoordinator {
     val ejecutando: StateFlow<Boolean> = _ejecutando.asStateFlow()
 
     private val _estadoDeteccion = MutableStateFlow(EstadoDeteccionPasajero.IDLE)
-    val estadoDeteccion: StateFlow<EstadoDeteccionPasajero> = _estadoDeteccion.asStateFlow()
 
     private val _actividadActual = MutableStateFlow(ActividadMotora.UNKNOWN)
     val actividadActual: StateFlow<ActividadMotora> = _actividadActual.asStateFlow()

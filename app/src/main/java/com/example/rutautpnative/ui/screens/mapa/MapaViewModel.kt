@@ -21,7 +21,6 @@ import com.example.rutautpnative.data.routing.TransitPlanner
 import com.example.rutautpnative.data.routing.CaminataDirecta
 import com.example.rutautpnative.data.routing.RecorridoVigente
 import com.example.rutautpnative.data.tracking.RouteChangesService
-import com.example.rutautpnative.data.tracking.RouteChangesStore
 import com.example.rutautpnative.data.tracking.MQTTTrackingProvider
 import com.example.rutautpnative.data.tracking.VehicleETACache
 import com.example.rutautpnative.data.tracking.VehiclePosition
@@ -196,16 +195,6 @@ class MapaViewModel(
         seleccionarBus(null)
         enfocarPunto(LatLng(actual.lat, actual.lon), 17f)
     }
-
-    //----Panel de cercanos colapsable (Fase 5)----
-    // Vive en el ViewModel (que SOBREVIVE al cambio de pestaña, como la
-    // flota): el estado plegado/expandido se conserva al ir a Rutas o
-    // Seguridad y volver al mapa. Es el "persistido en pantalla" del iOS;
-    // no se guarda en disco (al reiniciar la app vuelve expandido).
-    var panelColapsado by mutableStateOf(false)
-        private set
-
-    fun alternarPanelColapsado() { panelColapsado = !panelColapsado }
 
     private var flotaBuses: List<BusAnimado> = emptyList()
     private var ultimasPublicadas: List<BusAnimado> = emptyList()

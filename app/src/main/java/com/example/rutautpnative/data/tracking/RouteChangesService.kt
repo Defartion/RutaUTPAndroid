@@ -30,7 +30,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
-import javax.net.ssl.SSLSocketFactory
 
 //----Cambios de ruta en vivo (puerto del RouteChangesService.swift)----
 // Canal MQTT de incidencias compartidas, compatible con servidores de ambas
@@ -153,9 +152,6 @@ class RouteChangesService(private val config: MQTTConfiguration, context: androi
 
     private val _quorum = MutableStateFlow(MIN_CUENTAS_CONFIRMACION)
     val quorum: StateFlow<Int> = _quorum.asStateFlow()
-
-    private val _reportesAceptados = MutableStateFlow(0)
-    val reportesAceptados: StateFlow<Int> = _reportesAceptados.asStateFlow()
 
     private val _enviando = MutableStateFlow(false)
     val enviando: StateFlow<Boolean> = _enviando.asStateFlow()
@@ -300,7 +296,6 @@ class RouteChangesService(private val config: MQTTConfiguration, context: androi
 
         requestIdPendiente = null
         _enviando.value = false
-        if (recibo.accepted) _reportesAceptados.value += 1
 
         _resultado.value = when {
             recibo.accepted && recibo.code == "confirmed" ->

@@ -2,7 +2,6 @@ package com.example.rutautpnative.ui.components
 
 import android.Manifest
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -29,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import com.example.rutautpnative.data.imagenes.decodificarReducida
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +67,13 @@ fun OpcionFoto(icono: ImageVector, texto: String, onClick: () -> Unit) {
     }
 }
 
+/**
+ * Lado más largo con que se lee una foto de la galería. El carné se guarda hasta
+ * 2400 px (CarnetImageStore) y la foto de perfil a 1200 px: leerla más grande solo
+ * gasta memoria (una foto de 12 MP ocupa ~48 MB a tamaño completo).
+ */
+private const val MAX_LADO_FOTO = 2400
+
 /** Cámara y galería por separado, para pantallas con un botón para cada una. */
 class FuentesFoto(val camara: () -> Unit, val galeria: () -> Unit)
 
@@ -79,7 +86,7 @@ fun rememberFuentesFoto(onPermisoDenegado: (() -> Unit)? = null, onFoto: (Bitmap
     val galeriaLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
             val bitmap = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                try { context.contentResolver.openInputStream(uri)?.use(BitmapFactory::decodeStream) } catch (e: Exception) { null }
+                try { decodificarReducida(MAX_LADO_FOTO) { context.contentResolver.openInputStream(uri) } } catch (e: Exception) { null }
             }
             onFoto(bitmap)
         }
@@ -125,7 +132,7 @@ fun rememberSelectorFoto(
             scope.launch {
                 val bitmap = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     try {
-                        context.contentResolver.openInputStream(uri)?.use(BitmapFactory::decodeStream)
+                        decodificarReducida(MAX_LADO_FOTO) { context.contentResolver.openInputStream(uri) }
                     } catch (e: Exception) {
                         null
                     }

@@ -67,10 +67,6 @@ class DictadoVoz(private val contexto: Context) {
     private val principal = Handler(Looper.getMainLooper())
     private val porSilencio = Runnable { detener() }
 
-    fun alternar(texto: String, limite: Int, alTranscribir: (String) -> Unit) {
-        if (estado == Estado.INACTIVO) iniciar(texto, limite, alTranscribir) else detener()
-    }
-
     fun iniciar(texto: String, limite: Int, alTranscribir: (String) -> Unit) {
         if (estado != Estado.INACTIVO) return
         aviso = null

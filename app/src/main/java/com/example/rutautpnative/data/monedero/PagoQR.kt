@@ -1,7 +1,6 @@
 package com.example.rutautpnative.data.monedero
 
 import android.graphics.Bitmap
-import androidx.compose.ui.graphics.Color
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
@@ -19,9 +18,9 @@ import java.util.Locale
 
 object PagoQR {
 
-    enum class Billetera(val nombreMarca: String, val colorMarca: Color, val colorTextoMarca: Color) {
-        YAPO("Yapo", Color(0xFF7C1FA0), Color(0xFFC77CE0)),
-        PLUN("Plun", Color(0xFF00939F), Color(0xFF5FD9E4))
+    enum class Billetera(val nombreMarca: String) {
+        YAPO("Yapo"),
+        PLUN("Plun")
     }
 
     data class CuentaCobro(
@@ -29,11 +28,7 @@ object PagoQR {
         val celular: String,
         val ciudad: String,
         val billetera: Billetera
-    ) {
-        /// "999888777" -> "999 888 777" (legible para el usuario).
-        val celularLegible: String
-            get() = celular.chunked(3).joinToString(" ")
-    }
+    )
 
     /// Cuenta DEMO (inventada, igual que la del iOS).
     val cuentaDemo = CuentaCobro(
