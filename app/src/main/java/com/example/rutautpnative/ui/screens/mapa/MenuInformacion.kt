@@ -67,7 +67,7 @@ internal fun SoporteSheet(onDismiss: () -> Unit) {
     val foco = LocalFocusManager.current
     val consulta = busqueda.trim()
     val preguntas = preguntasAyuda().filter { p -> consulta.isEmpty() || listOf(p.titulo, p.respuesta).any { normalizar(it).contains(normalizar(consulta)) } }
-    HojaMenu(L.t("Soporte", "Support"), onDismiss) {
+    HojaMenu(L.t("Soporte", "Support"), onDismiss, altoCompleto = true) {
         OutlinedTextField(busqueda, { busqueda = it }, singleLine = true,
             placeholder = { Text(L.t("Buscar en la ayuda", "Search help")) },
             leadingIcon = { Icon(Icons.Filled.Search, null) },
@@ -127,7 +127,7 @@ internal fun SoporteSheet(onDismiss: () -> Unit) {
 @Composable
 internal fun SobreNosotrosSheet(onDismiss: () -> Unit) {
     val contexto = LocalContext.current
-    HojaMenu(L.t("Sobre Nosotros", "About Us"), onDismiss) {
+    HojaMenu(L.t("Sobre Nosotros", "About Us"), onDismiss, altoCompleto = true) {
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.size(76.dp).clip(RoundedCornerShape(22.dp)).background(SuperficieAgrupada), contentAlignment = Alignment.Center) {

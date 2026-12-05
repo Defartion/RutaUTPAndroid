@@ -23,7 +23,7 @@ import com.example.rutautpnative.ui.theme.*
  *  hoja; lo comparten el menú lateral, Perfil y la bienvenida. */
 @Composable
 fun SelectorIdiomaSheet(onCerrar: () -> Unit) {
-    HojaMenu(L.t("Idioma", "Language"), onCerrar) {
+    HojaMenu(L.t("Idioma", "Language"), onCerrar, altoCompleto = true) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp), verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(16.dp)) {
