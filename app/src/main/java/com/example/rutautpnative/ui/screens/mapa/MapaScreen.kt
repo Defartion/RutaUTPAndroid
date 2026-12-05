@@ -22,6 +22,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
@@ -262,6 +271,11 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
     val rutaViaje by PassiveTrackingCoordinator.rutaViajeSeleccionada.collectAsState()
     val viajeIniciadoEn by PassiveTrackingCoordinator.viajeIniciadoEn.collectAsState()
     val viajeActivo = rutaViaje != null
+    // La barra de pestañas solo se ve sin destino, guía, viaje ni colocación
+    // del marcador (mostrarNavegacionPrincipal de iOS): con una ruta el mapa
+    // queda para la guía, Reportar y la ubicación.
+    val navVisible = !viajeActivo && vm.destinoSeleccionado == null && !vm.mostrandoGuia && !modoColocarMarcador
+    val espacioNav = if (navVisible) altoBarraInferior else 0.dp
     val detalleBusVisible = mostrarMicros && vm.busSeleccionado != null && !viajeActivo && !modoColocarMarcador
     LaunchedEffect(mostrarDrawer, detalleBusVisible, modoColocarMarcador, restaurarFocoMenu) {
         if (!mostrarDrawer && !detalleBusVisible && !modoColocarMarcador && restaurarFocoMenu) {
@@ -403,7 +417,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
         if (ocupado) return@LaunchedEffect
         // La franja libre es la del contentPadding del mapa con guía a la vista.
         val alto = altoPantallaActual
-        val libre = alto - minOf(150.dp, alto * .23f) - minOf(altoBarraInferior + altoPanelInferior, alto * .29f)
+        val libre = alto - minOf(150.dp, alto * .23f) - minOf(MARGEN_CONTROLES_GUIA, alto * .29f)
         vm.enfocarCaminataSubida(anchoPantalla, libre.value)
     }
     LaunchedEffect(autorizadoGPS) {
@@ -432,7 +446,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                 }),
             cameraPositionState = vm.cameraPositionState,
             contentPadding = if (vm.mostrandoGuia && !detalleBusVisible) PaddingValues(
-                top = minOf(150.dp, altoPantalla * .23f), bottom = minOf(altoBarraInferior + altoPanelInferior, altoPantalla * .29f)) else PaddingValues(0.dp),
+                top = minOf(150.dp, altoPantalla * .23f), bottom = minOf(MARGEN_CONTROLES_GUIA, altoPantalla * .29f)) else PaddingValues(0.dp),
             onMapClick = {
                 focusManager.clearFocus()
                 vm.seleccionarBus(null)
@@ -680,8 +694,9 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
             }
             if (!viajeActivo && !modoColocarMarcador) {
                 // Header: "Mapa" o "Buses UTP" según el modo de transporte;
-                // con flota real, badge de frescura de las posiciones.
-                MapaHeader(
+                // con flota real, badge de frescura de las posiciones. Como el
+                // buscador, se aparta mientras hay una guía a la vista (iOS).
+                if (!vm.mostrandoGuia) MapaHeader(
                     onMenuClick = { mostrarDrawer = true },
                     // Enfocable también en modo táctil: el foco vuelve aquí al cerrar el menú.
                     menuModifier = Modifier.ordenBotonMenu().focusRequester(focoMenu).focusable(),
@@ -697,14 +712,13 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                     EstadoContribucion(modifier = Modifier.padding(horizontal = 16.dp))
                 }
 
-                // Search panel
-                SearchPanel(
+                // Search panel: se aparta en cuanto hay un itinerario resuelto;
+                // vuelve al limpiar la ruta (la X de la guía), como en iOS.
+                if (!vm.mostrandoGuia) SearchPanel(
                     vm = vm,
                     onAbrirBusqueda = { mostrarBuscarDestino = true },
                     onSearch = { focusManager.clearFocus() },
-                    onElegirEnMapa = { mostrarElegirDestino = true },
-                    onDestinosGuardados = { mostrarDestinosGuardados = true },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp).padding(top = 12.dp)
                 )
 
                 // Resumen del itinerario a pie + bus (Fase 3): pasos, precio y
@@ -720,6 +734,10 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                         onAlternativas = { mostrarAlternativas = true },
                         opciones = vm.destacadas.map { it.plan }.ifEmpty { vm.alternativas.take(3) },
                         onOpcion = vm::seleccionarAlternativa,
+                        categorias = { plan -> vm.destacadas.firstOrNull { it.plan.optionID == plan.optionID }?.categorias.orEmpty().sortedBy { it.ordinal } },
+                        comprobando = vm.seleccionandoAlternativa,
+                        mensajeAlternativa = vm.mensajeAlternativa,
+                        hayMasRutas = vm.alternativas.size > 1,
                         onConsultarLocales = if (corredorPromociones.size >= 2 && !consultarLocales &&
                             com.example.rutautpnative.data.google.ServiciosGoogle.claveWeb() != null) { { consultarLocales = true } } else null,
                         onConfirmarAbordo = {
@@ -728,7 +746,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                         },
                         modifier = Modifier
                             .padding(horizontal = 16.dp)
-                            .padding(bottom = 8.dp)
+                            .padding(top = 8.dp, bottom = 8.dp)
                     )
                 }
             } else {
@@ -785,35 +803,20 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
             // durante la colocacion ambos se retiran (solo queda el overlay).
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = if (viajeActivo) Arrangement.SpaceBetween else Arrangement.End,
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom
             ) {
-                if (viajeActivo) {
-                    Box(
-                        // REPORTAR del modo viaje, tambien senable (Fase 6). Queda a la
-                        // altura de «Mi ubicación», bajo las llamadas de emergencia.
-                        modifier = Modifier
-                            .padding(start = 20.dp, bottom = 15.dp)
-                            .clip(CircleShape)
-                            .background(AppPrimary)
-                            .senableAccion("mapa.reportar") { showReportarSheet = true }
-                            .padding(horizontal = 16.dp, vertical = 9.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(Icons.Filled.Warning, null, tint = Color.White, modifier = Modifier.size(14.dp))
-                            Text(L.t("REPORTAR", "REPORT"), style = LabelCapsMd, color = Color.White)
-                        }
-                    }
-                }
+                // REPORTAR a la izquierda, a la altura de «Mi ubicación», con o sin
+                // ruta y durante el viaje (controlesMapaSinRuta de iOS).
+                if (!modoColocarMarcador) BotonReportar(onClick = { showReportarSheet = true },
+                    modifier = Modifier.padding(start = 20.dp, bottom = 13.dp))
                 if (modoColocarMarcador) {
                     // El overlay de colocacion trae sus propios controles.
                 } else {
                     Column(horizontalAlignment = Alignment.End) {
-                        if (!viajeActivo) Box(Modifier.padding(end = 20.dp, bottom = 10.dp).size(44.dp)
-                            .shadow(4.dp, CircleShape).clip(CircleShape).background(AppSurface).clickable { mostrarLeyenda = true },
-                            contentAlignment = Alignment.Center) {
-                            Icon(Icons.Filled.HelpOutline, L.t("Leyenda del mapa", "Map legend"), tint = OnSurface)
-                        }
+                        // Con una ruta solo quedan Reportar y la ubicación (iOS).
+                        if (!viajeActivo && !vm.mostrandoGuia) IconoControlMapa(Icons.Filled.QuestionMark,
+                            L.t("Leyenda del mapa", "Map legend"), Modifier.padding(end = 20.dp, bottom = 10.dp)) { mostrarLeyenda = true }
                         if (!viajeActivo && !vm.mostrandoGuia) {
                             // Colocar marcador estilo Uber: retira la UI y fija
                             // el punto al parar la camara. Con TalkBack activo,
@@ -825,6 +828,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                                     .shadow(4.dp, CircleShape)
                                     .clip(CircleShape)
                                     .background(SurfaceContainerLow)
+                                    .border(0.5.dp, OutlineVariant.copy(alpha = .4f), CircleShape)
                                     .clickable {
                                         focusManager.clearFocus()
                                         if (com.example.rutautpnative.ui.components.AppHaptics.lectorDePantallaActivo()) {
@@ -849,7 +853,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    Icons.Filled.LocationOn,
+                                    Icons.Filled.PinDrop,
                                     contentDescription = L.t("Colocar un marcador en el mapa", "Drop a marker on the map"),
                                     tint = OnSurface,
                                     modifier = Modifier.size(20.dp)
@@ -861,10 +865,10 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                         Box(
                             modifier = Modifier
                                 .padding(end = 20.dp, bottom = 8.dp)
-                                .size(48.dp)
-                                .shadow(4.dp, CircleShape)
+                                .size(44.dp)
+                                .shadow(6.dp, CircleShape)
                                 .clip(CircleShape)
-                                .background(AppSurface)
+                                .background(SurfaceContainerLowest)
                                 .clickable {
                                     // El toque manda: no repetir después el acercamiento automático.
                                     enfoqueCancelado = vm.enfoqueItinerarioTick
@@ -874,10 +878,10 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                if (autorizadoGPS) Icons.Filled.MyLocation else Icons.Filled.LocationOff,
-                                contentDescription = L.t("Mi ubicación", "My location"),
-                                tint = if (autorizadoGPS) AppPrimary else OnSurfaceVariant.copy(alpha = 0.6f),
-                                modifier = Modifier.size(22.dp)
+                                if (autorizadoGPS) Icons.Filled.NearMe else Icons.Filled.LocationOff,
+                                contentDescription = L.t("Centrar en mi ubicación", "Center on my location"),
+                                tint = if (autorizadoGPS && vm.userRealCoordinate != null) AcentoInterfaz else OnSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -886,7 +890,10 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
 
             // Bottom panel: colapsable a solo el icono de bus (Fase 5, iOS
             // idem); durante la colocación del marcador se retira.
-            if (!viajeActivo && !modoColocarMarcador) {
+            if (!viajeActivo && !modoColocarMarcador && vm.mostrandoGuia) {
+                // Con la guía, los controles quedan sobre el borde inferior (iOS: 56 pt).
+                Spacer(Modifier.navigationBarsPadding().height(24.dp))
+            } else if (!viajeActivo && !modoColocarMarcador) {
                 Box(Modifier.onSizeChanged { altoPanelInferior = with(densidadPantalla) { it.height.toDp() } }) {
                 BottomPanel(
                     cargando = vm.cargandoCatalogo,
@@ -898,11 +905,11 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                     utpPendiente = TransporteApp.rutasUTPPendientes,
                     colapsado = false,
                     onAlternarColapso = {},
-                    onReportar = { showReportarSheet = true },
                     onSeleccionarBus = { vm.seleccionarBus(it) }
                 )
                 }
-                Spacer(modifier = Modifier.height(altoBarraInferior))
+                if (navVisible) Spacer(modifier = Modifier.height(altoBarraInferior))
+                else Spacer(Modifier.navigationBarsPadding())
             } else if (viajeActivo) {
                 Spacer(modifier = Modifier.height(28.dp))
             }
@@ -946,7 +953,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = altoBarraInferior + 16.dp),
+                    .padding(bottom = espacioNav + 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -993,7 +1000,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
             exit = slideOutVertically(targetOffsetY = { it }),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = altoBarraInferior + 8.dp)
+                .padding(bottom = espacioNav + 8.dp)
         ) {
             vm.busSeleccionado?.let { bus ->
                 BusDetailPopup(
@@ -1012,7 +1019,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
 
         // Nav boton: con viaje activo se retira (el mapa queda a pantalla
         // completa con los controles del viaje, igual que el iOS).
-        if (!viajeActivo) {
+        if (navVisible) {
             Box(modifier = Modifier.align(Alignment.BottomCenter)) {
                 BottomNavBar(router, Modifier.onSizeChanged {
                     altoBarraInferior = with(densidadPantalla) { it.height.toDp() }
@@ -1181,48 +1188,104 @@ private fun EstadoContribucion(modifier: Modifier = Modifier) {
 @Composable
 internal fun MapaHeader(onMenuClick: () -> Unit, titulo: String? = null, fuenteReal: Boolean = false,
     datosRecientes: Boolean = false, menuModifier: Modifier = Modifier) {
-    Row(Modifier.fillMaxWidth().statusBarsPadding().background(AppSurface).padding(horizontal = 20.dp, vertical = 8.dp).heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        IconButton(onClick = onMenuClick, modifier = menuModifier) { Icon(Icons.Filled.Menu, L.t("Abrir menú", "Open menu"), tint = AcentoInterfaz) }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(titulo ?: L.t("Mapa", "Map"), style = HeadlineLg, color = OnSurface)
-            if (fuenteReal) Text(if (datosRecientes) L.t("DATOS RECIENTES", "RECENT DATA") else L.t("ESPERANDO DATOS", "WAITING FOR DATA"), style = BodyXs, color = OnSurfaceVariant)
+    // MapHeaderView de iOS: botón de menú circular, título, estado de los
+    // datos en vivo, icono del mapa y una línea fina al pie.
+    Column(Modifier.fillMaxWidth().background(AppSurface).statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp).heightIn(min = 60.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconButton(onClick = { com.example.rutautpnative.ui.components.AppHaptics.impacto(); onMenuClick() },
+                modifier = menuModifier.size(44.dp).clip(CircleShape).background(SurfaceContainer)
+                    .border(0.5.dp, OutlineVariant.copy(alpha = .35f), CircleShape)) {
+                Icon(Icons.Filled.Menu, L.t("Abrir menú", "Open menu"), tint = AcentoInterfaz)
+            }
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) { }, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(titulo ?: L.t("Mapa", "Map"), style = HeadlineLg, color = OnSurface, modifier = Modifier.semantics { heading() })
+                if (fuenteReal) Text(if (datosRecientes) L.t("DATOS RECIENTES", "RECENT DATA") else L.t("ESPERANDO DATOS", "WAITING FOR DATA"),
+                    style = LabelCapsMd, color = OnSurfaceVariant,
+                    modifier = Modifier.semantics {
+                        contentDescription = if (datosRecientes) L.t("Posiciones recientes de vehículos", "Recent vehicle positions")
+                        else L.t("Esperando posiciones de vehículos", "Waiting for vehicle positions")
+                    })
+            }
+            Icon(Icons.Outlined.Map, null, tint = AcentoInterfaz)
         }
-        Icon(Icons.Filled.Map, null, tint = AcentoInterfaz)
+        HorizontalDivider(thickness = 1.dp, color = OutlineVariant.copy(alpha = .25f))
     }
 }
 
+/** Botón REPORTAR del mapa (botonReportar de iOS): cápsula con sombra del color primario. */
+@Composable
+private fun BotonReportar(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .shadow(8.dp, CircleShape, ambientColor = AppPrimary.copy(alpha = .35f), spotColor = AppPrimary.copy(alpha = .35f))
+            .clip(CircleShape)
+            .background(PrimaryFill)
+            .senableAccion("mapa.reportar", onClick)
+            .semantics { role = Role.Button }
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Icon(Icons.Filled.Warning, null, tint = OnPrimaryFill, modifier = Modifier.size(14.dp))
+        Text(L.t("REPORTAR", "REPORT"), style = LabelCapsMd, color = OnPrimaryFill)
+    }
+}
+
+/** Botón redondo de los controles del mapa (IconoControlMapa de iOS). */
+@Composable
+private fun IconoControlMapa(icono: ImageVector, descripcion: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.size(44.dp).shadow(4.dp, CircleShape).clip(CircleShape).background(SurfaceContainerLow)
+            .border(0.5.dp, OutlineVariant.copy(alpha = .4f), CircleShape)
+            .clickable(role = Role.Button) { com.example.rutautpnative.ui.components.AppHaptics.impacto(); onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icono, descripcion, tint = OnSurface, modifier = Modifier.size(20.dp))
+    }
+}
+
+/** Alto que dejan libre abajo Reportar y la ubicación mientras se ve la guía. */
+private val MARGEN_CONTROLES_GUIA = 110.dp
+
 private fun Modifier.ordenBotonMenu(): Modifier = semantics(mergeDescendants = true) { traversalIndex = -1f }
 
-// Panel de busqueda
+// Panel de busqueda (MapSearchPanel de iOS): barra que abre la hoja de
+// búsqueda y destinos rápidos. Sin red busca entre paraderos y guardados.
 @Composable
 private fun SearchPanel(
     vm: MapaViewModel,
     onAbrirBusqueda: () -> Unit,
     onSearch: () -> Unit,
-    onElegirEnMapa: () -> Unit,
-    onDestinosGuardados: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val offline = com.example.rutautpnative.data.ConectividadService.soloDatosLocales
+    val guia = if (offline) L.t("Paradero o lugar guardado", "Stop or saved place") else L.t("¿A dónde vas hoy?", "Where to today?")
+    val texto = vm.destinoSeleccionado?.label
     Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = AppSurface.copy(alpha = .94f)),
-        elevation = CardDefaults.cardElevation(3.dp), modifier = modifier) {
+        border = androidx.compose.foundation.BorderStroke(0.5.dp, OutlineVariant.copy(alpha = .30f)),
+        elevation = CardDefaults.cardElevation(2.dp), modifier = modifier) {
         Column(Modifier.padding(10.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(SurfaceContainerLow)
-                    .clickable(onClick = onAbrirBusqueda).padding(horizontal = 12.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Filled.Search, null, tint = OnSurfaceVariant, modifier = Modifier.size(18.dp))
-                    Text(vm.destinoSeleccionado?.label ?: L.t("¿A dónde vas hoy?", "Where are you going today?"), style = BodyMd, color = OnSurface, modifier = Modifier.weight(1f))
-                    if (vm.destinoSeleccionado != null) IconButton(onClick = { vm.limpiar(); onSearch() }, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Filled.Cancel, L.t("Limpiar búsqueda", "Clear search"), tint = OnSurfaceVariant)
-                    }
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(SurfaceContainerLow)
+                .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).heightIn(min = 44.dp).clickable(onClick = onAbrirBusqueda)
+                    .semantics(mergeDescendants = true) {
+                        role = Role.Button
+                        contentDescription = guia
+                        texto?.let { stateDescription = it }
+                    },
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(if (offline) Icons.Filled.WifiOff else Icons.Filled.Search, null, tint = OnSurfaceVariant, modifier = Modifier.size(20.dp))
+                    Text(texto ?: guia, style = BodyMd, color = if (texto == null) OnSurfaceVariant else OnSurface,
+                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 }
-                IconButton(onClick = onElegirEnMapa) { Icon(Icons.Filled.Explore, L.t("Elegir en el mapa", "Pick on map"), tint = OnSurfaceVariant) }
-                IconButton(onClick = onDestinosGuardados) { Icon(Icons.Filled.Bookmark, L.t("Destinos guardados", "Saved destinations"), tint = OnSurfaceVariant) }
+                if (texto != null) IconButton(onClick = { vm.limpiar(); onSearch() }, modifier = Modifier.size(44.dp)) {
+                    Icon(Icons.Filled.Cancel, L.t("Borrar destino y ruta", "Clear destination and route"), tint = OnSurfaceVariant.copy(alpha = .5f))
+                }
             }
-            Spacer(Modifier.height(10.dp))
-            // Chips
+            // Destinos rápidos
             Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                modifier = Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp, start = 2.dp, end = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 vm.destinos.forEach { destino ->
@@ -1242,7 +1305,7 @@ private fun SearchPanel(
                         }
                         DestinoChipItem(
                             destino = destino.copy(label = etiqueta),
-                            isActive = vm.destinoSeleccionado?.id == destino.id,
+                            isActive = vm.destinoSeleccionado?.let { it.id == destino.id && it.lat == destino.lat && it.lon == destino.lon } == true,
                             onClick = {
                                 // Chip señable (Fase 6): con el modo activo,
                                 // tarjeta 3 s y LUEGO selecciona el destino.
@@ -1261,18 +1324,24 @@ private fun SearchPanel(
         }
     }
 
+/** Destino rápido (chip de MapSearchPanel en iOS): cápsula con check si está elegido. */
 @Composable
 private fun DestinoChipItem(destino: DestinoChip, isActive: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(if (isActive) SecondaryContainer else SurfaceContainerHighest)
-            .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 7.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(destino.icon, null, tint = if (isActive) OnSecondaryContainer else OnSurface, modifier = Modifier.size(12.dp))
-            Text(destino.label, style = BodyXsMedium, color = if (isActive) OnSecondaryContainer else OnSurface)
+    Box(Modifier.heightIn(min = 44.dp).clickable(onClick = onClick)
+        .semantics(mergeDescendants = true) {
+            role = Role.Button
+            selected = isActive
+        }, contentAlignment = Alignment.Center) {
+        Row(
+            Modifier.heightIn(min = 34.dp).clip(CircleShape)
+                .background(if (isActive) AcentoInterfaz.copy(alpha = .12f) else SurfaceContainerLow)
+                .border(0.5.dp, if (isActive) AcentoInterfaz.copy(alpha = .45f) else Color.Transparent, CircleShape)
+                .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(destino.icon, null, tint = AcentoInterfaz, modifier = Modifier.size(16.dp))
+            Text(destino.label, style = BodySmMedium, color = OnSurface, maxLines = 1)
+            if (isActive) Icon(Icons.Filled.Check, null, tint = AcentoInterfaz, modifier = Modifier.size(14.dp))
         }
     }
 }
@@ -1280,14 +1349,9 @@ private fun DestinoChipItem(destino: DestinoChip, isActive: Boolean, onClick: ()
 // Boton del panel
 @Composable
 internal fun BottomPanel(buses: List<BusAnimado>, fuenteReal: Boolean, utpPendiente: Boolean,
-    colapsado: Boolean, onAlternarColapso: () -> Unit, onReportar: () -> Unit, onSeleccionarBus: (BusAnimado) -> Unit,
+    colapsado: Boolean, onAlternarColapso: () -> Unit, onSeleccionarBus: (BusAnimado) -> Unit,
     cargando: Boolean = false, fallo: Boolean = false, onReintentar: () -> Unit = {}, mostrarMicros: Boolean = true) {
     Column(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, AppBackground.copy(alpha = .92f), AppBackground))).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { SeniasOverlay.ejecutarTrasVerSenia("mapa.reportar", onReportar) }, colors = ButtonDefaults.buttonColors(containerColor = PrimaryFill, contentColor = OnPrimaryFill)) {
-                Icon(Icons.Filled.WarningAmber, null, modifier = Modifier.size(17.dp)); Spacer(Modifier.width(8.dp)); Text(L.t("REPORTAR", "REPORT"), style = BodyXsMedium)
-            }
-        }
         if (mostrarMicros && !colapsado) {
             when (estadoPanelMapa(cargando, fallo, utpPendiente, buses.isNotEmpty(), fuenteReal)) {
                 EstadoPanelMapa.CARGANDO -> androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1346,6 +1410,9 @@ private fun MarcadorPinColocado() {
 
 //----Resumen del itinerario (puerto del resumenItinerario de iOS)----
 @OptIn(ExperimentalMaterial3Api::class)
+//----Resumen de la ruta (RouteSummaryPanel de iOS)----
+// Tarjeta compacta para que el recorrido se vea en el mapa: el resumen se
+// desplaza si hace falta y las acciones quedan siempre a la vista debajo.
 @Composable
 private fun ResumenItinerario(
     destino: String,
@@ -1359,99 +1426,414 @@ private fun ResumenItinerario(
     opciones: List<TransitPlanner.Plan> = emptyList(),
     onOpcion: (TransitPlanner.Plan) -> Unit = {},
     onConsultarLocales: (() -> Unit)? = null,
+    categorias: (TransitPlanner.Plan) -> List<TransitPlanner.Categoria> = { emptyList() },
+    comprobando: Boolean = false,
+    mensajeAlternativa: String? = null,
+    hayMasRutas: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     var detalles by remember { mutableStateOf(false) }
-    Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = AppSurface),
-        elevation = CardDefaults.cardElevation(3.dp), modifier = modifier.fillMaxWidth().tambaleoCaminata(caminata != null)) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Place, null, tint = AppPrimary, modifier = Modifier.size(18.dp))
-                Text(L.t("Hacia", "To") + " $destino", style = HeadlineSm, color = OnSurface,
-                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
-                IconButton(onClick = onQuitar, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.Filled.Close, L.t("Cerrar", "Close"), tint = OnSurfaceVariant)
+    // Como opcionesResumen de iOS: las destacadas y, si la instalada no está
+    // entre ellas, primero la instalada y luego dos más. La instalada se
+    // muestra con su caminata real.
+    val paginas = itinerario?.let { plan ->
+        val base = if (opciones.any { it.optionID == plan.optionID }) opciones else listOf(plan) + opciones.take(2)
+        base.map { if (it.optionID == plan.optionID) plan else it }
+    }.orEmpty()
+    val indice = paginas.indexOfFirst { it.optionID == itinerario?.optionID }.coerceAtLeast(0)
+    val visible = paginas.getOrNull(indice)
+    val mostrarAcciones = visible != null
+    val puedeConfirmar = !calculando && !comprobando && onConfirmarAbordo != null && visible != null
+
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = AppSurface, contentColor = OnSurface),
+        elevation = CardDefaults.cardElevation(3.dp),
+        border = androidx.compose.foundation.BorderStroke(0.5.dp, OutlineVariant.copy(alpha = .35f)),
+        modifier = modifier
+            .fillMaxWidth()
+            .tambaleoCaminata(caminata != null)
+            .semantics { contentDescription = L.t("Guía de la ruta", "Route guide") }
+    ) {
+        Column(
+            Modifier
+                .heightIn(max = 300.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            // El paginador comparte la fila del título: ahorra una fila entera.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(L.t("Hacia ", "To ") + destino, style = BodySmMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                    color = OnSurface, modifier = Modifier.weight(1f).semantics { heading() })
+                if (mostrarAcciones && paginas.size > 1) {
+                    BotonPagina(anterior = true, activo = indice > 0) { onOpcion(paginas[indice - 1]) }
+                    Text("${indice + 1}/${paginas.size}", style = BodyXsMedium, color = OnSurfaceVariant,
+                        modifier = Modifier.semantics {
+                            contentDescription = L.f("Ruta {0} de {1}", "Route {0} of {1}", "${indice + 1}", "${paginas.size}")
+                        })
+                    BotonPagina(anterior = false, activo = indice + 1 < paginas.size) { onOpcion(paginas[indice + 1]) }
+                }
+                IconButton(onClick = onQuitar, modifier = Modifier.size(44.dp)) {
+                    Icon(Icons.Filled.Close, L.t("Quitar ruta", "Clear route"), tint = OnSurfaceVariant)
                 }
             }
-            if (calculando) Column {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = AppPrimary)
-                    Text(L.t("Buscando paradero y transporte…", "Finding stop and route…"), style = BodySm)
+            Column(Modifier.padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (calculando) Column {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = AppPrimary)
+                        Text(L.t("Buscando paradero y transporte…", "Finding stop and route…"), style = BodySm)
+                    }
+                    // Si la búsqueda tarda, un micro recorre la ventana hasta que llega la ruta.
+                    BusEsperaRuta()
                 }
-                // Si la búsqueda tarda, un micro recorre la ventana hasta que llega la ruta.
-                BusEsperaRuta()
-            }
-            // A un paso: ni micros ni acciones de viaje, solo los negocios por si
-            // algo queda de camino.
-            caminata?.let { directa ->
-                CaminataDirectaResumen(directa)
-                onConsultarLocales?.let { consultar -> TextButton(onClick = consultar) { Text(L.t("Buscar negocios en ruta", "Find businesses along the route")) } }
-            }
-            itinerario?.let { plan ->
-                val paginas = (opciones + plan).distinctBy { it.optionID }
-                val indice = paginas.indexOfFirst { it.optionID == plan.optionID }.coerceAtLeast(0)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(L.f("Toma la línea {0} · {1}", "Take line {0} · {1}", plan.ruta.linea,
-                        plan.ruta.precioTexto), style = BodyMdMedium, color = plan.ruta.color, modifier = Modifier.weight(1f))
-                    if (paginas.size > 1) {
-                        IconButton(onClick = { onOpcion(paginas[(indice + paginas.size - 1) % paginas.size]) }, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Filled.ChevronLeft, L.t("Anterior", "Previous"))
-                        }
-                        Text("${indice + 1}/${paginas.size}", style = BodyXs)
-                        IconButton(onClick = { onOpcion(paginas[(indice + 1) % paginas.size]) }, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Filled.ChevronRight, L.t("Siguiente", "Next"))
-                        }
+                if (caminata != null) {
+                    // A un paso: ni micros ni acciones de viaje, solo los negocios por si
+                    // algo queda de camino.
+                    CaminataDirectaResumen(caminata)
+                    onConsultarLocales?.let { FilaNegociosRuta(it) }
+                } else if (visible != null) {
+                    ResumenCompacto(visible, categorias(visible))
+                    if (comprobando) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = OnSurfaceVariant)
+                        Text(L.t("Comprobando caminatas…", "Checking walks…"), style = BodyXs, color = OnSurfaceVariant)
+                    }
+                    if (puedeConfirmar) onConsultarLocales?.let { FilaNegociosRuta(it) }
+                    if (visible.ruta.recorridoConCambios || visible.transbordo?.ruta?.recorridoConCambios == true) {
+                        AvisoResumen(Icons.Filled.Warning, L.t("RECORRIDO CON CAMBIOS", "ROUTE WITH CHANGES"), AppError)
+                    }
+                    AvisoCaminataLarga(visible)
+                }
+                mensaje?.let { Text(it, style = BodySm, color = OnSurfaceVariant) }
+                if (visible == null && caminata == null && opciones.isNotEmpty() && onAlternativas != null) {
+                    TextButton(onClick = onAlternativas, modifier = Modifier.heightIn(min = 44.dp)) {
+                        Icon(Icons.AutoMirrored.Filled.FormatListBulleted, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(L.t("Ver otras rutas", "See other routes"), color = AcentoInterfaz)
                     }
                 }
-                plan.transbordo?.let { Text(L.f("Luego toma la línea {0} · {1}", "Then take line {0} · {1}", it.ruta.linea, it.ruta.precioTexto), style = BodyXs, color = it.ruta.color) }
-                Text(L.f("Camina {0} m · {1}", "Walk {0} m · {1}", plan.caminataBoardMetros.roundToInt().toString(), plan.board.nombre), style = BodySm)
-                Text("~${kotlin.math.ceil(plan.viajeEstimadoSeg / 60).toInt()} min · ${plan.caminataTotalMetros.roundToInt()} m", style = BodySm, color = OnSurfaceVariant)
-                if (plan.caminataAproximada) Text(L.t("Caminata estimada en línea recta", "Walking legs estimated as straight lines"), style = BodyXs, color = OnSurfaceVariant)
-                if (plan.ruta.recorridoConCambios || plan.transbordo?.ruta?.recorridoConCambios == true) {
-                    Text(L.t("RECORRIDO CON CAMBIOS", "ROUTE WITH CHANGES"), style = BodyXsMedium, color = AppError)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(onClick = { detalles = true }, modifier = Modifier.weight(1f)) { Text(L.t("Detalles", "Details")) }
-                    onConfirmarAbordo?.let { confirmar ->
-                        Button(onClick = confirmar, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = AppPrimary)) { Text(L.t("Ya subí", "I'm on board")) }
-                    }
-                }
-                onAlternativas?.let { abrir -> TextButton(onClick = abrir) { Text(L.t("Ver otras rutas", "See other routes")) } }
-                onConsultarLocales?.let { consultar -> TextButton(onClick = consultar) { Text(L.t("Buscar negocios en ruta", "Find businesses along the route")) } }
+                mensajeAlternativa?.let { AvisoResumen(Icons.Filled.Warning, it, OnSurfaceVariant) }
             }
-            mensaje?.let { Text(it, style = BodyXs, color = OnSurfaceVariant) }
-            if (itinerario == null && opciones.isNotEmpty() && onAlternativas != null) {
-                TextButton(onClick = onAlternativas) { Text(L.t("Ver otras rutas", "See other routes")) }
+        }
+        if (mostrarAcciones) {
+            // Acción principal y secundarias en una sola fila, siempre a la vista.
+            Row(
+                Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BotonYaSubi(puedeConfirmar, Modifier.weight(1f)) { onConfirmarAbordo?.invoke() }
+                AccionResumen(Icons.Outlined.Info, L.t("Ver detalles", "View details")) { detalles = true }
+                if (hayMasRutas && onAlternativas != null) {
+                    AccionResumen(Icons.AutoMirrored.Filled.FormatListBulleted, L.t("Ver otras rutas", "See other routes"), onAlternativas)
+                }
             }
         }
     }
-    if (detalles && itinerario != null) ModalBottomSheet(onDismissRequest = { detalles = false }, containerColor = AppSurface) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(L.t("Guía de la ruta", "Route guide"), style = HeadlineMd)
-            PasoItinerario(Icons.Filled.DirectionsWalk, L.f("Camina {0} m · {1}", "Walk {0} m · {1}", itinerario.caminataBoardMetros.roundToInt().toString(), itinerario.board.nombre))
-            PasoItinerario(Icons.Filled.DirectionsBus, L.f("Toma la línea {0} · {1}", "Take line {0} · {1}", itinerario.ruta.linea, itinerario.ruta.precioTexto), itinerario.ruta.color)
-            itinerario.transbordo?.let { t ->
-                PasoItinerario(Icons.Filled.Flag, L.f("Baja en {0}", "Get off at {0}", itinerario.firstAlight.nombre))
-                PasoItinerario(Icons.Filled.DirectionsWalk, L.f("Camina {0} m · {1}", "Walk {0} m · {1}", t.caminataMetros.roundToInt().toString(), t.board.nombre))
-                PasoItinerario(Icons.Filled.SwapHoriz, L.f("Luego toma la línea {0} · {1}", "Then take line {0} · {1}", t.ruta.linea, t.ruta.precioTexto), t.ruta.color)
+    if (detalles && visible != null) {
+        GuiaRutaSheet(
+            plan = visible,
+            categorias = categorias(visible),
+            instalada = visible.optionID == itinerario?.optionID,
+            comprobando = comprobando,
+            puedeConfirmar = puedeConfirmar,
+            onCerrar = { detalles = false },
+            onConfirmar = {
+                detalles = false
+                onConfirmarAbordo?.invoke()
             }
-            PasoItinerario(Icons.Filled.Flag, L.f("Baja en {0}", "Get off at {0}", itinerario.alight.nombre))
-            Text(L.f("Luego camina {0} m hasta tu destino", "Then walk {0} m to your destination", itinerario.caminataDestinoMetros.roundToInt().toString()), style = BodySm)
-            Text(L.f("Espera de referencia: ~{0} min", "Reference wait: ~{0} min", (itinerario.esperaSubidaSeg / 60).roundToInt().toString()), style = BodyXs, color = OnSurfaceVariant)
-            TextButton(onClick = { detalles = false }) { Text(L.t("Cerrar", "Close")) }
+        )
+    }
+}
+
+/** «‹» y «›» del paginador: no dan la vuelta, como en iOS. */
+@Composable
+private fun BotonPagina(anterior: Boolean, activo: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = activo, modifier = Modifier.size(44.dp)) {
+        Icon(
+            if (anterior) Icons.Filled.ChevronLeft else Icons.Filled.ChevronRight,
+            if (anterior) L.t("Ruta anterior", "Previous route") else L.t("Ruta siguiente", "Next route"),
+            tint = if (activo) AcentoInterfaz else OnSurfaceVariant.copy(alpha = .38f)
+        )
+    }
+}
+
+/** Tres filas: línea y tiempo; categorías; caminata para subir y transbordos. */
+@Composable
+private fun ResumenCompacto(plan: TransitPlanner.Plan, categorias: List<TransitPlanner.Categoria>) {
+    val minutos = max(1, kotlin.math.ceil(plan.viajeEstimadoSeg / 60).toInt())
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.semantics(mergeDescendants = true) { }) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LineasViaje(plan, Modifier.weight(1f))
+            Text("~" + L.f("{0} min", "{0} min", minutos.toString()), style = HeadlineXs, color = OnSurface)
+        }
+        Text(textoCategorias(categorias), style = BodyXsMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+            color = OnSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.DirectionsWalk, null, tint = OnSurfaceVariant, modifier = Modifier.size(14.dp))
+            Text(textoCaminataSubida(plan) + " · " + textoTransbordos(plan), style = BodyXs, color = OnSurfaceVariant)
+        }
+    }
+}
+
+private fun textoCategorias(categorias: List<TransitPlanner.Categoria>): String =
+    if (categorias.isEmpty()) L.t("Tu elección", "Your choice") else categorias.joinToString(" · ") {
+        when (it) {
+            TransitPlanner.Categoria.RECOMENDADA -> L.t("Recomendada", "Recommended")
+            TransitPlanner.Categoria.MAS_RAPIDA -> L.t("Más rápida", "Fastest")
+            TransitPlanner.Categoria.SUBIDA_CERCANA -> L.t("Más cercana", "Closest boarding")
+        }
+    }
+
+private fun textoCaminataSubida(plan: TransitPlanner.Plan): String = L.f(
+    "{0} min a pie para subir · {1} m", "{0} min walk to board · {1} m",
+    kotlin.math.ceil(plan.caminataBoardMetros / 1.4 / 60).toInt().toString(),
+    kotlin.math.ceil(plan.caminataBoardMetros).toInt().toString()
+)
+
+private fun textoTransbordos(plan: TransitPlanner.Plan): String =
+    if (plan.transbordo == null) L.t("Sin transbordos", "No transfers") else L.t("1 transbordo", "1 transfer")
+
+/** La identidad de la línea se lee en tinta neutra; su color queda en el indicador. */
+@Composable
+private fun IdentidadLinea(ruta: RutaGTFS) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.size(width = 4.dp, height = 24.dp).clip(RoundedCornerShape(2.dp)).background(ruta.color))
+        Text(ruta.lineaConLetra, style = BodySmMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+            color = OnSurface, maxLines = 2)
+    }
+}
+
+@Composable
+private fun LineasViaje(plan: TransitPlanner.Plan, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        IdentidadLinea(plan.ruta)
+        plan.transbordo?.let { t ->
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, L.t("1 transbordo", "1 transfer"),
+                tint = OnSurfaceVariant, modifier = Modifier.size(14.dp))
+            IdentidadLinea(t.ruta)
+        }
+    }
+}
+
+/** Ningún micro llega más cerca: la opción es una sugerencia y dice dónde bajar, o dónde subir. */
+@Composable
+private fun AvisoCaminataLarga(plan: TransitPlanner.Plan) {
+    val texto = when {
+        plan.caminataDestinoMetros > TransitPlanner.RADIO_PIE_METROS -> L.f(
+            "Ningún micro llega más cerca. Baja en {0} y camina {1} m hasta tu destino.",
+            "No bus gets any closer. Get off at {0} and walk {1} m to your destination.",
+            plan.alight.nombre, kotlin.math.ceil(plan.caminataDestinoMetros).toInt().toString())
+        plan.caminataBoardMetros > TransitPlanner.RADIO_PIE_METROS -> L.f(
+            "Ningún micro pasa más cerca. Camina {0} m hasta {1} para subir.",
+            "No bus passes any closer. Walk {0} m to {1} to board.",
+            kotlin.math.ceil(plan.caminataBoardMetros).toInt().toString(), plan.board.nombre)
+        else -> return
+    }
+    AvisoResumen(Icons.Filled.DirectionsWalk, texto, OnSurfaceVariant)
+}
+
+@Composable
+private fun AvisoResumen(icono: ImageVector, texto: String, color: Color) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
+        Icon(icono, null, tint = color, modifier = Modifier.padding(top = 1.dp).size(14.dp))
+        Text(texto, style = BodyXs, color = color, modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun FilaNegociosRuta(onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .clickable(role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(Icons.Filled.LocalOffer, null, tint = AcentoInterfaz, modifier = Modifier.size(18.dp))
+        Text(L.t("Buscar negocios en ruta", "Find businesses along the route"), style = BodySm, color = AcentoInterfaz,
+            modifier = Modifier.weight(1f))
+        Icon(Icons.Filled.ChevronRight, null, tint = AcentoInterfaz, modifier = Modifier.size(16.dp))
+    }
+}
+
+/// Siempre visible mientras no hay viaje: quien ya subió no espera la pregunta
+/// automática. Va dentro de la tarjeta, fuera de su desplazamiento.
+@Composable
+private fun BotonYaSubi(activo: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val forma = RoundedCornerShape(12.dp)
+    Row(
+        modifier
+            .heightIn(min = 44.dp)
+            .clip(forma)
+            .background(if (activo) PrimaryFill else SurfaceContainerHigh, forma)
+            .clickable(enabled = activo, role = Role.Button, onClick = onClick)
+            .semantics {
+                stateDescription = L.t("Empieza «Estoy en un micro» con la línea de esta ruta.",
+                    "Starts “I'm on a bus” with this route's line.")
+            }
+            .padding(horizontal = 10.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val tinta = if (activo) OnPrimaryFill else OnSurfaceVariant
+        Icon(Icons.Filled.DirectionsBus, null, tint = tinta, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(L.t("Ya subí al micro", "I'm on the bus"), style = BodySmMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+            color = tinta, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
+@Composable
+private fun AccionResumen(icono: ImageVector, descripcion: String, onClick: () -> Unit) {
+    val forma = RoundedCornerShape(12.dp)
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(forma)
+            .background(SurfaceContainerLow, forma)
+            .clickable(role = Role.Button, onClickLabel = descripcion, onClick = onClick)
+            .semantics { contentDescription = descripcion },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icono, null, tint = AcentoInterfaz)
+    }
+}
+
+/** «Guía de la ruta» (la hoja de detalles de iOS): resumen, pasos y notas. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun GuiaRutaSheet(
+    plan: TransitPlanner.Plan,
+    categorias: List<TransitPlanner.Categoria>,
+    instalada: Boolean,
+    comprobando: Boolean,
+    puedeConfirmar: Boolean,
+    onCerrar: () -> Unit,
+    onConfirmar: () -> Unit
+) {
+    val minutos = max(1, kotlin.math.ceil(plan.viajeEstimadoSeg / 60).toInt())
+    ModalBottomSheet(
+        onDismissRequest = onCerrar,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = AppBackground
+    ) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+            TextButton(onClick = onCerrar, modifier = Modifier.align(Alignment.CenterStart)) {
+                Text(L.t("Cerrar", "Close"), color = AcentoInterfaz)
+            }
+            Text(L.t("Guía de la ruta", "Route guide"), style = HeadlineBody, color = OnSurface,
+                modifier = Modifier.align(Alignment.Center).semantics { heading() })
+        }
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(20.dp).navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(24.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(textoCategorias(categorias), style = BodyXsMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                    color = OnSurfaceVariant)
+                Text("~" + L.f("{0} min en total", "{0} min total", minutos.toString()), style = HeadlineMd, color = OnSurface)
+                Text(textoTransbordos(plan), style = BodySm, color = OnSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.DirectionsWalk, null, tint = OnSurfaceVariant, modifier = Modifier.size(16.dp))
+                    Text(textoCaminataSubida(plan), style = BodySm, color = OnSurfaceVariant)
+                }
+            }
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(SurfaceContainerLow)) {
+                PasoGuia(Icons.Filled.DirectionsWalk, plan.board.nombre)
+                DivisorGuia()
+                PasoGuia(Icons.Filled.DirectionsBus, L.t("Toma la línea ", "Take line ") + plan.ruta.lineaConLetra,
+                    plan.ruta.empresa + " · " + plan.ruta.precioTexto, plan.ruta.color)
+                plan.transbordo?.let { t ->
+                    DivisorGuia()
+                    PasoGuia(Icons.Filled.Place, L.t("Baja en ", "Get off at ") + plan.firstAlight.nombre)
+                    DivisorGuia()
+                    PasoGuia(Icons.Filled.DirectionsWalk, L.t("Camina ", "Walk ") + "${kotlin.math.ceil(t.caminataMetros).toInt()} m", t.board.nombre)
+                    DivisorGuia()
+                    PasoGuia(Icons.Filled.DirectionsBus, L.t("Luego toma ", "Then take ") + t.ruta.lineaConLetra,
+                        t.ruta.empresa + " · " + t.ruta.precioTexto, t.ruta.color)
+                }
+                DivisorGuia()
+                PasoGuia(Icons.Filled.Place, L.t("Baja en ", "Get off at ") + plan.alight.nombre)
+                DivisorGuia()
+                PasoGuia(Icons.Filled.Flag, L.f("Luego camina {0} m hasta tu destino.", "Then walk {0} m to your destination.",
+                    kotlin.math.ceil(plan.caminataDestinoMetros).toInt().toString()))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val nota = BodySm
+                if (plan.transbordo != null) Text(L.t("El tiempo incluye una espera estimada para el segundo micro.",
+                    "Time includes an estimated wait for the second bus."), style = nota, color = OnSurfaceVariant)
+                if (plan.ruta.headwayMin > 0) {
+                    Text(L.f("Incluye ~{0} min de espera del primer micro.", "Includes ~{0} min waiting for the first bus.",
+                        kotlin.math.ceil(plan.esperaSubidaSeg / 60).toInt().toString()), style = nota, color = OnSurfaceVariant)
+                } else {
+                    Text(L.t("Espera del primer micro no disponible.", "First bus waiting time unavailable."), style = nota, color = OnSurfaceVariant)
+                }
+                if (!instalada) Text(L.t("Vista previa con caminatas aproximadas.", "Preview with approximate walks."), style = nota, color = OnSurfaceVariant)
+                else if (plan.caminataAproximada) Text(L.t("Caminata estimada en línea recta", "Walking legs estimated as straight lines"),
+                    style = nota, color = OnSurfaceVariant)
+            }
+            Box(Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                if (comprobando) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.heightIn(min = 56.dp).semantics(mergeDescendants = true) { }) {
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = OnSurfaceVariant)
+                        Text(L.t("Comprobando caminatas…", "Checking walks…"), style = BodySm, color = OnSurface)
+                    }
+                } else if (instalada && puedeConfirmar) {
+                    InvitacionConfirmarViaje(onConfirmar)
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun PasoItinerario(icon: ImageVector, texto: String, color: Color = OnSurface) {
+private fun DivisorGuia() = HorizontalDivider(Modifier.padding(start = 56.dp), color = OutlineVariant.copy(alpha = .5f))
+
+@Composable
+private fun PasoGuia(icono: ImageVector, titulo: String, detalle: String? = null, color: Color = AcentoInterfaz) {
     Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(vertical = 3.dp)
+        Modifier.fillMaxWidth().padding(16.dp).semantics(mergeDescendants = true) { },
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top
     ) {
-        Icon(icon, null, tint = color, modifier = Modifier.size(16.dp))
-        Text(texto, style = BodySm, color = OnSurface, modifier = Modifier.weight(1f))
+        Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+            Icon(icono, null, tint = color, modifier = Modifier.size(22.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(titulo, style = BodyMdMedium, color = OnSurface)
+            detalle?.let { Text(it, style = BodySm, color = OnSurfaceVariant) }
+        }
+    }
+}
+
+/** «¿Ya subiste? Confirma tu línea»: cierra la guía y pregunta por la línea. */
+@Composable
+private fun InvitacionConfirmarViaje(onClick: () -> Unit) {
+    val forma = RoundedCornerShape(12.dp)
+    Row(
+        Modifier
+            .padding(top = 4.dp)
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .clip(forma)
+            .background(SurfaceContainerLow, forma)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                contentDescription = L.t("¿Ya subiste? Confirma tu línea", "Already on board? Confirm your line")
+            }
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Filled.DirectionsBus, null, tint = AcentoInterfaz, modifier = Modifier.size(18.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(L.t("¿Ya subiste?", "Already on board?"), style = BodySmMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = OnSurface)
+            Text(L.t("Confirma tu línea", "Confirm your line"), style = BodyXs, color = OnSurfaceVariant)
+        }
+        Icon(Icons.Filled.ChevronRight, null, tint = OnSurfaceVariant, modifier = Modifier.size(16.dp))
     }
 }
 
