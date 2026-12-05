@@ -284,6 +284,9 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
     var localSeleccionado by remember { mutableStateOf<com.example.rutautpnative.data.places.PlacesService.Sugerencia?>(null) }
     var negocioSeleccionado by remember { mutableStateOf<com.example.rutautpnative.model.Negocio?>(null) }
     var avisoViajeVisible by remember { mutableStateOf(false) }
+    /// Encuadre tras el que la persona tocó el botón de ubicación: el toque
+    /// manda y no se repite después el acercamiento automático.
+    var enfoqueCancelado by remember { mutableIntStateOf(-1) }
 
     fun cancelarPreguntaViaje() {
         tareaPregunta?.cancel()
@@ -377,6 +380,32 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
     }
 
     AlEstarVisible(vm::reanudar, vm::pausarPantalla)
+
+    // Tras ver el recorrido completo, la cámara se acerca sola a la persona y
+    // a su caminata hasta el paradero de subida (iOS aa4462d): 1,3 s para leer
+    // la tarjeta y un movimiento de 0,8 s. No interrumpe a quien movió el
+    // mapa, tocó la flecha, abrió el menú u otra hoja o eligió otra ruta.
+    val viajeActivoActual by rememberUpdatedState(viajeActivo)
+    val altoPantallaActual by rememberUpdatedState(altoPantalla)
+    val anchoPantalla = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.toFloat()
+    LaunchedEffect(vm.enfoqueItinerarioTick) {
+        val tick = vm.enfoqueItinerarioTick
+        if (tick == 0) return@LaunchedEffect
+        delay(1_300)
+        val ocupado = enfoqueCancelado == tick || viajeActivoActual || vm.calculandoItinerario ||
+            vm.itinerario == null || vm.userRealCoordinate == null ||
+            vm.cameraPositionState.cameraMoveStartedReason == CameraMoveStartedReason.GESTURE ||
+            !cicloVida.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
+            mostrarDrawer || modoColocarMarcador || mostrarBuscarDestino || mostrarLeyenda ||
+            showReportarSheet || mostrarElegirDestino || mostrarAlternativas || mostrarCambiosRuta ||
+            mostrarConfirmacionAbordo || mostrarDetallesViaje || mostrarDestinosGuardados ||
+            vm.busSeleccionado != null || negocioSeleccionado != null || localSeleccionado != null
+        if (ocupado) return@LaunchedEffect
+        // La franja libre es la del contentPadding del mapa con guía a la vista.
+        val alto = altoPantallaActual
+        val libre = alto - minOf(150.dp, alto * .23f) - minOf(altoBarraInferior + altoPanelInferior, alto * .29f)
+        vm.enfocarCaminataSubida(anchoPantalla, libre.value)
+    }
     LaunchedEffect(autorizadoGPS) {
         if (autorizadoGPS && cicloVida.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) vm.iniciarGPS()
     }
@@ -837,6 +866,8 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                                 .clip(CircleShape)
                                 .background(AppSurface)
                                 .clickable {
+                                    // El toque manda: no repetir después el acercamiento automático.
+                                    enfoqueCancelado = vm.enfoqueItinerarioTick
                                     if (!autorizadoGPS) permisosUbicacion.launchMultiplePermissionRequest()
                                     else vm.recenterOnUser()
                                 },

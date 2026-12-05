@@ -29,12 +29,18 @@ class ServiciosMapa(
 interface ControlCamaraMapa {
     suspend fun centrar(punto: LatLng, zoom: Float)
     suspend fun encuadrar(puntos: List<LatLng>)
+    /** Centra con una duración propia; por defecto, como `centrar`. */
+    suspend fun acercar(punto: LatLng, zoom: Float, duracionMs: Int) = centrar(punto, zoom)
 }
 
 internal class CamaraGoogle(private val estado: CameraPositionState) : ControlCamaraMapa {
     override suspend fun centrar(punto: LatLng, zoom: Float) {
         if (!com.example.rutautpnative.data.google.ServiciosGoogle.mapaConfigurado) return
         estado.animate(CameraUpdateFactory.newLatLngZoom(punto, zoom))
+    }
+    override suspend fun acercar(punto: LatLng, zoom: Float, duracionMs: Int) {
+        if (!com.example.rutautpnative.data.google.ServiciosGoogle.mapaConfigurado) return
+        estado.animate(CameraUpdateFactory.newLatLngZoom(punto, zoom), duracionMs)
     }
     override suspend fun encuadrar(puntos: List<LatLng>) {
         if (puntos.isEmpty() || !com.example.rutautpnative.data.google.ServiciosGoogle.mapaConfigurado) return

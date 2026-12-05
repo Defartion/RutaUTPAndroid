@@ -191,4 +191,20 @@ class ParidadIosTest {
         assertTrue(tp.preferencia(500.0, 600.0, 100.0).first > tp.preferencia(150.0, 900.0, 100.0).first)
     }
 
+    //----Acercamiento a la caminata de subida (iOS aa4462d)----
+    @Test fun acercamientoNuncaPasaDelBotonDeUbicacionYAbreSoloLoNecesario() {
+        val encuadre = com.example.rutautpnative.ui.screens.mapa::encuadreCaminataSubida
+        val persona = LatLng(-8.1, -79.03)
+        // Paradero a ~50 m: queda el alcance del botón de ubicación.
+        val (centroCerca, zoomCerca) = encuadre(listOf(persona, LatLng(-8.1, -79.0295)), 390f, 400f, 16f)
+        assertEquals(16f, zoomCerca, 0.0001f)
+        assertEquals(-79.02975, centroCerca.longitude, 1e-6)
+        // Paradero a ~1,1 km: se abre para que la caminata quepa en la franja libre.
+        val (centroLejos, zoomLejos) = encuadre(listOf(persona, LatLng(-8.09, -79.03)), 390f, 400f, 16f)
+        assertTrue(zoomLejos < 16f)
+        assertEquals(-8.095, centroLejos.latitude, 1e-3)
+        // A más espacio libre, más cerca.
+        assertTrue(encuadre(listOf(persona, LatLng(-8.09, -79.03)), 390f, 800f, 16f).second > zoomLejos)
+    }
+
 }

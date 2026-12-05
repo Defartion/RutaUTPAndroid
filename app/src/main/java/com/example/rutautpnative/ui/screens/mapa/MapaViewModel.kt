@@ -3,6 +3,7 @@ package com.example.rutautpnative.ui.screens.mapa
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
@@ -519,7 +520,7 @@ class MapaViewModel(
                 userRealCoordinate = LatLng(loc.latitude, loc.longitude)
                 if (recentrarAlRecibir) {
                     recentrarAlRecibir = false
-                    enfocarPunto(LatLng(loc.latitude, loc.longitude), 16f)
+                    enfocarPunto(LatLng(loc.latitude, loc.longitude), ZOOM_PERSONA)
                 }
                 // El destino pudo elegirse antes del primer fix (con el mensaje
                 // de "necesitamos tu ubicacion"): al llegar el GPS se recalcula.
@@ -543,7 +544,7 @@ class MapaViewModel(
         val pos = userRealCoordinate
         val fresco = android.os.SystemClock.elapsedRealtimeNanos() - ultimoFixElapsed in 0..20_000_000_000L
         if (pos != null && fresco) {
-            enfocarPunto(pos, 16f)
+            enfocarPunto(pos, ZOOM_PERSONA)
         } else {
             recentrarAlRecibir = true
             iniciarGPS()
@@ -820,13 +821,35 @@ class MapaViewModel(
         }
     }
 
+    /// Sube cada vez que se encuadra un itinerario (itinerarioFocusTick de
+    /// iOS): el mapa programa después el acercamiento a la caminata de subida.
+    var enfoqueItinerarioTick by mutableIntStateOf(0)
+        private set
+
     // Encuadra la camara en el plan completo (equivalente al
     // itinerarioFocusTick de iOS, que ajusta el boundingRect del itinerario).
     private fun enfocarItinerario(plan: TransitPlanner.Plan) {
+        enfoqueItinerarioTick++
         camaraJob?.cancel()
         val token = seleccion.revision
         camaraJob = viewModelScope.launch {
             if (seleccion.vigente(token)) controlCamara.encuadrar(TransitPlanner.puntosCombinados(plan))
+        }
+    }
+
+    /// Tras ver el recorrido completo, acerca la cámara a la persona y a su
+    /// caminata hasta el paradero de subida, como el botón de ubicación (iOS
+    /// aa4462d). `anchoDp` y `altoLibreDp` miden la franja libre del mapa,
+    /// entre la cabecera y la tarjeta de la ruta.
+    fun enfocarCaminataSubida(anchoDp: Float, altoLibreDp: Float) {
+        val plan = itinerario ?: return
+        val usuario = userRealCoordinate ?: return
+        val (centro, zoom) = encuadreCaminataSubida(listOf(usuario) + plan.walkToBoard + plan.board.coordinate,
+            anchoDp, altoLibreDp)
+        camaraJob?.cancel()
+        val token = seleccion.revision
+        camaraJob = viewModelScope.launch {
+            if (seleccion.vigente(token)) controlCamara.acercar(centro, zoom, 800)
         }
     }
 
@@ -1182,4 +1205,37 @@ class MapaViewModel(
         providerReal?.stop()
         etaCache.instalar(emptyMap())
     }
+}
+
+/** Acercamiento del botón de ubicación: el acercamiento automático nunca pasa de él. */
+internal const val ZOOM_PERSONA = 16f
+
+/// La persona y su caminata hasta la subida (encuadreCaminataSubida de iOS).
+/// Parte del alcance del botón de ubicación y solo se abre lo necesario para
+/// que el paradero quede a la vista: la caminata ocupa como mucho tres cuartos
+/// del ancho y el 80 % de la franja libre del mapa, centrada en ella. En iOS
+/// esa franja es el 40 % del alto de la pantalla al 62 %; en Android el
+/// contentPadding del mapa ya la deja libre entre la cabecera y la tarjeta.
+internal fun encuadreCaminataSubida(puntos: List<LatLng>, anchoDp: Float, altoLibreDp: Float,
+                                    zoomMaximo: Float = ZOOM_PERSONA): Pair<LatLng, Float> {
+    fun mundoX(p: LatLng) = (p.longitude + 180.0) / 360.0 * 256.0
+    fun mundoY(p: LatLng): Double {
+        val seno = kotlin.math.sin(Math.toRadians(p.latitude)).coerceIn(-0.9999, 0.9999)
+        return (0.5 - kotlin.math.ln((1 + seno) / (1 - seno)) / (4 * Math.PI)) * 256.0
+    }
+    val xs = puntos.map(::mundoX)
+    val ys = puntos.map(::mundoY)
+    val minX = xs.minOrNull() ?: 0.0; val maxX = xs.maxOrNull() ?: 0.0
+    val minY = ys.minOrNull() ?: 0.0; val maxY = ys.maxOrNull() ?: 0.0
+    // Sin medidas todavía: un teléfono en vertical.
+    val ancho = if (anchoDp > 0f) anchoDp.toDouble() else 390.0
+    val alto = if (altoLibreDp > 0f) altoLibreDp.toDouble() else 400.0
+    fun ajuste(espacio: Double, tramo: Double) =
+        if (tramo > 0) kotlin.math.log2(espacio / tramo) else Double.POSITIVE_INFINITY
+    val zoom = minOf(zoomMaximo.toDouble(), ajuste(0.75 * ancho, maxX - minX), ajuste(0.80 * alto, maxY - minY))
+    val cx = (minX + maxX) / 2
+    val cy = (minY + maxY) / 2
+    val n = Math.PI * (1 - 2 * cy / 256.0)
+    val centro = LatLng(Math.toDegrees(kotlin.math.atan(kotlin.math.sinh(n))), cx / 256.0 * 360.0 - 180.0)
+    return centro to zoom.toFloat()
 }
