@@ -13,16 +13,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.PinDrop
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DirectionsBus
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -38,6 +40,16 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.rutautpnative.navigation.AppRouter
 import com.example.rutautpnative.navigation.AppScreen
@@ -57,6 +69,7 @@ import kotlinx.coroutines.launch
 fun BienvenidaScreen(router: AppRouter) {
     val pagerState = rememberPagerState(pageCount = { 3 })
     val scope = rememberCoroutineScope()
+    val reducirMovimiento = com.example.rutautpnative.ui.components.reducirMovimiento()
     var mostrarLegal by remember { mutableStateOf(false) }
     var mostrarIdiomas by remember { mutableStateOf(false) }
     if (mostrarIdiomas) com.example.rutautpnative.ui.components.SelectorIdiomaSheet { mostrarIdiomas = false }
@@ -90,12 +103,15 @@ fun BienvenidaScreen(router: AppRouter) {
             ) {
                 Text(
                     text = "Ruta UTP Trujillo",
-                    style = HeadlineSm,
-                    color = AppPrimary,
-                    modifier = Modifier.weight(1f)
+                    style = HeadlineLg,
+                    color = AcentoInterfaz,
+                    modifier = Modifier.weight(1f).semantics { heading() }
                 )
-                IconButton(onClick = { mostrarIdiomas = true }) { Icon(Icons.Filled.Language, L.t("Cambiar idioma", "Change language"), tint = AppPrimary) }
-                TextButton(onClick = {
+                IconButton(onClick = { mostrarIdiomas = true }) {
+                    Icon(Icons.Filled.Language, L.f("Cambiar idioma. Idioma actual: {0}", "Change language. Current language: {0}", L.nombreIdioma),
+                        tint = AcentoInterfaz)
+                }
+                TextButton(modifier = Modifier.semantics { contentDescription = L.t("Saltar introducción", "Skip intro") }, onClick = {
                     com.example.rutautpnative.data.senias.SeniasOverlay.ejecutarTrasVerSenia("bienvenida.saltar") {
                         router.navigate(AppScreen.MapaPrincipal)
                     }
@@ -120,24 +136,24 @@ fun BienvenidaScreen(router: AppRouter) {
                             "You can now choose your bus line and report how full it is, right from the map."
                         ),
                         highlights = listOf(
-                            Icons.Filled.Place to L.t(
+                            Icons.Filled.TouchApp to L.t(
                                 "Busca tu ruta y confirma «Sí, ya subí» cuando estés en el micro.",
-                                "Find your route and confirm 'Yes, I'm on board' once you've boarded."
+                                "Find your route and confirm ‘Yes, I'm on board’ once you've boarded."
                             ),
-                            Icons.Filled.Groups to L.t(
+                            Icons.Filled.People to L.t(
                                 "Elige la línea y, si quieres, indica si va vacío, con espacio o lleno.",
                                 "Choose your line and optionally report empty, room available or full."
                             ),
                             Icons.Filled.CheckCircle to L.t(
                                 "La app comprueba el viaje; al bajar, toca «Ya bajé».",
-                                "The app checks your trip; tap 'I've got off' when you leave."
+                                "The app checks your trip; tap ‘I've got off’ when you leave."
                             )
                         )
                     )
                     else -> PaginaNovedad(
-                        icono = Icons.Filled.Place,
+                        icono = Icons.Filled.PinDrop,
                         badge = L.t("NUEVO · TUS PARADEROS", "NEW · YOUR STOPS"),
-                        titulo = L.t("Guarda los puntos que te sirvan", "Keep the stops you need"),
+                        titulo = L.t("Guarda los puntos que te sirven", "Keep the stops you need"),
                         descripcion = L.t(
                             "Encuentra tus paraderos guardados en Seguridad, antes de Comunidad.",
                             "Find your saved stops in Safety, before Community."
@@ -145,9 +161,9 @@ fun BienvenidaScreen(router: AppRouter) {
                         highlights = listOf(
                             Icons.Filled.Bookmark to L.t(
                                 "Guarda un paradero desde «Paraderos y referencias».",
-                                "Save a stop from 'Stops and landmarks'."
+                                "Save a stop from ‘Stops and landmarks’."
                             ),
-                            Icons.Filled.Favorite to L.t(
+                            Icons.Filled.Map to L.t(
                                 "En tu viaje puedes marcar dónde subiste o escribir una referencia. Es opcional.",
                                 "During trip setup, optionally mark where you boarded or write a landmark."
                             ),
@@ -183,8 +199,15 @@ fun BienvenidaScreen(router: AppRouter) {
                         Box(
                             modifier = Modifier
                                 .size(44.dp)
-                                .clickable {
-                                    scope.launch { pagerState.animateScrollToPage(indice) }
+                                .clickable(role = Role.Tab) {
+                                    scope.launch {
+                                        if (reducirMovimiento) pagerState.scrollToPage(indice)
+                                        else pagerState.animateScrollToPage(indice)
+                                    }
+                                }
+                                .semantics {
+                                    contentDescription = L.f("Página {0} de 3", "Page {0} of 3", (indice + 1).toString())
+                                    selected = activa
                                 },
                             contentAlignment = Alignment.Center
                         ) {
@@ -206,19 +229,30 @@ fun BienvenidaScreen(router: AppRouter) {
 
                 // CTA señable (Fase 6): con el Modo Señas activo, muestra la
                 // tarjeta 3 s y LUEGO navega; con el modo apagado, directo.
+                val pulsacion = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                val pulsado by pulsacion.collectIsPressedAsState()
+                val escala by androidx.compose.animation.core.animateFloatAsState(
+                    if (pulsado && !reducirMovimiento) 0.95f else 1f, label = "comenzar")
                 Button(
                     onClick = {
                         com.example.rutautpnative.data.senias.SeniasOverlay.ejecutarTrasVerSenia("bienvenida.comenzar") {
                             router.navigate(AppScreen.MapaPrincipal)
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().height(62.dp),
+                    interactionSource = pulsacion,
+                    modifier = Modifier
+                        .widthIn(max = 428.dp)
+                        .fillMaxWidth()
+                        .heightIn(min = 62.dp)
+                        .graphicsLayer { scaleX = escala; scaleY = escala }
+                        .shadow(14.dp, RoundedCornerShape(16.dp), ambientColor = AppPrimary.copy(alpha = .35f), spotColor = AppPrimary.copy(alpha = .35f))
+                        .semantics { contentDescription = L.t("Comenzar a usar la aplicación", "Start using the app") },
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = AppPrimary)
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryFill, contentColor = OnPrimaryFill)
                 ) {
-                    Text(L.t("Comenzar", "Get started"), style = DisplayLgPhone, color = Color.White)
+                    Text(L.t("Comenzar", "Get Started"), style = DisplayLgPhone, color = OnPrimaryFill)
                     Spacer(Modifier.width(8.dp))
-                    Icon(Icons.Filled.ArrowForward, contentDescription = null, tint = Color.White)
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = OnPrimaryFill)
                 }
                 Spacer(Modifier.height(12.dp))
 
@@ -228,15 +262,17 @@ fun BienvenidaScreen(router: AppRouter) {
                         withStyle(SpanStyle(color = OnSurfaceVariant)) {
                             append(L.t("Al continuar, aceptas nuestros ", "By continuing, you accept our "))
                         }
-                        withStyle(SpanStyle(color = AppPrimary, textDecoration = TextDecoration.Underline)) {
+                        // Solo «Términos de Servicio» abre la hoja, como en iOS.
+                        withLink(LinkAnnotation.Clickable("terminos",
+                            TextLinkStyles(SpanStyle(color = AcentoInterfaz, textDecoration = TextDecoration.Underline))) {
+                            mostrarLegal = true
+                        }) {
                             append(L.t("Términos de Servicio", "Terms of Service"))
                         }
                     },
                     style = BodySm,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp)
-                        .clickable { mostrarLegal = true }
+                    modifier = Modifier.padding(horizontal = 12.dp)
                 )
             }
         }
@@ -302,6 +338,8 @@ private fun PaginaClasica() {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            .wrapContentWidth()
+            .widthIn(max = 428.dp)
             .padding(horizontal = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -311,15 +349,15 @@ private fun PaginaClasica() {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(240.dp)
+                .height(290.dp)
+                .shadow(22.dp, RoundedCornerShape(34.dp))
                 .clip(RoundedCornerShape(34.dp))
-                .background(Color.Black)
-                .shadow(22.dp, RoundedCornerShape(34.dp)),
+                .background(Color.Black),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Filled.DirectionsBus,
-                contentDescription = "Bus",
+                contentDescription = null,
                 tint = Color.White.copy(alpha = 0.85f),
                 modifier = Modifier.size(120.dp)
             )
@@ -329,13 +367,14 @@ private fun PaginaClasica() {
             text = L.t("Llega a la UTP sin perderte", "Get to UTP without getting lost"),
             style = DisplayLg,
             color = OnSurface,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() }
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = L.t(
                 "Encuentra la ruta exacta desde tu ubicación hasta el campus sin complicaciones.",
-                "Find the exact route from your location to campus without complications."
+                "Find the exact route from your location to campus, hassle-free."
             ),
             style = BodyLg,
             color = OnSurfaceVariant,
@@ -348,17 +387,17 @@ private fun PaginaClasica() {
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             FeatureCard(
-                icon = Icons.Filled.Favorite,
-                iconColor = AppPrimary,
+                icon = Icons.Filled.Shield,
+                iconColor = AcentoInterfaz,
                 label = L.t("SEGURIDAD", "SAFETY"),
-                title = L.t("Rutas nocturnas monitoreadas.", "Night routes monitored."),
+                title = L.t("Rutas nocturnas monitoreadas.", "Monitored night routes."),
                 modifier = Modifier.weight(1f)
             )
             FeatureCard(
-                icon = Icons.Filled.Payments,
+                icon = Icons.Filled.CreditCard,
                 iconColor = Tertiary,
                 label = L.t("AHORRO", "SAVINGS"),
-                title = L.t("Precios de micros y combis actualizados.", "Up-to-date micro and combi fares."),
+                title = L.t("Precios de micros y combis actualizados.", "Updated bus and van fares."),
                 modifier = Modifier.weight(1f)
             )
         }
@@ -379,15 +418,17 @@ private fun PaginaNovedad(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            .wrapContentWidth()
+            .widthIn(max = 428.dp)
             .padding(horizontal = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(20.dp))
         // Hero iconico de la novedad (degradado + anillos, como el iOS).
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(200.dp)
+                .height(210.dp)
                 .clip(RoundedCornerShape(30.dp))
                 .background(
                     Brush.linearGradient(
@@ -409,25 +450,26 @@ private fun PaginaNovedad(
                     .clip(CircleShape)
                     .background(AppPrimary.copy(alpha = 0.1f))
             )
-            Icon(icono, null, tint = AppPrimary, modifier = Modifier.size(58.dp))
+            Icon(icono, null, tint = AcentoInterfaz, modifier = Modifier.size(58.dp))
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(24.dp))
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(20.dp))
+                .clip(CircleShape)
                 .background(AppPrimary.copy(alpha = 0.08f))
                 .padding(horizontal = 12.dp, vertical = 7.dp)
         ) {
-            Text(badge, style = BodyXsMedium, color = AppPrimary)
+            Text(badge, style = BodyXsMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = AcentoInterfaz)
         }
         Spacer(Modifier.height(12.dp))
         Text(
             titulo,
             style = DisplayLg,
             color = OnSurface,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() }
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         Text(
             descripcion,
             style = BodyLg,
@@ -435,7 +477,7 @@ private fun PaginaNovedad(
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 8.dp)
         )
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(24.dp))
         // Highlights.
         Column(
             modifier = Modifier
@@ -447,7 +489,9 @@ private fun PaginaNovedad(
         ) {
             highlights.forEach { (iconoItem, texto) ->
                 Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(iconoItem, null, tint = AppPrimary, modifier = Modifier.size(20.dp))
+                    Box(Modifier.width(26.dp), contentAlignment = Alignment.Center) {
+                        Icon(iconoItem, null, tint = AcentoInterfaz, modifier = Modifier.size(20.dp))
+                    }
                     Text(texto, style = BodyMd, color = OnSurface)
                 }
             }
@@ -471,14 +515,15 @@ private fun LlegandoCard() {
             Box(
                 modifier = Modifier
                     .size(48.dp)
+                    .shadow(8.dp, CircleShape, ambientColor = AppPrimary.copy(alpha = .35f), spotColor = AppPrimary.copy(alpha = .35f))
                     .clip(CircleShape)
-                    .background(AppPrimary),
+                    .background(PrimaryFill),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     Icons.Filled.DirectionsBus,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = OnPrimaryFill,
                     modifier = Modifier.size(26.dp)
                 )
             }
@@ -492,7 +537,7 @@ private fun LlegandoCard() {
                 Text(
                     text = L.t("3 min", "3 min"),
                     style = DisplayNumberLg,
-                    color = AppPrimary
+                    color = AcentoInterfaz
                 )
             }
         }
