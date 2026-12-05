@@ -127,4 +127,11 @@ class Phase4ConnectionTest {
         val c=cuenta(); assertFalse(c.toString().contains(c.clave))
         assertFalse(MQTTConfiguration(c.canal.host,8883,c.usuario,c.clave,true,"").toString().contains(c.clave))
     }
+    /** connect(opciones, listener) resuelve a connect(userContext, listener) y conecta sin la cuenta. */
+    @Test fun ningunaConexionPasaLasOpcionesComoContexto() {
+        val java = java.io.File(requireNotNull(System.getProperty("rutautp.assets"))).resolveSibling("java")
+        val patron = Regex("""\.connect\(\s*\w+\s*,\s*object\s*:\s*IMqttActionListener""")
+        val usos = java.walkTopDown().filter { it.extension == "kt" }.filter { patron.containsMatchIn(it.readText()) }.map { it.name }.toList()
+        assertTrue("connect(opciones, null, listener) en: $usos", usos.isEmpty())
+    }
 }

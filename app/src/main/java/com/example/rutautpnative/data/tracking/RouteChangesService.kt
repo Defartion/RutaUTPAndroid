@@ -427,7 +427,9 @@ class RouteChangesService(private val config: MQTTConfiguration, context: androi
             }
 
             this.cliente = cliente
-            cliente.connect(opciones, object : IMqttActionListener {
+            // Con (opciones, listener) Kotlin elige connect(userContext, listener):
+            // conecta sin usuario ni contraseña y EMQX responde código 4.
+            cliente.connect(opciones, null, object : IMqttActionListener {
                 override fun onSuccess(token: IMqttToken?) = Unit
                 override fun onFailure(token: IMqttToken?, exception: Throwable?) { config.informarFallo(exception) }
             })

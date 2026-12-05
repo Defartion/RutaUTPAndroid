@@ -259,7 +259,9 @@ class MQTTObservationPublisher(
             }
 
             this.cliente = cliente
-            cliente.connect(opciones, object : IMqttActionListener {
+            // Con (opciones, listener) Kotlin elige connect(userContext, listener):
+            // conecta sin usuario ni contraseña y EMQX responde código 4.
+            cliente.connect(opciones, null, object : IMqttActionListener {
                 override fun onSuccess(token: IMqttToken?) {
                     handler.post {
                         _estado.value = EstadoPublicador.CONECTADO

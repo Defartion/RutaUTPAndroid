@@ -191,7 +191,9 @@ class MQTTTrackingProvider(private val config: MQTTConfiguration, context: andro
                 isCleanSession = true; isAutomaticReconnect = true; keepAliveInterval = 30
                 MQTTTLS.aplicar(this, config, appContext)
             }
-            client.connect(opciones, object : IMqttActionListener {
+            // Con (opciones, listener) Kotlin elige connect(userContext, listener):
+            // conecta sin usuario ni contraseña y EMQX responde código 4.
+            client.connect(opciones, null, object : IMqttActionListener {
                 override fun onSuccess(token: IMqttToken?) { handler.post { if (vigente()) conectando = false } }
                 override fun onFailure(token: IMqttToken?, exception: Throwable?) {
                     config.informarFallo(exception)
