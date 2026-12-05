@@ -63,10 +63,15 @@ fun DivisorSeccion(inicio: Int = 16) {
     HorizontalDivider(Modifier.padding(start = inicio.dp), color = OutlineVariant.copy(alpha = .4f))
 }
 
+// onClick va al final: el bloque escrito tras la llamada, FilaPreferencia(...) { … },
+// es la acción al tocar la fila. Con `final` en último lugar ese bloque se
+// tomaba por el contenido del final de la fila y se ejecutaba en cada dibujo:
+// Ajustes abría Notificaciones sola, y esta pedía el permiso o abría los
+// ajustes de Android sin que se tocara nada, una y otra vez al volver.
 /** Fila con icono, título, detalle opcional y flecha (FilaAjustes de iOS). */
 @Composable
 fun FilaPreferencia(icono: ImageVector, titulo: String, detalle: String? = null, flecha: Boolean = true,
-    onClick: (() -> Unit)? = null, final: (@Composable () -> Unit)? = null) {
+    final: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button) { AppHaptics.impacto(); onClick() } else Modifier)
