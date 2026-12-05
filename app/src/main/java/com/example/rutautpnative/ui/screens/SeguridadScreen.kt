@@ -2,26 +2,11 @@ package com.example.rutautpnative.ui.screens
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.StartOffset
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import com.example.rutautpnative.data.imagenes.CacheFotosComunidad
+import com.example.rutautpnative.data.imagenes.decodificarReducida
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,42 +22,23 @@ import com.example.rutautpnative.ui.components.AlEstarVisible
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.rutautpnative.data.gtfs.ParaderosIluminados
-import com.example.rutautpnative.model.CategoriaLugar
-import com.example.rutautpnative.model.LugarGuardado
-import com.example.rutautpnative.model.ReporteComunidad
-import com.example.rutautpnative.model.TipoReporte
 import com.example.rutautpnative.navigation.AppRouter
 import com.example.rutautpnative.navigation.AppScreen
 import com.example.rutautpnative.navigation.DestinoPendiente
 import com.example.rutautpnative.ui.components.BottomNavBar
 import com.example.rutautpnative.ui.components.Signable
-import com.example.rutautpnative.ui.components.iconoParaCategoria
-import com.example.rutautpnative.ui.components.senableAccion
 import com.example.rutautpnative.ui.idioma.L
 import com.example.rutautpnative.ui.theme.*
-import com.google.android.gms.maps.model.LatLng
-import java.util.Calendar
 
 @Composable
 fun SeguridadScreen(router: AppRouter, viewModel: SeguridadViewModel = viewModel()) {
     val rutas by viewModel.rutas.collectAsState()
-    AlEstarVisible(viewModel::iniciarRelojComunidad, viewModel::pausarPantalla)
+    AlEstarVisible({}, viewModel::pausarPantalla)
     val cargandoParaderos by viewModel.cargandoParaderos.collectAsState()
     val errorParaderos by viewModel.errorParaderos.collectAsState()
     val context = LocalContext.current
@@ -214,13 +180,16 @@ internal fun RutasSegurasSection(
 @Composable
 internal fun FotoComunidadImagen(asset: String, modifier: Modifier = Modifier, ajustar: Boolean = false) {
     val contexto = LocalContext.current
-    fun cargar(): android.graphics.Bitmap? = try {
-        contexto.assets.open("comunidad/" + asset + ".jpg").use { android.graphics.BitmapFactory.decodeStream(it) }
+    // Reducida a ~1200 px y guardada en caché: la foto más grande mide 3761×2821
+    // (~42 MB a tamaño completo) y la lista se vuelve a dibujar al desplazarse.
+    fun cargar(): android.graphics.Bitmap? = CacheFotosComunidad.obtener(asset) ?: try {
+        decodificarReducida(1200) { contexto.assets.open("comunidad/" + asset + ".jpg") }
+            ?.also { CacheFotosComunidad.guardar(asset, it) }
     } catch (_: java.io.IOException) { null }
     val inspeccion = androidx.compose.ui.platform.LocalInspectionMode.current
     val bitmap = if (inspeccion) remember(asset) { cargar() } else {
-        val cargada by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(initialValue = null, asset) {
-            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { cargar() }
+        val cargada by androidx.compose.runtime.produceState(initialValue = CacheFotosComunidad.obtener(asset), asset) {
+            if (value == null) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { cargar() }
         }
         cargada
     }

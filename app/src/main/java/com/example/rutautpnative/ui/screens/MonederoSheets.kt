@@ -1,14 +1,9 @@
 package com.example.rutautpnative.ui.screens
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddCircle
@@ -21,46 +16,26 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.rutautpnative.data.monedero.MonederoStore
-import com.example.rutautpnative.data.monedero.MovimientoMonedero
-import com.example.rutautpnative.data.monedero.PagoQR
 import com.example.rutautpnative.data.tarjetas.TarjetasStore
 import com.example.rutautpnative.ui.idioma.L
 import com.example.rutautpnative.ui.theme.*
-import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 //----Hojas del monedero (puerto del MonederoView.swift + MetodosPagoSheet)----
 // Todo es DEMO: no se procesa ningun pago real, no se abre ninguna app de
 // pagos y el saldo vive solo en este dispositivo (textos honestos del iOS).
-
-private fun descripcionMovimiento(m: MovimientoMonedero): String =
-    if (m.esRecarga) L.t("Recarga de demostración", "Demo top-up")
-    else L.t("Pasaje (simulado)", "Fare (simulated)")
-
-private fun fechaMovimiento(m: MovimientoMonedero): String =
-    SimpleDateFormat("d MMM, HH:mm", Locale.getDefault()).format(Date((m.fecha * 1000).toLong()))
 
 //----MonederoCard (MonederoCard.swift de iOS)----
 // Tarjeta clara con el saldo de demostración, botón para ocultarlo, su

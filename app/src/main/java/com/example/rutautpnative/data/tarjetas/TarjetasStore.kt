@@ -33,7 +33,6 @@ object TarjetasStore {
 
     private const val ARCHIVO = "rutautp_tarjetas"
     private const val LLAVE = "local"   // account "local" del iOS
-    private const val SERVICIO = "RutaUTP.tarjetas.referencias.v1"
 
     private var prefs: SharedPreferences? = null
     private val json = Json { ignoreUnknownKeys = true }

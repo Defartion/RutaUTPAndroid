@@ -75,26 +75,4 @@ object NegociosService {
             .take(limite)
     }
 
-    //----Versión "espaciada": evita negocios muy pegados entre sí----
-    // Recorre por distancia y descarta los que queden a menos de la
-    // separación mínima (max(110, radio/5) metros) de uno ya elegido.
-    suspend fun distribuidos(centro: LatLng, radioMetros: Double, limite: Int): List<Negocio> {
-        val separacionMinima = maxOf(110.0, radioMetros / 5)
-        val seleccionados = mutableListOf<Negocio>()
-        val candidatos = cargar()
-            .filter { GTFSRepository.distanciaMetros(centro, LatLng(it.latitud, it.longitud)) <= radioMetros }
-            .sortedBy { GTFSRepository.distanciaMetros(centro, LatLng(it.latitud, it.longitud)) }
-
-        for (cand in candidatos) {
-            if (seleccionados.size >= limite) break
-            val muyPegado = seleccionados.any {
-                GTFSRepository.distanciaMetros(
-                    LatLng(it.latitud, it.longitud),
-                    LatLng(cand.latitud, cand.longitud)
-                ) < separacionMinima
-            }
-            if (!muyPegado) seleccionados.add(cand)
-        }
-        return seleccionados
-    }
 }
