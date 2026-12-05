@@ -17,12 +17,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.NearMe
+import androidx.compose.material.icons.outlined.OpenInFull
+import androidx.compose.material.icons.filled.SportsScore
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.*
@@ -74,7 +79,7 @@ fun RutasScreen(router: AppRouter, viewModel: RutasViewModel = viewModel()) {
         AnimatedContent(seleccionada, modifier = Modifier.fillMaxSize().padding(padding).statusBarsPadding(), label = "ruta_detalle") { ruta ->
             if (ruta == null) RutasCatalogo(filtro.rutas, filtro.distancias, cerca, cargando, error, busqueda,
                 viewModel::actualizarBusqueda, { viewModel.cargar(true) }, { viewModel.filtrarCercaDe(null) },
-                { seleccionada = it }, { galeria = true }, lista)
+                { seleccionada = it }, { galeria = true }, lista, catalogoVacio = rutas.isEmpty())
             else {
                 val vigente = rutas.firstOrNull { it.id == ruta.id } ?: ruta
                 DetalleRutaActual(vigente, { seleccionada = null }, { navegando = vigente }, { modelo = vigente })
@@ -89,23 +94,31 @@ fun RutasScreen(router: AppRouter, viewModel: RutasViewModel = viewModel()) {
 @Composable
 fun RutasCatalogo(rutas: List<RutaGTFS>, distancias: Map<String, Int>, cerca: DestinoPendiente?, cargando: Boolean,
     error: String?, texto: String, onBusqueda: (String) -> Unit, onReintentar: () -> Unit, onQuitarCerca: () -> Unit,
-    onRuta: (RutaGTFS) -> Unit, on3D: () -> Unit, lista: LazyListState = rememberLazyListState()) {
+    onRuta: (RutaGTFS) -> Unit, on3D: () -> Unit, lista: LazyListState = rememberLazyListState(),
+    catalogoVacio: Boolean = false) {
     val foco = LocalFocusManager.current
+    var busquedaEnfocada by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         CabeceraSeccion(if (TransporteApp.busesUTPActivos) L.t("Rutas UTP", "UTP routes") else L.t("Rutas", "Routes"), Icons.Filled.DirectionsBus)
-        OutlinedTextField(texto, onBusqueda, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
+        OutlinedTextField(texto, onBusqueda, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)
+                .onFocusChanged { busquedaEnfocada = it.isFocused }
+                .semantics { contentDescription = L.t("Buscar rutas por letra, línea, empresa o avenida", "Search routes by letter, line, company or avenue") },
             placeholder = { Text(L.t("Buscar rutas", "Search routes")) }, leadingIcon = { Icon(Icons.Filled.Search, null) },
             trailingIcon = { if (texto.isNotEmpty()) IconButton(onClick = { onBusqueda("") }) { Icon(Icons.Filled.Cancel, L.t("Borrar búsqueda de rutas", "Clear route search")) } },
             singleLine = true, shape = RoundedCornerShape(14.dp), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { foco.clearFocus() }),
             colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Color.Transparent, focusedBorderColor = AcentoInterfaz,
                 unfocusedContainerColor = SuperficieAgrupada, focusedContainerColor = SuperficieAgrupada))
+        // Como en iOS: al enfocar el buscador vacío, un ejemplo de lo que se puede buscar.
+        if (busquedaEnfocada && texto.isBlank()) Text(L.t("Ejemplo: A · M-34 · empresa · Mansiche", "Example: A · M-34 · company · Mansiche"),
+            style = BodyXs, color = OnSurfaceVariant, modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 10.dp))
         if (cerca != null) Surface(Modifier.fillMaxWidth().padding(horizontal = 20.dp), shape = RoundedCornerShape(14.dp), color = SuperficieAgrupada) {
             Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.NearMe, null, tint = AcentoInterfaz)
+                Icon(Icons.Outlined.NearMe, null, tint = AcentoInterfaz)
                 Column(Modifier.weight(1f).padding(12.dp)) {
                     Text(L.t("Cerca de ", "Near ") + cerca.titulo, style = BodyMdMedium)
-                    Text(L.t("Hasta 300 m del lugar", "Within 300 m of this place"), style = BodyXs, color = OnSurfaceVariant)
+                    Text(L.f("Hasta {0} m del lugar", "Within {0} m of this place", RutasViewModel.RADIO_CERCANIA_METROS.toInt().toString()),
+                        style = BodyXs, color = OnSurfaceVariant)
                 }
                 IconButton(onClick = onQuitarCerca) { Icon(Icons.Filled.Cancel, L.t("Quitar filtro de cercanía", "Clear nearby filter")) }
             }
@@ -125,18 +138,21 @@ fun RutasCatalogo(rutas: List<RutaGTFS>, distancias: Map<String, Int>, cerca: De
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(L.t("Elige tu ruta", "Pick your route"), style = HeadlineXs, color = OnSurface, modifier = Modifier.semantics { heading() }.signable("rutas.elegir"))
-                    if (!cargando && error == null) Text(L.f("{0} rutas encontradas", "{0} routes found", rutas.size.toString()), style = BodyXs, color = OnSurfaceVariant)
+                    if (!cargando && error == null && !catalogoVacio) Text(if (rutas.size == 1) L.t("1 ruta encontrada", "1 route found")
+                        else L.f("{0} rutas encontradas", "{0} routes found", rutas.size.toString()), style = BodyXs, color = OnSurfaceVariant)
+                    if (TransporteApp.rutasUTPPendientes) Text(L.t("Buses UTP · rutas próximamente", "UTP buses · routes coming soon"),
+                        style = BodySm, color = OnSurfaceVariant)
                 }
             }
             when {
                 cargando -> item { EstadoCatalogo(L.t("Cargando rutas…", "Loading routes…"), cargando = true) }
                 error != null -> item { EstadoCatalogo(L.t("No se pudo cargar el catálogo de rutas.", "Could not load the route catalog."), onRetry = onReintentar) }
-                rutas.isEmpty() -> item { EstadoCatalogo(when {
-                    TransporteApp.busesUTPActivos -> L.t("Buses UTP · rutas próximamente", "UTP buses · routes coming soon")
-                    texto.isNotBlank() -> L.t("No encontramos rutas para ", "No routes found for ") + "“$texto”"
-                    cerca != null -> L.t("No hay líneas con paradero a menos de 300 m de este lugar.", "No routes have a stop within 300 m of this place.")
-                    else -> L.t("No hay rutas disponibles en este catálogo.", "No routes are available in this catalog.")
-                }) }
+                catalogoVacio -> item { EstadoCatalogo(if (TransporteApp.rutasUTPPendientes) TransporteApp.mensajePendiente
+                    else L.t("El catálogo no contiene rutas.", "The catalog contains no routes.")) }
+                rutas.isEmpty() -> item { EstadoCatalogo(if (texto.isBlank() && cerca != null)
+                    L.f("No hay líneas con paradero a menos de {0} m de este lugar.", "No routes have a stop within {0} m of this place.",
+                        RutasViewModel.RADIO_CERCANIA_METROS.toInt().toString())
+                    else L.t("No encontramos rutas para ", "No routes found for ") + "“$texto”") }
                 else -> items(rutas, key = { it.id }) { ruta -> RutaOpcionCard(ruta, distancias[ruta.id]?.let { L.f("A {0} m del lugar", "{0} m from this place", it.toString()) }) { foco.clearFocus(); onRuta(ruta) } }
             }
         }
@@ -146,10 +162,19 @@ fun RutasCatalogo(rutas: List<RutaGTFS>, distancias: Map<String, Int>, cerca: De
 @Composable
 private fun EstadoCatalogo(texto: String, cargando: Boolean = false, onRetry: (() -> Unit)? = null) {
     Surface(shape = RoundedCornerShape(20.dp), color = SuperficieAgrupada) {
-        Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (cargando) CircularProgressIndicator(color = AcentoInterfaz) else Icon(Icons.Filled.DirectionsBus, null, tint = OnSurfaceVariant)
-            Text(texto, style = BodySm, color = OnSurfaceVariant)
-            onRetry?.let { OutlinedButton(onClick = it) { Text(L.t("Reintentar", "Try again")) } }
+        // Un error se lee como aviso con su acción; carga y vacío van centrados.
+        val error = onRetry != null
+        Column(Modifier.fillMaxWidth().padding(24.dp),
+            horizontalAlignment = if (error) Alignment.Start else Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            when {
+                cargando -> CircularProgressIndicator(color = AcentoInterfaz)
+                error -> Icon(Icons.Filled.WarningAmber, null, tint = OnSurfaceVariant)
+                else -> Icon(Icons.Filled.DirectionsBus, null, tint = OnSurfaceVariant, modifier = Modifier.size(32.dp))
+            }
+            Text(texto, style = BodySm, color = if (error) OnSurface else OnSurfaceVariant,
+                textAlign = if (error) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.Center)
+            onRetry?.let { OutlinedButton(onClick = it, modifier = Modifier.heightIn(min = 44.dp)) { Text(L.t("Reintentar", "Try again"), color = AcentoInterfaz) } }
         }
     }
 }
@@ -159,6 +184,12 @@ internal fun DetalleRutaActual(ruta: RutaGTFS, onBack: () -> Unit, onNavegar: ()
     var explorador by remember { mutableStateOf(false) }
     var mapaListo by remember(ruta.id) { mutableStateOf(false) }
     LaunchedEffect(ruta.id) { delay(450); mapaListo = true }
+    // Como en iOS: el panel 3D y la guía quedan bajo el mapa, fuera de la
+    // pantalla al entrar; se añaden cuando termina la animación de entrada.
+    val inspeccion = androidx.compose.ui.platform.LocalInspectionMode.current
+    var seccionesListas by remember(ruta.id) { mutableStateOf(inspeccion) }
+    LaunchedEffect(ruta.id) { delay(400); seccionesListas = true }
+    val tintaLinea = if (ruta.color.luminance() > 0.179f) Color.Black else Color.White
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().background(AppSurface).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack, modifier = Modifier.clip(CircleShape).background(SurfaceContainerLow)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, L.t("Volver", "Back"), tint = OnSurface) }
@@ -185,36 +216,57 @@ internal fun DetalleRutaActual(ruta: RutaGTFS, onBack: () -> Unit, onNavegar: ()
                     Row { DatoViaje(Icons.Filled.Place, L.t("Paraderos", "Stops"), ruta.paraderos.size.toString(), Modifier.weight(1f)); DatoViaje(Icons.Filled.Route, L.t("Distancia", "Distance"), String.format(Locale.getDefault(), "%.1f km", ruta.distanciaKm), Modifier.weight(1f)) }
                 }
             }
-            Card(onClick = { explorador = true }, colors = CardDefaults.cardColors(containerColor = Color.Transparent)) {
+            Card(onClick = { explorador = true }, colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                modifier = Modifier.semantics(mergeDescendants = true) {
+                    contentDescription = L.t("Explorar recorrido de la línea ", "Explore route for line ") + ruta.lineaConLetra
+                }) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text(L.t("Ver el recorrido", "Show route"), style = HeadlineSm, color = OnSurface, modifier = Modifier.weight(1f)); Icon(Icons.Filled.OpenInFull, L.t("Explorar recorrido", "Explore route"), tint = AcentoInterfaz) }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(L.t("Ver el recorrido", "Show route"), style = HeadlineSm, color = OnSurface, modifier = Modifier.weight(1f))
+                        Box(Modifier.size(44.dp).clip(CircleShape).background(SuperficieAgrupada), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.OpenInFull, null, tint = AcentoInterfaz)
+                        }
+                    }
                     if (mapaListo || androidx.compose.ui.platform.LocalInspectionMode.current) MapaVistaPreviaRuta(ruta, Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(20.dp))) { explorador = true }
                     else Box(Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(20.dp)).background(SurfaceContainerLow))
                 }
             }
-            Surface(shape = RoundedCornerShape(20.dp), color = SuperficieAgrupada) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { Text(L.t("Reconoce tu transporte", "Recognize your vehicle"), style = HeadlineSm, color = OnSurface, modifier = Modifier.weight(1f)); IconButton(onClick = on3D) { Icon(Icons.Filled.OpenInFull, L.t("Ampliar modelo 3D", "Expand 3D model"), tint = AcentoInterfaz) } }
-                    ReferenciaTransporte(ruta)
-                    ModeloRuta3DDiferido(ruta)
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(L.t("Guía paso a paso", "Step-by-step guide"), style = HeadlineSm, color = OnSurface, modifier = Modifier.signable("rutas.guia"))
-                Surface(shape = RoundedCornerShape(20.dp), color = SuperficieAgrupada) {
-                    Column {
-                        PasoRuta(1, L.f("Ve al paradero {0}", "Go to {0} stop", ruta.paradaInicioVisible), L.f("Sale uno {0}", "One departs {0}", ruta.frecuenciaTexto), Icons.Filled.DirectionsWalk)
-                        HorizontalDivider(Modifier.padding(start = 68.dp), color = OutlineVariant.copy(alpha = .3f))
-                        PasoRuta(2, L.f("Sube a la línea {0}", "Board line {0}", ruta.lineaConLetra), ruta.empresa + " · " + ruta.tiempoTexto, Icons.Filled.DirectionsBus)
-                        HorizontalDivider(Modifier.padding(start = 68.dp), color = OutlineVariant.copy(alpha = .3f))
-                        PasoRuta(3, L.f("Baja en {0}", "Get off at {0}", ruta.paradaFinVisible), L.t("Fin del recorrido", "End of the route"), Icons.Filled.Flag)
+            AnimatedVisibility(seccionesListas, enter = fadeIn(), exit = ExitTransition.None) {
+                Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Surface(shape = RoundedCornerShape(20.dp), color = SuperficieAgrupada) {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(L.t("Reconoce tu transporte", "Recognize your vehicle"), style = HeadlineSm, color = OnSurface,
+                                    modifier = Modifier.weight(1f).semantics { heading() })
+                                IconButton(onClick = on3D, modifier = Modifier.size(44.dp).clip(CircleShape).background(SurfaceContainerLow)) {
+                                    Icon(Icons.Outlined.OpenInFull, L.t("Ampliar modelo 3D", "Expand 3D model"), tint = AcentoInterfaz)
+                                }
+                            }
+                            ReferenciaTransporte(ruta)
+                            ModeloRuta3DDiferido(ruta)
+                        }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(L.t("Guía paso a paso", "Step-by-step guide"), style = HeadlineSm, color = OnSurface,
+                            modifier = Modifier.semantics { heading() }.signable("rutas.guia"))
+                        Surface(shape = RoundedCornerShape(20.dp), color = SuperficieAgrupada) {
+                            Column {
+                                PasoRuta(1, L.f("Ve al paradero {0}", "Go to {0} stop", ruta.paradaInicioVisible), L.f("Sale uno {0}", "One departs {0}", ruta.frecuenciaTexto), Icons.Filled.DirectionsWalk)
+                                HorizontalDivider(Modifier.padding(start = 68.dp), color = OutlineVariant.copy(alpha = .3f))
+                                PasoRuta(2, L.f("Sube a la línea {0}", "Board line {0}", ruta.lineaConLetra),
+                                    L.f("{0} • {1} de viaje", "{0} • {1} trip", ruta.empresa, ruta.tiempoTexto), Icons.Filled.DirectionsBus,
+                                    fondo = ruta.color, tinta = tintaLinea)
+                                HorizontalDivider(Modifier.padding(start = 68.dp), color = OutlineVariant.copy(alpha = .3f))
+                                PasoRuta(3, L.f("Baja en {0}", "Get off at {0}", ruta.paradaFinVisible), L.t("Fin del recorrido", "End of the route"), Icons.Filled.SportsScore)
+                            }
+                        }
                     }
                 }
             }
         }
         Surface(color = AppSurface) {
             Button(onClick = { SeniasOverlay.ejecutarTrasVerSenia("nav.iniciar", onNavegar) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).heightIn(min = 54.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = PrimaryFill, contentColor = OnPrimaryFill)) {
-                Icon(Icons.Filled.Navigation, null); Spacer(Modifier.width(10.dp)); Text(L.t("Iniciar navegación", "Start navigation"), style = BodyMdMedium)
+                Icon(Icons.Outlined.NearMe, null); Spacer(Modifier.width(10.dp)); Text(L.t("Iniciar navegación", "Start navigation"), style = HeadlineBody)
             }
         }
     }
@@ -227,9 +279,10 @@ private fun DatoViaje(icono: ImageVector, titulo: String, valor: String, modifie
 }
 
 @Composable
-private fun PasoRuta(numero: Int, titulo: String, detalle: String, icono: ImageVector) {
-    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Icon(icono, null, tint = AcentoInterfaz, modifier = Modifier.size(40.dp).clip(CircleShape).background(SurfaceContainerLow).padding(9.dp))
+private fun PasoRuta(numero: Int, titulo: String, detalle: String, icono: ImageVector,
+    fondo: Color = SurfaceContainerLow, tinta: Color = OnSurface) {
+    Row(Modifier.fillMaxWidth().padding(16.dp).semantics(mergeDescendants = true) { }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(icono, null, tint = tinta, modifier = Modifier.size(40.dp).clip(CircleShape).background(fondo).padding(9.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) { Text("$numero. $titulo", style = BodyMdMedium, color = OnSurface); Text(detalle, style = BodySm, color = OnSurfaceVariant) }
     }
 }
