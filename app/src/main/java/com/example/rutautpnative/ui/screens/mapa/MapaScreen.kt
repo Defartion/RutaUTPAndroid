@@ -1342,9 +1342,13 @@ private fun ResumenItinerario(
                     Icon(Icons.Filled.Close, L.t("Cerrar", "Close"), tint = OnSurfaceVariant)
                 }
             }
-            if (calculando) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = AppPrimary)
-                Text(L.t("Buscando paradero y transporte…", "Finding stop and route…"), style = BodySm)
+            if (calculando) Column {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = AppPrimary)
+                    Text(L.t("Buscando paradero y transporte…", "Finding stop and route…"), style = BodySm)
+                }
+                // Si la búsqueda tarda, un micro recorre la ventana hasta que llega la ruta.
+                BusEsperaRuta()
             }
             // A un paso: ni micros ni acciones de viaje, solo los negocios por si
             // algo queda de camino.
