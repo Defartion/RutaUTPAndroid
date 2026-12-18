@@ -58,7 +58,10 @@ import com.example.rutautpnative.data.routing.TransitPlanner
 import com.example.rutautpnative.data.routing.CaminataDirecta
 import com.example.rutautpnative.data.senias.SeniasOverlay
 import com.example.rutautpnative.data.tracking.MQTTObservationPublisher
+import com.example.rutautpnative.data.conexion.ConexionInstalacionStore
+import com.example.rutautpnative.data.google.ServiciosGoogle
 import com.example.rutautpnative.data.tracking.MQTTConfiguration
+import com.example.rutautpnative.data.tracking.ProblemaFlota
 import com.example.rutautpnative.data.tracking.OccupancyService
 import com.example.rutautpnative.data.tracking.PassiveTrackingCoordinator
 import com.example.rutautpnative.data.ubicacion.LocationService
@@ -119,6 +122,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
     var altoBarraInferior by remember { mutableStateOf(100.dp) }
     var altoPanelInferior by remember { mutableStateOf(158.dp) }
     var mostrarDrawer by remember { mutableStateOf(false) }
+    val mapaConfigurado = remember { ServiciosGoogle.mapaConfigurado }
     val focoMenu = remember { FocusRequester() }
     var restaurarFocoMenu by remember { mutableStateOf(false) }
     var showReportarSheet by remember { mutableStateOf(false) }
@@ -145,8 +149,8 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
         onPermissionsResult = { LocationService.refrescarEstadoAutorizacion() }
     )
     val autorizadoGPS = permisosUbicacion.permissions.any { it.status.isGranted }
+    // El GPS determina el marcador personal. La flota tiene sus propias coordenadas.
     val ubicacionUsuario = vm.userRealCoordinate?.takeIf { autorizadoGPS }
-    val mostrarMicros = ubicacionUsuario != null
 
     // Chips de destino: sede (si es la referencia) + fijos + lugares guardados
     // — el refrescarDestinos del iOS. Reaccionan a Guardado Y a la sede.
@@ -276,7 +280,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
     // queda para la guía, Reportar y la ubicación.
     val navVisible = !viajeActivo && vm.destinoSeleccionado == null && !vm.mostrandoGuia && !modoColocarMarcador
     val espacioNav = if (navVisible) altoBarraInferior else 0.dp
-    val detalleBusVisible = mostrarMicros && vm.busSeleccionado != null && !viajeActivo && !modoColocarMarcador
+    val detalleBusVisible = vm.busSeleccionado != null && !viajeActivo && !modoColocarMarcador
     LaunchedEffect(mostrarDrawer, detalleBusVisible, modoColocarMarcador, restaurarFocoMenu) {
         if (!mostrarDrawer && !detalleBusVisible && !modoColocarMarcador && restaurarFocoMenu) {
             FocoAccesible.mover(focoMenu)
@@ -436,8 +440,8 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
     if (mostrarAlternativas) AlternativasRutaSheet(vm) { mostrarAlternativas = false }
 
     Box(modifier = Modifier.fillMaxSize().ordenAccesiblePantalla()) {
-        // Mapa
-        GoogleMap(
+        // La recepción MQTT y las tarjetas funcionan incluso en compilaciones sin clave de Maps.
+        if (mapaConfigurado) GoogleMap(
             modifier = Modifier
                 .fillMaxSize()
                 .mapaDespuesDeControles()
@@ -528,10 +532,8 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
             // El punto GPS ya no es un marcador del mapa: se dibuja como capa
             // encima (MarcadorUsuarioProyectado, 1a3ada6 de iOS).
 
-            // Buses animados sobre shapes GTFS REALES. Tope de 8 marcadores
-            // en el mapa por rendimiento; con viaje activo la flota se retira
-            // y manda el recorrido DECLARADO (TransitMapCanvas iOS idem).
-            val visibles = if (mostrarMicros && !viajeActivo) {
+            // Durante un viaje activo se muestra solo el recorrido elegido.
+            val visibles = if (!viajeActivo) {
                 com.example.rutautpnative.data.tracking.MapVehiclePreferences.visibles(
                     vm.busesAnimados, vm.busSeleccionado?.id
                 ) { it.id }
@@ -678,7 +680,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
         // Punto GPS como capa sobre el mapa (1a3ada6 de iOS): buses y paraderos
         // ya no lo tapan. No recibe toques, así que el marcador que dejó el
         // usuario sigue respondiendo aunque el punto quede sobre su punta.
-        ubicacionUsuario?.let { pos ->
+        if (mapaConfigurado) ubicacionUsuario?.let { pos ->
             MarcadorUsuarioProyectado(vm.cameraPositionState, pos, Modifier.fillMaxSize().padding(top = with(LocalDensity.current) {
                 WindowInsets.statusBars.getTop(this).toDp()
             }))
@@ -686,10 +688,10 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
 
         // Ui Flotante
         if (!detalleBusVisible) Column(modifier = Modifier.fillMaxSize()) {
-            if (!com.example.rutautpnative.data.google.ServiciosGoogle.mapaConfigurado) {
-                Text(L.t("El mapa no está configurado en esta versión.", "The map is not configured in this version."), modifier = Modifier.fillMaxWidth().statusBarsPadding().background(AppSurface).padding(12.dp), color = OnSurface)
+            if (!mapaConfigurado) {
+                Text(L.t("Mapa sin configurar. Puedes consultar los buses en las tarjetas.", "Map not configured. You can still browse the bus cards."), modifier = Modifier.fillMaxWidth().statusBarsPadding().background(AppSurface).padding(12.dp), color = OnSurface)
             }
-            if (com.example.rutautpnative.data.conexion.ConexionInstalacionStore.autorizacionRechazada) {
+            if (ConexionInstalacionStore.autorizacionRechazada) {
                 Text(L.t("La cuenta de transporte no fue autorizada. Revísala en Perfil.", "The transport account was not authorized. Review it in Profile."), modifier = Modifier.fillMaxWidth().background(AppSurface).padding(12.dp), color = AppError)
             }
             if (!viajeActivo && !modoColocarMarcador) {
@@ -701,7 +703,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                     // Enfocable también en modo táctil: el foco vuelve aquí al cerrar el menú.
                     menuModifier = Modifier.ordenBotonMenu().focusRequester(focoMenu).focusable(),
                     titulo = if (TransporteApp.busesUTPActivos) L.t("Buses UTP", "UTP buses") else null,
-                    fuenteReal = mostrarMicros && vm.fuenteFlota == FuenteFlota.REAL,
+                    fuenteReal = vm.fuenteFlota == FuenteFlota.REAL,
                     datosRecientes = vm.hayPosicionesRealesRecientes
                 )
 
@@ -817,7 +819,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                         // Con una ruta solo quedan Reportar y la ubicación (iOS).
                         if (!viajeActivo && !vm.mostrandoGuia) IconoControlMapa(Icons.Filled.QuestionMark,
                             L.t("Leyenda del mapa", "Map legend"), Modifier.padding(end = 20.dp, bottom = 10.dp)) { mostrarLeyenda = true }
-                        if (!viajeActivo && !vm.mostrandoGuia) {
+                        if (mapaConfigurado && !viajeActivo && !vm.mostrandoGuia) {
                             // Colocar marcador estilo Uber: retira la UI y fija
                             // el punto al parar la camara. Con TalkBack activo,
                             // abre el picker accesible en su lugar.
@@ -862,7 +864,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                         }
                         // Llamadas a mano durante el viaje: el 105 y los contactos.
                         if (viajeActivo) BotonesEmergenciaViaje(Modifier.padding(end = 20.dp, bottom = 12.dp))
-                        Box(
+                        if (mapaConfigurado) Box(
                             modifier = Modifier
                                 .padding(end = 20.dp, bottom = 8.dp)
                                 .size(44.dp)
@@ -899,9 +901,10 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                     cargando = vm.cargandoCatalogo,
                     fallo = vm.errorCatalogo,
                     onReintentar = vm::reintentarCatalogo,
-                    buses = com.example.rutautpnative.data.tracking.MapVehiclePreferences.visibles(vm.busesAnimados, vm.busSeleccionado?.id) { it.id },
-                    mostrarMicros = mostrarMicros,
+                    buses = vm.busesDelPanel,
+                    hayLineas = vm.rutasCercanas.isNotEmpty(),
                     fuenteReal = vm.fuenteFlota == FuenteFlota.REAL,
+                    problema = vm.problemaFlota,
                     utpPendiente = TransporteApp.rutasUTPPendientes,
                     colapsado = false,
                     onAlternarColapso = {},
@@ -1006,7 +1009,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                 BusDetailPopup(
                     bus = bus,
                     onClose = { vm.seleccionarBus(null) },
-                    onVerMicro = { vm.centrarBus(bus) },
+                    onVerMicro = if (mapaConfigurado) ({ vm.centrarBus(bus) }) else null,
                     onVerRuta = {
                         vm.seleccionarBus(null)
                         // Abre el detalle de ESA línea en Rutas, no la lista.
@@ -1350,9 +1353,10 @@ private fun DestinoChipItem(destino: DestinoChip, isActive: Boolean, onClick: ()
 @Composable
 internal fun BottomPanel(buses: List<BusAnimado>, fuenteReal: Boolean, utpPendiente: Boolean,
     colapsado: Boolean, onAlternarColapso: () -> Unit, onSeleccionarBus: (BusAnimado) -> Unit,
-    cargando: Boolean = false, fallo: Boolean = false, onReintentar: () -> Unit = {}, mostrarMicros: Boolean = true) {
+    cargando: Boolean = false, fallo: Boolean = false, onReintentar: () -> Unit = {}, problema: ProblemaFlota? = null,
+    hayLineas: Boolean = true) {
     Column(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, AppBackground.copy(alpha = .92f), AppBackground))).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (mostrarMicros && !colapsado) {
+        if (!colapsado) {
             when (estadoPanelMapa(cargando, fallo, utpPendiente, buses.isNotEmpty(), fuenteReal)) {
                 EstadoPanelMapa.CARGANDO -> androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(2) { Surface(Modifier.width(180.dp).height(84.dp), shape = RoundedCornerShape(16.dp), color = SurfaceContainerLow) {
@@ -1367,7 +1371,12 @@ internal fun BottomPanel(buses: List<BusAnimado>, fuenteReal: Boolean, utpPendie
                         Text(when {
                             fallo -> L.t("No se pudo cargar el catálogo de rutas.", "Could not load the route catalog.")
                             utpPendiente -> TransporteApp.mensajePendiente
-                            fuenteReal -> L.t("Esperando posiciones de vehículos", "Waiting for vehicle positions")
+                            problema == ProblemaFlota.RECONECTANDO -> L.t("Reconectando con el servidor de transporte…", "Reconnecting to the transit server…")
+                            problema == ProblemaFlota.SIN_POSICIONES || problema == ProblemaFlota.SIN_CONTROL ->
+                                L.t("Revisa los permisos de tu cuenta en Perfil → Conexión de transporte.", "Check your account permissions in Profile → Transport connection.")
+                            problema == ProblemaFlota.ALMACENAMIENTO -> L.t("No se pudo verificar la información de la flota.", "Could not verify fleet information.")
+                            !hayLineas -> L.t("No encontramos líneas cerca de este punto", "No lines were found near this point")
+                            fuenteReal -> L.t("Aún no hay posiciones recientes para estas líneas", "There are no recent positions for these lines yet")
                             else -> L.t("No hay transportes para mostrar.", "No transport to show.")
                         }, style = BodySm, color = OnSurfaceVariant)
                         if (fallo) OutlinedButton(onClick = onReintentar) { Text(L.t("Reintentar", "Try again")) }
@@ -1842,7 +1851,7 @@ private fun InvitacionConfirmarViaje(onClick: () -> Unit) {
 private fun BusDetailPopup(
     bus: BusAnimado,
     onClose: () -> Unit,
-    onVerMicro: () -> Unit,
+    onVerMicro: (() -> Unit)?,
     onVerRuta: () -> Unit
 ) {
     Column(
@@ -1908,36 +1917,31 @@ private fun BusDetailPopup(
             }
         }
 
-        // Panel de ocupacion (Fase 7): SOLO vehiculos reales; los de demo
-        // no reciben reportes (la identidad es el vehicleID del backend,
-        // nunca el numero de linea).
-        if (bus.dataOrigin == com.example.rutautpnative.data.tracking.VehicleDataOrigin.SIMULATED && bus.scenarioOccupancy != null) {
-            Text(L.t("Ocupación simulada", "Simulated occupancy") + ": " + when (bus.scenarioOccupancy) {
-                "empty" -> L.t("Vacío", "Empty")
-                "space" -> L.t("Con espacio", "Space available")
-                else -> L.t("Lleno", "Full")
-            }, style = BodySm, color = OnSurfaceVariant)
-        } else if (bus.fuente == FuenteFlota.REAL && bus.dataOrigin == com.example.rutautpnative.data.tracking.VehicleDataOrigin.OBSERVED && !bus.id.removePrefix("real-").startsWith("sim:", true)) {
-            Spacer(Modifier.height(12.dp))
-            BusOccupancyPanel(vehicleId = bus.id.removePrefix("real-"))
+        Spacer(Modifier.height(12.dp))
+        val vehicleId = bus.idParaReportarOcupacion
+        if (vehicleId != null) {
+            key(vehicleId) { BusOccupancyPanel(vehicleId = vehicleId) }
         } else {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                L.t(
-                    "La ocupación estará disponible en los buses en vivo. Los buses de demostración no reciben reportes.",
-                    "Occupancy will be available on live buses. Demo buses don't receive reports."
-                ),
-                style = BodyXs, color = OnSurfaceVariant
-            )
-        }
-
-        if (bus.dataOrigin == com.example.rutautpnative.data.tracking.VehicleDataOrigin.SIMULATED) {
-            Text(L.t("SIMULACIÓN · posición de demostración", "SIMULATION · demonstration position"), style = BodyXs, color = OnSurfaceVariant)
+            val ocupacion = bus.ocupacionRecibida
+            Surface(color = SurfaceContainerLow, shape = RoundedCornerShape(12.dp)) {
+                Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Groups, null, tint = OnSurfaceVariant, modifier = Modifier.size(20.dp))
+                    Text(L.t("Ocupación", "Occupancy"), style = BodyMdMedium, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
+                    Text(ocupacion?.etiqueta() ?: L.t("Sin datos", "No data"), style = BodyMdMedium,
+                        color = when (ocupacion) {
+                            OccupancyService.EstadoOcupacion.LLENO -> AppError
+                            null -> OnSurfaceVariant
+                            else -> OnSurface
+                        })
+                }
+            }
         }
         Spacer(Modifier.height(14.dp))
         // CTA con el color del bus: abre el detalle de ESA línea en Rutas.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onVerMicro, modifier = Modifier.weight(1f)) { Text(L.t("Ver micro", "View bus")) }
+            if (onVerMicro != null) {
+                OutlinedButton(onClick = onVerMicro, modifier = Modifier.weight(1f)) { Text(L.t("Ver micro", "View bus")) }
+            }
             Button(onClick = onVerRuta, modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.buttonColors(containerColor = AppPrimary)) {
                 Text(L.t("Ver ruta completa", "View full route"))
@@ -2087,32 +2091,35 @@ internal fun BusCard(bus: BusAnimado, onClick: () -> Unit) {
         modifier = Modifier.width(228.dp).heightIn(min = 84.dp).clickable(role = androidx.compose.ui.semantics.Role.Button) { onClick() }
     ) {
         Box {
-            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(L.t("LÍNEA", "ROUTE") + " ${bus.linea}", style = LabelCapsMd, color = OnSurfaceVariant, modifier = Modifier.weight(1f))
-                    if (bus.dataOrigin == com.example.rutautpnative.data.tracking.VehicleDataOrigin.SIMULATED && bus.scenarioOccupancy != null) {
-                        val ocupacion = when (bus.scenarioOccupancy) { "empty" -> L.t("Vacío", "Empty"); "space" -> L.t("Con espacio", "Room available"); "full" -> L.t("Lleno", "Full"); else -> null }
-                        ocupacion?.let { Text(it, style = BodyXs, color = if (bus.scenarioOccupancy == "full") AppError else OnSurfaceVariant, modifier = Modifier.semantics { contentDescription = L.t("Ocupación simulada: ", "Simulated occupancy: ") + it }) }
+                    Text(L.t("LÍNEA", "LINE") + " ${bus.linea}", style = LabelCapsMd, color = OnSurfaceVariant, modifier = Modifier.weight(1f))
+                    bus.ocupacionRecibida?.let { ocupacion ->
+                        val color = if (ocupacion == OccupancyService.EstadoOcupacion.LLENO) AppError else OnSurfaceVariant
+                        val titulo = ocupacion.etiqueta()
+                        Icon(Icons.Filled.Groups, null, tint = color, modifier = Modifier.size(15.dp))
+                        Text(titulo, style = BodyXs, color = color, modifier = Modifier.semantics {
+                            contentDescription = L.t("Ocupación", "Occupancy") + ", " + titulo
+                        })
                     }
                 }
                 Text(bus.empresa, style = BodyMdMedium, color = OnSurface, maxLines = 2)
-                Spacer(Modifier.height(3.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(RoundedCornerShape(6.dp))
                             .background(if (bus.color == AppPrimary) PrimaryContainer else SecondaryContainer)
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
-                        Text(bus.etiquetaLlegada, style = LabelCapsSm, color = if (bus.color == AppPrimary) OnPrimaryContainer else OnSecondaryContainer)
+                        Text(bus.etiquetaLlegada, style = LabelCapsMd, color = if (bus.color == AppPrimary) OnPrimaryContainer else OnSecondaryContainer)
                     }
                     Text(
                         "${bus.tipo} • ${bus.ramalTexto}",
-                        style = BodySm, color = OnSurfaceVariant, maxLines = 2
+                        style = BodyXs, color = OnSurfaceVariant, maxLines = 2
                     )
                 }
             }
-            Box(modifier = Modifier.width(4.dp).height(56.dp).clip(RoundedCornerShape(2.dp)).background(bus.color).align(Alignment.CenterStart))
+            Box(modifier = Modifier.width(4.dp).height(44.dp).clip(RoundedCornerShape(2.dp)).background(bus.color).align(Alignment.CenterStart))
         }
     }
 }

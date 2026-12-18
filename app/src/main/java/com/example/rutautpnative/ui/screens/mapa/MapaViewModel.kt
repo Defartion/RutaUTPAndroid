@@ -2,6 +2,7 @@ package com.example.rutautpnative.ui.screens.mapa
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +23,9 @@ import com.example.rutautpnative.data.routing.CaminataDirecta
 import com.example.rutautpnative.data.routing.RecorridoVigente
 import com.example.rutautpnative.data.tracking.RouteChangesService
 import com.example.rutautpnative.data.tracking.MQTTTrackingProvider
+import com.example.rutautpnative.data.tracking.OccupancyService
+import com.example.rutautpnative.data.tracking.ProblemaFlota
+import com.example.rutautpnative.data.tracking.VehicleDataOrigin
 import com.example.rutautpnative.data.tracking.VehicleETACache
 import com.example.rutautpnative.data.tracking.VehiclePosition
 import com.example.rutautpnative.data.ubicacion.LocationService
@@ -70,11 +74,21 @@ data class BusAnimado(
     val isMovingForward: Boolean,
     val tramoActual: Int,                 // cache del segmento [i, i+1]
     val fuente: FuenteFlota = FuenteFlota.SIMULADA,
-    val dataOrigin: com.example.rutautpnative.data.tracking.VehicleDataOrigin = com.example.rutautpnative.data.tracking.VehicleDataOrigin.SIMULATED,
+    val dataOrigin: VehicleDataOrigin = VehicleDataOrigin.SIMULATED,
     val simulationRunId: String? = null,
     val controlRevision: Long? = null,
     val scenarioOccupancy: String? = null
 ) {
+    val ocupacionRecibida: OccupancyService.EstadoOcupacion?
+        get() = if (fuente == FuenteFlota.REAL && dataOrigin == VehicleDataOrigin.SIMULATED && scenarioOccupancy != null)
+            OccupancyService.EstadoOcupacion.entries.firstOrNull { it.valorPayload == scenarioOccupancy }
+        else null
+
+    val idParaReportarOcupacion: String?
+        get() = id.removePrefix("real-").takeIf {
+            fuente == FuenteFlota.REAL && dataOrigin == VehicleDataOrigin.OBSERVED && !it.startsWith("sim:", true)
+        }
+
     // La variante del feed no se confunde con una matricula ni se traduce.
     val ramalTexto: String
         get() = if (variante.isEmpty()) L.t("S/D", "N/A") else L.f("Ramal {0}", "Branch {0}", (variante).toString())
@@ -140,6 +154,8 @@ class MapaViewModel(
     // propia NO arranca (mutuamente excluyentes, como el iOS). El badge
     // "EN VIVO" del panel inferior refleja esta fuente.
     var fuenteFlota by mutableStateOf(FuenteFlota.SIMULADA)
+        private set
+    var problemaFlota by mutableStateOf<ProblemaFlota?>(null)
         private set
 
     //----Frescura de las posiciones reales (hayPosicionesRealesRecientes iOS)----
@@ -308,6 +324,13 @@ class MapaViewModel(
     // (destino seleccionado o campus UTP por defecto).
     var rutasCercanas by mutableStateOf<List<RutaGTFS>>(emptyList())
         private set
+
+    // Como en iOS, el límite de marcadores del mapa no recorta las tarjetas de líneas cercanas.
+    private val idsCercanos by derivedStateOf { rutasCercanas.mapTo(hashSetOf()) { it.id } }
+    val busesDelPanel by derivedStateOf {
+        val ids = idsCercanos
+        busesAnimados.filter { it.rutaId in ids }
+    }
 
     //----Sede de trabajo / Buses UTP (puerto del bloque homónimo del iOS)----
     // Referencia del mapa: campus UTP (con o sin buses UTP) o sede elegida.
@@ -574,6 +597,7 @@ class MapaViewModel(
             provider.start()
             if (!visible) provider.pausar()
             flotaRealJob = viewModelScope.launch {
+                launch { provider.problema.collect { problemaFlota = it } }
                 provider.posiciones.collect { nuevas ->
                     if (visible) aplicarFlotaReal(nuevas)
                 }
@@ -595,7 +619,7 @@ class MapaViewModel(
                 id = "real-${p.id}",
                 linea = p.linea.ifEmpty { ruta?.linea ?: "" },
                 rutaId = p.routeId.ifEmpty { p.linea },
-                empresa = ruta?.empresa ?: "Transporte Trujillo",
+                empresa = ruta?.empresa ?: L.t("Empresa no disponible", "Carrier unavailable"),
                 tipo = "Bus",
                 variante = ruta?.variante ?: "",
                 minutosLlegada = eta,
@@ -947,8 +971,9 @@ class MapaViewModel(
         if (rutas.isEmpty()) {
             rutas = servicios.cercanas(punto, 800.0)
         }
-        if (rutas.isEmpty()) rutas = servicios.cercanas(punto, 3000.0)
         rutas = RecorridoVigente.catalogo(avisos, rutas)
+            .filter { it.id.isNotEmpty() && it.shape.size >= 2 }
+            .distinctBy { it.id }
         if (!seleccion.vigente(token) || !cargaPanel.vigente(carga)) return
         rutasCercanas = rutas
         // La flota SIMULADA nace de estas lineas; si la REAL (MQTT) tiene el
