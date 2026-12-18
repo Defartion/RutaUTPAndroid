@@ -3919,6 +3919,34 @@
       "pt-BR": "Depois de salvar, feche o app e abra de novo para que o mapa use a conta.",
       "de": "Schließe die App nach dem Speichern und öffne sie erneut, damit die Karte das Konto verwendet.",
       "zh-Hans": "保存后，请关闭并重新打开应用，以便地图使用该账户。"
+    },
+    "Mapa sin configurar. Puedes consultar los buses en las tarjetas.": {
+      "en": "Map not configured. You can still browse the bus cards.",
+      "fr": "La carte n’est pas configurée. Vous pouvez consulter les fiches des bus.",
+      "pt-BR": "Mapa não configurado. Você pode consultar os ônibus nos cartões.",
+      "de": "Die Karte ist nicht eingerichtet. Die Businfos findest du weiterhin in den Infokarten.",
+      "zh-Hans": "地图尚未配置。你仍可在卡片中查看公交车信息。"
+    },
+    "Reconectando con el servidor de transporte…": {
+      "en": "Reconnecting to the transit server…",
+      "fr": "Reconnexion au serveur de transport en cours…",
+      "pt-BR": "Reconectando ao servidor de transporte…",
+      "de": "Verbindung zum Verkehrsserver wird wiederhergestellt…",
+      "zh-Hans": "正在重新连接交通服务服务器…"
+    },
+    "Revisa los permisos de tu cuenta en Perfil → Conexión de transporte.": {
+      "en": "Check your account permissions in Profile → Transport connection.",
+      "fr": "Vérifiez les autorisations de votre compte dans Profil → Connexion de transport.",
+      "pt-BR": "Confira as permissões da sua conta em Perfil → Conexão de transporte.",
+      "de": "Prüfe deine Kontoberechtigungen unter Profil → Verkehrsverbindung.",
+      "zh-Hans": "请在“个人中心 → 交通服务连接”中检查账户权限。"
+    },
+    "No se pudo verificar la información de la flota.": {
+      "en": "Could not verify fleet information.",
+      "fr": "Impossible de vérifier les informations sur la flotte.",
+      "pt-BR": "Não foi possível verificar as informações da frota.",
+      "de": "Die Flottendaten konnten nicht überprüft werden.",
+      "zh-Hans": "无法核实车队信息。"
     }
   }
 }
