@@ -63,10 +63,16 @@ El feed institucional gtfs-utp aún no contiene rutas, igual que el origen iOS.
 Las cuentas MQTT se introducen por teléfono en Perfil → Conexión de transporte
 y se guardan cifradas con Android Keystore. El equipo debe asignar cuentas
 distintas a cada instalación y roles distintos para lectura y contribución.
-El APK solo admite valores públicos de canal (`MQTT_HOST`, `MQTT_PORT`,
-`MQTT_TLS` y `MQTT_CA_ASSET`); usuario y contraseña de compilación ya no se usan.
+El APK de distribución solo admite valores públicos del canal (`MQTT_HOST`,
+`MQTT_PORT`, `MQTT_TLS` y `MQTT_CA_ASSET`).
 Sin cuenta contribuyente ni consentimiento no se publica ubicación. El backend
 y sus permisos de broker se administran en el repositorio compartido iOS.
+
+Para una presentación local, la variante `debug` admite una cuenta de solo
+lectura en `demo-lector.properties` mediante `MQTT_LECTOR_USUARIO` y
+`MQTT_LECTOR_CLAVE`. Solo se configura si el teléfono aún no tiene cuenta.
+Mantén el archivo fuera de Git y no distribuyas ese APK. La contraseña puede
+extraerse del APK aunque se guarde cifrada en el teléfono.
 
 No hace falta Firebase para compilar ni para programar recordatorios locales.
 Para avisos remotos se necesita un proyecto Firebase, su google-services.json
