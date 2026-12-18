@@ -120,6 +120,41 @@ class ParidadIosTest {
         assertTrue(gate.permits(sim(), 1001.0, 11.0))
         assertFalse(gate.permits(sim(), 1015.0, 25.0))
     }
+    @Test fun renovacionesAdelantadasNoInterrumpenLaFlotaCadaCincoSegundos() {
+        val gate = SimulationControlGate()
+        val first = control()
+        assertTrue(gate.receive(first, 1000.0, 10.0))
+        for (delta in 5..20 step 5) {
+            val next = first.copy(issuedAt = first.issuedAt + delta, validUntil = first.validUntil + delta)
+            val wall = next.issuedAt - 0.125
+            val uptime = 10.0 + delta - 0.125
+            assertTrue(gate.receive(next, wall, uptime))
+            assertTrue(gate.permits(sim(), wall, uptime))
+            assertTrue(gate.permits(sim(), next.issuedAt, uptime + 0.125))
+        }
+        assertFalse(gate.permits(sim(), 1034.875, 44.875))
+    }
+    @Test fun unaRenovacionFuturaNoAdelantaNiExtiendeElPermiso() {
+        val gate = SimulationControlGate()
+        gate.receive(control().copy(validUntil = 1004.875), 1000.0, 10.0)
+        val next = control().copy(issuedAt = 1005.0, validUntil = 1020.0)
+        assertTrue(gate.receive(next, 1004.75, 14.75))
+        assertEquals(0.125, requireNotNull(gate.nextExpiry(1004.75, 14.75)), 1e-6)
+        assertFalse(gate.permits(sim(), 1004.875, 14.875))
+        assertTrue(gate.permits(sim(), 1005.0, 15.0))
+        assertFalse(gate.permits(sim(), 1019.75, 29.75))
+    }
+    @Test fun revocacionDescartaElPermisoVigenteYLosDosPendientes() {
+        val gate = SimulationControlGate()
+        gate.receive(control(), 1000.0, 10.0)
+        gate.receive(control().copy(issuedAt = 1005.0, validUntil = 1020.0), 1001.0, 11.0)
+        gate.receive(control().copy(issuedAt = 1010.0, validUntil = 1025.0), 1004.0, 14.0)
+        assertTrue(gate.permits(sim(), 1004.0, 14.0))
+        assertTrue(gate.receive(control(2, false, 1011.0), 1004.5, 14.5))
+        assertFalse(gate.permits(sim(), 1004.5, 14.5))
+        assertFalse(gate.permits(sim(), 1011.0, 21.0))
+        assertNull(gate.nextExpiry(1004.5, 14.5))
+    }
     @Test fun reinicioNoRestauraPermisoYRevocacionNoResucita() {
         val gate = SimulationControlGate(); gate.receive(control(), 1000.0, 10.0)
         val restaurada = SimulationControlGate(gate.checkpoint)

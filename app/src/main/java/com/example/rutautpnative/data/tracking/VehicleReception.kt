@@ -82,15 +82,21 @@ class SimulationControlGate(checkpoint: SimulationCheckpoint = SimulationCheckpo
     private var last = checkpoint.lastControl
     private val retired = checkpoint.retiredRuns.toMutableSet()
     private var exhausted = checkpoint.exhausted
-    private var lease: SimulationControlState? = null
-    private var expiresUptime = 0.0
+    private class Lease(val state: SimulationControlState, val expiresUptime: Double) {
+        fun remaining(wall: Double, uptime: Double) =
+            min(expiresUptime - uptime, min(state.validUntil, state.serviceEndsAt) - wall)
+    }
+    private var leases: List<Lease> = emptyList()
     private var previousWall: Double? = null
     private var previousUptime: Double? = null
     private var requireIssuedAfter: Double? = null
     var legacyBlocked = last?.enabled == true
         private set
     val checkpoint: SimulationCheckpoint get() = SimulationCheckpoint(lastControl = last, retiredRuns = retired.toSet(), exhausted = exhausted)
-    fun invalidate(blockLegacy: Boolean = false) { lease = null; expiresUptime = 0.0; if (blockLegacy) legacyBlocked = true }
+    fun invalidate(blockLegacy: Boolean = false) {
+        leases = emptyList()
+        if (blockLegacy) legacyBlocked = true
+    }
     fun checkTime(wall: Double, uptime: Double): Boolean {
         val oldWall = previousWall; val oldUp = previousUptime
         previousWall = wall; previousUptime = uptime
@@ -124,19 +130,30 @@ class SimulationControlGate(checkpoint: SimulationCheckpoint = SimulationCheckpo
         legacyBlocked = state.enabled
         if (!state.enabled) { invalidate(); return true }
         if (requireIssuedAfter?.let { state.issuedAt <= it } == true) { invalidate(true); return true }
-        if (!duplicate || lease == null) {
-            lease = state
-            expiresUptime = uptime + min(15.0, (min(state.validUntil, state.serviceEndsAt) - wall).coerceAtLeast(0.0))
+        if (!duplicate || leases.isEmpty()) {
+            val ttl = (min(state.validUntil, state.serviceEndsAt) - wall).coerceIn(0.0, 15.0)
+            val next = Lease(state, uptime + ttl)
+            // Con 10 s de adelanto y renovaciones cada 5 s caben hasta dos
+            // emisiones futuras. Cada permiso conserva sus dos plazos originales.
+            leases = if (state.issuedAt > wall && leases.lastOrNull()?.state?.controlRevision == state.controlRevision) {
+                leases.takeLast(2) + next
+            } else listOf(next)
         }
         return true
     }
+
+    /** También se debe barrer si el permiso anterior vence antes de la renovación. */
+    fun nextExpiry(wall: Double, uptime: Double): Double? =
+        leases.map { it.remaining(wall, uptime) }.filter { it > 0 }.minOrNull()
+
     fun permits(p: VehiclePosition, wall: Double, uptime: Double, allowLegacy: Boolean = false): Boolean = when (p.dataOrigin) {
         VehicleDataOrigin.OBSERVED -> true
         VehicleDataOrigin.LEGACY_UNKNOWN -> allowLegacy && !legacyBlocked && !exhausted
         VehicleDataOrigin.UNKNOWN -> false
-        VehicleDataOrigin.SIMULATED -> lease?.let {
-            !exhausted && wall >= it.issuedAt && wall < min(it.validUntil, it.serviceEndsAt) && uptime < expiresUptime &&
-                p.simulationRunId == it.runId?.lowercase() && p.controlRevision == it.controlRevision
+        // Elegir primero la última emisión aplicable: si venció, no revivir otra anterior.
+        VehicleDataOrigin.SIMULATED -> leases.lastOrNull { it.state.issuedAt <= wall }?.let {
+            !exhausted && it.remaining(wall, uptime) > 0 &&
+                p.simulationRunId == it.state.runId?.lowercase() && p.controlRevision == it.state.controlRevision
         } == true
     }
 }

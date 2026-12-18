@@ -2,17 +2,10 @@ package com.example.rutautpnative.data.tracking
 
 import android.os.Handler
 import android.os.Looper
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
+import com.example.rutautpnative.data.conexion.ConexionInstalacionStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.eclipse.paho.client.mqttv3.IMqttActionListener
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken
@@ -23,19 +16,24 @@ import org.eclipse.paho.client.mqttv3.MqttConnectOptions
 import org.eclipse.paho.client.mqttv3.MqttMessage
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence
 import java.util.UUID
-import javax.net.ssl.SSLSocketFactory
+
+enum class ProblemaFlota { RECONECTANDO, SIN_POSICIONES, SIN_CONTROL, ALMACENAMIENTO }
 
 /** Receptor del contrato actual: MQTT no implica que un dato sea observado. */
 class MQTTTrackingProvider(private val config: MQTTConfiguration, context: android.content.Context? = null) {
     private val handler = Handler(Looper.getMainLooper())
     private val _posiciones = MutableStateFlow<List<VehiclePosition>>(emptyList())
     val posiciones: StateFlow<List<VehiclePosition>> = _posiciones.asStateFlow()
+    private val _problema = MutableStateFlow<ProblemaFlota?>(null)
+    val problema = _problema.asStateFlow()
     private var cliente: MqttAsyncClient? = null
     private val porId = linkedMapOf<String, VehiclePosition>()
     private var corriendo = false
     private var conectando = false
     private var generacion = 0L
     private var foreground = true
+    private var demoraMs = 1_000L
+    private val reintento = Runnable { activarRecepcion() }
     private var gate = SimulationControlGate()
     private var checkpointDisponible = true
     private val checkpointFile = context?.let { ctx ->
@@ -48,7 +46,7 @@ class MQTTTrackingProvider(private val config: MQTTConfiguration, context: andro
     private val sweep = object : Runnable {
         override fun run() { if (corriendo) { refrescar(); handler.postDelayed(this, 1_000) } }
     }
-    private var expiration: Runnable? = null
+    private val expiration = Runnable { refrescar(reprogramarVencimiento = true) }
     init {
         try {
             val saved = leerCheckpoint()
@@ -107,25 +105,76 @@ class MQTTTrackingProvider(private val config: MQTTConfiguration, context: andro
         corriendo = false
         generacion++
         handler.removeCallbacks(sweep)
-        expiration?.let(handler::removeCallbacks)
+        handler.removeCallbacks(reintento)
+        handler.removeCallbacks(expiration)
         gate.invalidate()
         porId.clear(); _posiciones.value = emptyList()
         val old = cliente; cliente = null
         try { old?.disconnectForcibly(500); old?.close() } catch (_: Exception) { }
     }
-    fun pausar() { foreground = false; gate.invalidate(); refrescar() }
+    fun pausar() {
+        foreground = false
+        handler.removeCallbacks(reintento)
+        handler.removeCallbacks(expiration)
+        gate.invalidate()
+        refrescar()
+    }
     fun reanudar() {
         foreground = true
         gate.invalidate()
-        if (corriendo && cliente?.isConnected != true && !conectando && !com.example.rutautpnative.data.conexion.ConexionInstalacionStore.autorizacionRechazada) conectar()
-        runCatching { if (cliente?.isConnected == true) cliente?.subscribe(VehicleTrackingWire.CONTROL_TOPIC, 1) }
+        activarRecepcion()
+    }
+    private fun activarRecepcion() {
+        handler.removeCallbacks(reintento)
+        if (!corriendo || !foreground || conectando) return
+        val client = cliente
+        if (client != null && client.isConnected) suscribir(client)
+        else if (!ConexionInstalacionStore.autorizacionRechazada) conectar()
+    }
+    // Un único ciclo cubre tanto el primer intento sin red como las desconexiones.
+    private fun reintentar() {
+        gate.invalidate()
+        refrescar()
+        handler.removeCallbacks(reintento)
+        if (ConexionInstalacionStore.autorizacionRechazada) {
+            _problema.value = null
+            return
+        }
+        _problema.value = ProblemaFlota.RECONECTANDO
+        if (!corriendo || !foreground) return
+        handler.postDelayed(reintento, demoraMs)
+        demoraMs = minOf(30_000L, demoraMs * 2)
+    }
+    private fun suscribir(client: MqttAsyncClient) {
+        // Un SUBACK puede aceptar un canal y rechazar el otro (0x80).
+        try {
+            client.subscribe(arrayOf(VehicleTrackingWire.CONTROL_TOPIC, topic), intArrayOf(1, 1),
+                null, object : IMqttActionListener {
+                    override fun onSuccess(token: IMqttToken) {
+                        val permisos = token.grantedQos
+                        handler.post {
+                            if (cliente !== client || !client.isConnected) return@post
+                            demoraMs = 1_000L
+                            _problema.value = when {
+                                permisos.getOrNull(1) !in 0..1 -> ProblemaFlota.SIN_POSICIONES
+                                permisos.getOrNull(0) !in 0..1 -> ProblemaFlota.SIN_CONTROL
+                                !checkpointDisponible -> ProblemaFlota.ALMACENAMIENTO
+                                else -> null
+                            }
+                        }
+                    }
+                    override fun onFailure(token: IMqttToken?, exception: Throwable?) {
+                        handler.post { if (cliente === client) reintentar() }
+                    }
+                })
+        } catch (_: Exception) { reintentar() }
     }
     /** Revalidar caducidad y control antes de reutilizar una posición al cambiar de destino. */
     fun posicionesParaPresentar(): List<VehiclePosition> {
         refrescar()
         return posiciones.value
     }
-    private fun refrescar() {
+    private fun refrescar(reprogramarVencimiento: Boolean = false) {
         val wall = System.currentTimeMillis() / 1000.0
         val uptime = android.os.SystemClock.elapsedRealtime() / 1000.0
         gate.checkTime(wall, uptime)
@@ -133,6 +182,12 @@ class MQTTTrackingProvider(private val config: MQTTConfiguration, context: andro
             (p.dataOrigin != VehicleDataOrigin.OBSERVED && (!foreground || !checkpointDisponible || !gate.permits(p, wall, uptime))) }
         val next = porId.values.sortedBy { it.id }
         if (_posiciones.value != next) _posiciones.value = next
+        if (reprogramarVencimiento) {
+            handler.removeCallbacks(expiration)
+            gate.nextExpiry(wall, uptime)?.let { segundos ->
+                handler.postDelayed(expiration, (segundos * 1000).toLong() + 1)
+            }
+        }
     }
     private fun recibir(topico: String, bytes: ByteArray, retained: Boolean) {
         val wall = System.currentTimeMillis() / 1000.0
@@ -141,12 +196,14 @@ class MQTTTrackingProvider(private val config: MQTTConfiguration, context: andro
             if (!checkpointDisponible) return
             val state = VehicleTrackingWire.control(bytes) ?: run { gate.invalidate(true); refrescar(); return }
             if (gate.receive(state, wall, uptime)) {
-                try { guardarCheckpoint() } catch (_: Exception) { checkpointDisponible = false; gate.invalidate(true) }
+                try { guardarCheckpoint() } catch (_: Exception) {
+                    checkpointDisponible = false
+                    _problema.value = ProblemaFlota.ALMACENAMIENTO
+                    gate.invalidate(true)
+                }
                 if (!foreground) gate.invalidate()
-                expiration?.let(handler::removeCallbacks)
-                expiration = Runnable { refrescar() }.also { handler.postDelayed(it, ((minOf(state.validUntil, state.serviceEndsAt) - wall).coerceIn(0.0, 15.0) * 1000).toLong() + 1) }
             }
-            refrescar()
+            refrescar(reprogramarVencimiento = true)
             return
         }
         val p = VehicleTrackingWire.position(bytes, topico, retained)?.let { VehiclePositionSanitizer.sanitizar(it, wall) } ?: return
@@ -174,11 +231,10 @@ class MQTTTrackingProvider(private val config: MQTTConfiguration, context: andro
                         if (!vigente()) return@post
                         conectando = false
                         gate.invalidate(); refrescar()
-                        try { client.subscribe(arrayOf(topic, VehicleTrackingWire.CONTROL_TOPIC), intArrayOf(1, 1)) }
-                        catch (e: Exception) { android.util.Log.w("MQTTTrack", "No se pudo suscribir", e) }
+                        activarRecepcion()
                     }
                 }
-                override fun connectionLost(cause: Throwable?) { handler.post { if (vigente()) { gate.invalidate(); refrescar() } } }
+                override fun connectionLost(cause: Throwable?) { handler.post { if (vigente()) reintentar() } }
                 override fun messageArrived(topic: String?, message: MqttMessage?) {
                     if (topic == null || message == null || message.payload.size > 4096) return
                     val bytes = message.payload.copyOf(); val retained = message.isRetained
@@ -188,7 +244,7 @@ class MQTTTrackingProvider(private val config: MQTTConfiguration, context: andro
             })
             val opciones = MqttConnectOptions().apply {
                 userName = config.username; password = config.password.toCharArray()
-                isCleanSession = true; isAutomaticReconnect = true; keepAliveInterval = 30
+                isCleanSession = true; isAutomaticReconnect = false; keepAliveInterval = 30
                 MQTTTLS.aplicar(this, config, appContext)
             }
             // Con (opciones, listener) Kotlin elige connect(userContext, listener):
@@ -196,10 +252,15 @@ class MQTTTrackingProvider(private val config: MQTTConfiguration, context: andro
             client.connect(opciones, null, object : IMqttActionListener {
                 override fun onSuccess(token: IMqttToken?) { handler.post { if (vigente()) conectando = false } }
                 override fun onFailure(token: IMqttToken?, exception: Throwable?) {
-                    config.informarFallo(exception)
-                    handler.post { if (vigente()) { conectando = false; gate.invalidate(); refrescar() } } }
+                    handler.post {
+                        if (!vigente()) return@post
+                        conectando = false
+                        config.informarFallo(exception)
+                        reintentar()
+                    }
+                }
             })
-        } catch (e: Exception) { conectando = false; config.informarFallo(e); android.util.Log.w("MQTTTrack", "Conexión fallida") }
+        } catch (e: Exception) { conectando = false; config.informarFallo(e); reintentar() }
     }
     companion object { const val INTERVALO_BARRIDO_MS = 1_000L; private val checkpointLock = Any() }
 }
