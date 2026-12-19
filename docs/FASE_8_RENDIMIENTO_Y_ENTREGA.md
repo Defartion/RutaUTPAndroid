@@ -80,10 +80,14 @@ notificaciones versión 1. Un JSON ilegible mantiene el bloqueo existente.
 Los decodificadores de lugares y líneas pasan de privados a internos para
 probar el camino de producción; su comportamiento se conserva.
 
-El contrato de doce archivos de almacenamiento se coteja con 08ba24a.
-Solo se admiten esa visibilidad de los dos métodos y diferencias de saltos de
-línea o nueva línea final. Los nombres, claves, esquemas y rutas de fotos
-permanecen iguales. Esto no se presenta como prueba de actualización instalada.
+El contrato de almacenamiento conserva las huellas de 08ba24a para once
+archivos, con la visibilidad indicada y la normalización de saltos de línea.
+Para `TemaStore.kt` se revisó el cambio de `e8ce01b` a `c23271a` y se fijó
+la huella de esta última versión. `init` omite la inicialización repetida
+para evitar duplicar el observador al recrear la actividad. Se mantienen
+el almacén `tema_prefs_v1`, la clave booleana `isDarkMode`, el valor inicial
+`false` y la lectura y escritura existentes. La comparación de fuentes no
+acredita una actualización instalada.
 
 Se compilan **tres pruebas instrumentales nuevas**, sin ejecutarlas:
 

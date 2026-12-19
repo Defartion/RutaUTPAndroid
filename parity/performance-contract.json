@@ -59,7 +59,7 @@
     },
     {
       "path": "app/src/main/java/com/example/rutautpnative/data/TemaStore.kt",
-      "sha256": "12f5e9ee21f8014bc5f224d782d868e4af651e03a9494e8a6bd257e3c572f84f",
+      "sha256": "8bc531891e3faba69797a869f0e20fe8d99ca244f3d4e757f038a3f03884b41f",
       "decoderVisibilityOnly": false,
       "hashMode": "lf-ignore-final-newline"
     },
