@@ -1,5 +1,7 @@
 package com.example.rutautpnative.ui.screens
 
+import com.example.rutautpnative.ui.components.animarCamara
+import com.example.rutautpnative.ui.components.TemaMapa
 import com.example.rutautpnative.ui.components.mapaDespuesDeControles
 import com.example.rutautpnative.ui.components.ordenAccesiblePantalla
 
@@ -80,7 +82,7 @@ fun MapaUbicacionPicker(
 
     fun centrarEn(punto: LatLng) {
         scope.launch {
-            cameraPositionState.animate(CameraUpdateFactory.newLatLngZoom(punto, 17f))
+            cameraPositionState.animarCamara(CameraUpdateFactory.newLatLngZoom(punto, 17f))
         }
     }
 
@@ -129,7 +131,7 @@ fun MapaUbicacionPicker(
                         CustomAccessibilityAction(L.t("Mover al oeste", "Move west")) { centrarEn(LatLng(centro.latitude, centro.longitude - .001)); true })
                 },
                 cameraPositionState = cameraPositionState
-            )
+            ) { TemaMapa() }
 
             // Pin fijo visual en el centro de la pantalla (no es un Marker del mapa).
             Icon(

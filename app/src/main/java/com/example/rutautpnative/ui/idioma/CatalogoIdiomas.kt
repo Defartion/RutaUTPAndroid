@@ -17,8 +17,9 @@ class CatalogoIdiomas(compartido: String, complemento: String) {
         return if (es.endsWith(' ') && !texto.endsWith(' ') && codigo != "zh-Hans") texto + " " else texto
     }
     companion object {
+        private val marcador = Regex("\\{([0-9]+)\\}")
         fun formatear(plantilla: String, argumentos: List<String>): String =
-            Regex("\\{([0-9]+)\\}").replace(plantilla) { match -> argumentos.getOrNull(match.groupValues[1].toInt()) ?: match.value }
+            marcador.replace(plantilla) { match -> argumentos.getOrNull(match.groupValues[1].toInt()) ?: match.value }
     }
 }
 

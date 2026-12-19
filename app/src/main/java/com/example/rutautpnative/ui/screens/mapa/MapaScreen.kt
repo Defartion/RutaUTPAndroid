@@ -1,9 +1,16 @@
 package com.example.rutautpnative.ui.screens.mapa
 
+import com.example.rutautpnative.ui.components.animarCamara
+import com.example.rutautpnative.ui.components.TemaMapa
 import com.google.maps.android.compose.MarkerState
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.withResumed
 import androidx.compose.foundation.focusable
 import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import com.example.rutautpnative.ui.components.reducirMovimiento
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,10 +32,10 @@ import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.ui.focus.FocusRequester
@@ -41,7 +48,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -60,6 +66,10 @@ import com.example.rutautpnative.data.senias.SeniasOverlay
 import com.example.rutautpnative.data.tracking.MQTTObservationPublisher
 import com.example.rutautpnative.data.conexion.ConexionInstalacionStore
 import com.example.rutautpnative.data.google.ServiciosGoogle
+import com.example.rutautpnative.data.negocios.LocalRuta
+import com.example.rutautpnative.data.places.PlacesService
+import com.example.rutautpnative.model.Negocio
+import com.example.rutautpnative.ui.screens.FichaLocalRuta
 import com.example.rutautpnative.data.tracking.MQTTConfiguration
 import com.example.rutautpnative.data.tracking.ProblemaFlota
 import com.example.rutautpnative.data.tracking.OccupancyService
@@ -77,11 +87,6 @@ import com.example.rutautpnative.ui.components.iconoParaCategoria
 import com.example.rutautpnative.ui.idioma.L
 import com.example.rutautpnative.ui.screens.MapaUbicacionPicker
 import com.example.rutautpnative.ui.screens.RouteChangesSheet
-import com.example.rutautpnative.ui.screens.agruparAvisos
-import com.example.rutautpnative.ui.screens.MAXIMO_AVISOS_SIN_RUTA
-import com.example.rutautpnative.ui.screens.etiquetaMotivo
-import com.example.rutautpnative.ui.screens.iconoMotivo
-import com.example.rutautpnative.ui.screens.colorMotivo
 import com.example.rutautpnative.data.tracking.RouteChangesStore
 import com.example.rutautpnative.data.routing.RecorridoVigente
 import com.example.rutautpnative.ui.theme.*
@@ -89,6 +94,7 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import com.google.android.gms.maps.model.Dash
@@ -120,7 +126,8 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
     val densidadPantalla = LocalDensity.current
     val altoPantalla = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
     var altoBarraInferior by remember { mutableStateOf(100.dp) }
-    var altoPanelInferior by remember { mutableStateOf(158.dp) }
+    var altoGuia by remember { mutableStateOf(150.dp) }
+    val margenGuia = minOf(altoGuia, altoPantalla * .45f)
     var mostrarDrawer by remember { mutableStateOf(false) }
     val mapaConfigurado = remember { ServiciosGoogle.mapaConfigurado }
     val focoMenu = remember { FocusRequester() }
@@ -132,29 +139,37 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
     val avisos by RouteChangesStore.alertas.collectAsState()
     // Sin ruta ni viaje se muestran hasta 100 avisos, el mismo máximo de
     // incidencias simuladas del backend (maximoCambiosSinRuta de iOS).
-    val sinGuia = vm.itinerario == null && vm.caminataDirecta == null &&
-        PassiveTrackingCoordinator.rutaViajeSeleccionada.collectAsState().value == null
-    val gruposAvisos = remember(avisos, sinGuia) { agruparAvisos(if (sinGuia) avisos.take(MAXIMO_AVISOS_SIN_RUTA) else avisos) }
+    val rutaViaje by PassiveTrackingCoordinator.rutaViajeSeleccionada.collectAsState()
+    val sinGuia = !vm.mostrandoGuia && rutaViaje == null
     val catalogoAvisos by produceState(emptyMap<String, RutaGTFS>(), avisos.isNotEmpty(), TransporteApp.busesUTPActivos) {
         value = if (avisos.isNotEmpty()) GTFSRepository.rutas().associateBy { it.id } else emptyMap()
     }
     LaunchedEffect(avisos) { vm.actualizarAvisos(avisos) }
 
     // Android permite conceder solo la ubicación aproximada.
+    val context = LocalContext.current
+    var centrarTrasPermiso by rememberSaveable { mutableStateOf(false) }
     val permisosUbicacion = rememberMultiplePermissionsState(
         listOf(
             android.Manifest.permission.ACCESS_FINE_LOCATION,
             android.Manifest.permission.ACCESS_COARSE_LOCATION
         ),
-        onPermissionsResult = { LocationService.refrescarEstadoAutorizacion() }
+        onPermissionsResult = { permisos ->
+            LocationService.refrescarEstadoAutorizacion()
+            centrarTrasPermiso = permisos.values.any { it }
+            if (!centrarTrasPermiso) android.widget.Toast.makeText(context,
+                L.t("Activa Ubicación en Ajustes para calcular distancias desde tu posición.",
+                    "Enable Location in Settings to calculate distances from your position."),
+                android.widget.Toast.LENGTH_LONG).show()
+        }
     )
     val autorizadoGPS = permisosUbicacion.permissions.any { it.status.isGranted }
     // El GPS determina el marcador personal. La flota tiene sus propias coordenadas.
-    val ubicacionUsuario = vm.userRealCoordinate?.takeIf { autorizadoGPS }
+    val hayUbicacion by remember(vm) { derivedStateOf { vm.userRealCoordinate != null } }
 
     // Chips de destino: sede (si es la referencia) + fijos + lugares guardados
     // — el refrescarDestinos del iOS. Reaccionan a Guardado Y a la sede.
-    val lugaresGuardados by LugaresStore.observar().collectAsState(initial = emptyList())
+    val lugaresGuardados by remember { LugaresStore.observar() }.collectAsState(initial = emptyList())
     LaunchedEffect(lugaresGuardados, vm.sedeTrabajo) {
         vm.destinos = chipsDesde(lugaresGuardados, vm.sedeTrabajo)
     }
@@ -173,7 +188,6 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
     }
     // "Elegir en el mapa": picker a pantalla completa + geocodificación inversa.
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     var mostrarAlternativas by remember { mutableStateOf(false) }
     var mostrarElegirDestino by remember { mutableStateOf(false) }
 
@@ -240,11 +254,14 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
 
     // La cámara en movimiento cancela la confirmación pendiente; al frenar se
     // reprograma con el nuevo centro.
-    LaunchedEffect(vm.cameraPositionState.isMoving) {
-        if (modoColocarMarcador) {
-            if (vm.cameraPositionState.isMoving) cancelarPendienteMarcador()
-            else programarConfirmacionMarcador()
-        }
+    LaunchedEffect(vm.cameraPositionState, modoColocarMarcador) {
+        snapshotFlow { vm.cameraPositionState.isMoving to vm.cameraPositionState.cameraMoveStartedReason }
+            .collect { (moviendo, motivo) ->
+                if (moviendo && motivo == CameraMoveStartedReason.GESTURE) vm.interrumpirRecorridoAutomatico()
+                if (modoColocarMarcador) {
+                    if (moviendo) cancelarPendienteMarcador() else programarConfirmacionMarcador()
+                }
+            }
     }
     // Cambiar o limpiar el destino retira el pin si ya no coincide (iOS idem).
     LaunchedEffect(vm.destinoSeleccionado?.id) {
@@ -272,35 +289,72 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
     var fechaRecordatorio by remember { mutableStateOf<Long?>(null) }   // epoch ms
     var planDelRecordatorio by remember { mutableStateOf<TransitPlanner.Plan?>(null) }
 
-    val rutaViaje by PassiveTrackingCoordinator.rutaViajeSeleccionada.collectAsState()
     val viajeIniciadoEn by PassiveTrackingCoordinator.viajeIniciadoEn.collectAsState()
     val viajeActivo = rutaViaje != null
     // La barra de pestañas solo se ve sin destino, guía, viaje ni colocación
     // del marcador (mostrarNavegacionPrincipal de iOS): con una ruta el mapa
     // queda para la guía, Reportar y la ubicación.
-    val navVisible = !viajeActivo && vm.destinoSeleccionado == null && !vm.mostrandoGuia && !modoColocarMarcador
+    // Desde el toque, la tarjeta ocupa el lugar del encabezado y el buscador.
+    val destinoActual = vm.destinoSeleccionado
+    val conDestino = destinoActual != null
+    val reducir = reducirMovimiento()
+    val inicio = vm.inicioBusquedaMs
+    val espera = remember(inicio, conDestino, reducir) {
+        if (conDestino && !reducir) vm.esperaPresentacionMs() else 0L
+    }
+    var presentando by remember(inicio, espera) { mutableStateOf(espera > 0) }
+    LaunchedEffect(inicio, espera) {
+        if (espera > 0) delay(espera)
+        presentando = false
+    }
+    // Los errores y solicitudes de permiso siempre aparecen de inmediato.
+    val mostrarBusqueda = vm.calculandoItinerario || (presentando && vm.mostrandoGuia)
+    val navVisible = !viajeActivo && !conDestino && !modoColocarMarcador
     val espacioNav = if (navVisible) altoBarraInferior else 0.dp
-    val detalleBusVisible = vm.busSeleccionado != null && !viajeActivo && !modoColocarMarcador
+    val hayBusSeleccionado by remember(vm) { derivedStateOf { vm.busSeleccionado != null } }
+    val detalleBusVisible = hayBusSeleccionado && !viajeActivo && !modoColocarMarcador
     LaunchedEffect(mostrarDrawer, detalleBusVisible, modoColocarMarcador, restaurarFocoMenu) {
         if (!mostrarDrawer && !detalleBusVisible && !modoColocarMarcador && restaurarFocoMenu) {
             FocoAccesible.mover(focoMenu)
             restaurarFocoMenu = false
         }
     }
-    BackHandler(enabled = detalleBusVisible && !mostrarDrawer) { vm.seleccionarBus(null) }
-    val corredorPromociones = remember(vm.itinerario, vm.caminataDirecta, rutaViaje, avisos) {
-        // A pie, las ofertas siguen el camino: puede encontrarse algo al paso.
-        vm.itinerario?.let(TransitPlanner::puntosCombinados) ?: rutaViaje?.shape ?: vm.caminataDirecta?.coordenadas.orEmpty()
+    BackHandler(enabled = conDestino && !viajeActivo && !detalleBusVisible && !mostrarDrawer && !modoColocarMarcador) {
+        vm.limpiar()
     }
-    val negociosRuta by produceState(emptyList<com.example.rutautpnative.model.Negocio>(), corredorPromociones) {
-        value = com.example.rutautpnative.data.negocios.NegociosService.enRuta(corredorPromociones)
+    BackHandler(enabled = detalleBusVisible && !mostrarDrawer) { vm.seleccionarBus(null) }
+    val viajeVigente = remember(rutaViaje, catalogoAvisos, avisos) {
+        rutaViaje?.let { viaje ->
+            catalogoAvisos[viaje.routeId]?.let { RecorridoVigente.aplicar(avisos, it).shape } ?: viaje.shape
+        }
+    }
+    val corredorPromociones = remember(vm.itinerario, vm.caminataDirecta, viajeVigente, rutaViaje) {
+        val plan = vm.itinerario
+        val viaje = rutaViaje
+        val segundo = plan?.transbordo
+        when {
+            viaje != null && plan != null && viaje.routeId == plan.ruta.id -> plan.busDibujo
+            viaje != null && segundo != null && segundo.ruta.id == viaje.routeId -> segundo.busDibujo
+            viajeVigente != null -> viajeVigente
+            plan != null -> TransitPlanner.puntosCombinados(plan)
+            else -> vm.caminataDirecta?.coordenadas.orEmpty()
+        }
+    }
+    val paradasGuia = remember(vm.itinerario, destinoActual) {
+        buildList {
+            vm.itinerario?.let { plan ->
+                add(plan.board.coordinate)
+                add(plan.firstAlight.coordinate)
+                plan.transbordo?.let { add(it.board.coordinate) }
+                add(plan.alight.coordinate)
+            }
+            destinoActual?.let { add(LatLng(it.lat, it.lon)) }
+        }
     }
     var consultarLocales by remember(corredorPromociones) { mutableStateOf(false) }
-    val localesRuta by produceState(emptyList<com.example.rutautpnative.data.places.PlacesService.Sugerencia>(), corredorPromociones, consultarLocales) {
-        value = if (consultarLocales) com.example.rutautpnative.data.places.PlacesService.localesEnRuta(corredorPromociones) else emptyList()
-    }
-    var localSeleccionado by remember { mutableStateOf<com.example.rutautpnative.data.places.PlacesService.Sugerencia?>(null) }
-    var negocioSeleccionado by remember { mutableStateOf<com.example.rutautpnative.model.Negocio?>(null) }
+    var localSeleccionado by remember(corredorPromociones) { mutableStateOf<LocalRuta?>(null) }
+    var negocioSeleccionado by remember(corredorPromociones) { mutableStateOf<Negocio?>(null) }
+    val mostrarComercios = corredorPromociones.size >= 2 && !detalleBusVisible && !modoColocarMarcador
     var avisoViajeVisible by remember { mutableStateOf(false) }
     /// Encuadre tras el que la persona tocó el botón de ubicación: el toque
     /// manda y no se repite después el acercamiento automático.
@@ -399,33 +453,48 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
 
     AlEstarVisible(vm::reanudar, vm::pausarPantalla)
 
-    // Tras ver el recorrido completo, la cámara se acerca sola a la persona y
-    // a su caminata hasta el paradero de subida (iOS aa4462d): 1,3 s para leer
-    // la tarjeta y un movimiento de 0,8 s. No interrumpe a quien movió el
-    // mapa, tocó la flecha, abrió el menú u otra hoja o eligió otra ruta.
-    val viajeActivoActual by rememberUpdatedState(viajeActivo)
+    // Un solo movimiento hasta la vista general y luego, si nadie
+    // intervino, hasta el tramo a pie. Cancelar al cambiar o cerrar la guía.
     val altoPantallaActual by rememberUpdatedState(altoPantalla)
+    val margenGuiaActual by rememberUpdatedState(margenGuia)
     val anchoPantalla = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.toFloat()
-    LaunchedEffect(vm.enfoqueItinerarioTick) {
+    val guiaVisible = conDestino && vm.mostrandoGuia && !mostrarBusqueda && !viajeActivo
+    LaunchedEffect(vm.enfoqueItinerarioTick, guiaVisible, inicio) {
         val tick = vm.enfoqueItinerarioTick
-        if (tick == 0) return@LaunchedEffect
-        delay(1_300)
-        val ocupado = enfoqueCancelado == tick || viajeActivoActual || vm.calculandoItinerario ||
-            vm.itinerario == null || vm.userRealCoordinate == null ||
-            vm.cameraPositionState.cameraMoveStartedReason == CameraMoveStartedReason.GESTURE ||
+        if (!guiaVisible || tick == 0 || !mapaConfigurado) return@LaunchedEffect
+        // Medir la tarjeta y aplicar su padding al mapa antes de crear los bounds.
+        withFrameNanos { }
+        withFrameNanos { }
+        fun ocupado() = enfoqueCancelado == tick || vm.calculandoItinerario ||
             !cicloVida.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
             mostrarDrawer || modoColocarMarcador || mostrarBuscarDestino || mostrarLeyenda ||
             showReportarSheet || mostrarElegirDestino || mostrarAlternativas || mostrarCambiosRuta ||
             mostrarConfirmacionAbordo || mostrarDetallesViaje || mostrarDestinosGuardados ||
             vm.busSeleccionado != null || negocioSeleccionado != null || localSeleccionado != null
-        if (ocupado) return@LaunchedEffect
-        // La franja libre es la del contentPadding del mapa con guía a la vista.
+        if (ocupado() || !vm.encuadrarGuia(tick, animar = !reducir)) return@LaunchedEffect
+        delay(1_300)
+        if (ocupado() || vm.cameraPositionState.isMoving) return@LaunchedEffect
         val alto = altoPantallaActual
-        val libre = alto - minOf(150.dp, alto * .23f) - minOf(MARGEN_CONTROLES_GUIA, alto * .29f)
+        val libre = alto - margenGuiaActual - minOf(MARGEN_CONTROLES_GUIA, alto * .29f)
         vm.enfocarCaminataSubida(anchoPantalla, libre.value)
     }
-    LaunchedEffect(autorizadoGPS) {
-        if (autorizadoGPS && cicloVida.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) vm.iniciarGPS()
+    LaunchedEffect(autorizadoGPS, centrarTrasPermiso, cicloVida) {
+        if (!autorizadoGPS) {
+            vm.detenerGPS()
+            return@LaunchedEffect
+        }
+        cicloVida.lifecycle.withResumed {
+            vm.iniciarGPS()
+            if (centrarTrasPermiso) {
+                centrarTrasPermiso = false
+                vm.recenterOnUser()
+            }
+        }
+    }
+    LaunchedEffect(vm.falloAlCentrar) {
+        if (vm.falloAlCentrar && (destinoActual == null || vm.userRealCoordinate != null)) android.widget.Toast.makeText(context,
+            L.t("No pudimos obtener tu ubicación. Vuelve a tocar la flecha.", "We couldn't get your location. Tap the arrow again."),
+            android.widget.Toast.LENGTH_LONG).show()
     }
 
     // Consumir un destino pendiente publicado por otra pestaña (p.ej. zonas de
@@ -449,64 +518,30 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                     WindowInsets.statusBars.getTop(this).toDp()
                 }),
             cameraPositionState = vm.cameraPositionState,
-            contentPadding = if (vm.mostrandoGuia && !detalleBusVisible) PaddingValues(
-                top = minOf(150.dp, altoPantalla * .23f), bottom = minOf(MARGEN_CONTROLES_GUIA, altoPantalla * .29f)) else PaddingValues(0.dp),
+            contentPadding = if (conDestino && !viajeActivo && !detalleBusVisible) PaddingValues(
+                top = margenGuia, bottom = minOf(MARGEN_CONTROLES_GUIA, altoPantalla * .29f)) else PaddingValues(0.dp),
             onMapClick = {
                 focusManager.clearFocus()
                 vm.seleccionarBus(null)
             },
+            onPOIClick = if (!mostrarComercios) null else { poi ->
+                localSeleccionado = LocalRuta(
+                    PlacesService.Sugerencia(poi.name, "", poi.latLng.latitude, poi.latLng.longitude),
+                    actividad = "poi", google = true, idGoogle = poi.placeId)
+            },
             properties = MapProperties(isMyLocationEnabled = false),
             uiSettings = MapUiSettings(zoomControlsEnabled = false, myLocationButtonEnabled = false)
         ) {
-            // Las líneas de una incidencia comparten la calle nueva y a menudo el
-            // tramo: cada trazo se dibuja una sola vez (48f27d7 de iOS).
-            val trazosAvisos = HashSet<Triple<String, Boolean, List<LatLng>>>()
-            gruposAvisos.forEach { grupo ->
-                val aviso = grupo.first()
-                val motivo = aviso.motivo ?: return@forEach
-                val ids = grupo.map { it.id }.toSet()
-                val seleccionado = ids.any { it in vm.avisosDestacados }
-                val alejado = vm.cameraPositionState.position.zoom < 13.5f && !seleccionado
-                val abrir = {
-                    grupoAvisos = ids
-                    vm.destacarAvisos(ids)
-                    mostrarCambiosRuta = true
-                }
-                grupo.forEach { a ->
-                    val ruta = catalogoAvisos[a.routeId]
-                    val tramo = ruta?.let { RecorridoVigente.tramo(a, it) }.orEmpty()
-                    if (tramo.size >= 2 && trazosAvisos.add(Triple(motivo.name, true, tramo))) Polyline(points = tramo, color = colorMotivo(motivo),
-                        width = if (seleccionado) 12f else 7f, pattern = listOf(Dash(14f), Gap(9f)),
-                        clickable = true, onClick = { abrir() }, zIndex = 6f)
-                    val nueva = a.calleNueva
-                    if (nueva.size >= 2 && trazosAvisos.add(Triple(motivo.name, false, nueva))) Polyline(points = nueva, color = Color(0xFF075DB5),
-                        width = if (seleccionado) 12f else 7f, clickable = true, onClick = { abrir() }, zIndex = 7f)
-                }
-                MarkerComposable(keys = arrayOf<Any>(aviso.id, seleccionado, grupo.size, alejado),
-                    state = MarkerState(position = aviso.coordenada), title = etiquetaMotivo(motivo),
-                    snippet = aviso.place, zIndex = 10f,
-                    onClick = { abrir(); true }) {
-                    Box(Modifier.size(if (alejado) 12.dp else if (seleccionado) 42.dp else 34.dp).clip(CircleShape).background(colorMotivo(motivo)),
-                        contentAlignment = Alignment.Center) {
-                        if (!alejado) Icon(iconoMotivo(motivo), etiquetaMotivo(motivo), tint = Color.White, modifier = Modifier.size(20.dp))
-                    }
-                }
+            TemaMapa()
+            AvisosEnMapa(vm, avisos, sinGuia, catalogoAvisos) { ids ->
+                grupoAvisos = ids
+                vm.destacarAvisos(ids)
+                mostrarCambiosRuta = true
             }
-            if (!detalleBusVisible && !modoColocarMarcador) negociosRuta.forEach { negocio ->
-                val seleccionado = negocioSeleccionado?.id == negocio.id
-                MarkerComposable(keys = arrayOf<Any>(negocio.id, seleccionado),
-                    state = MarkerState(LatLng(negocio.latitud, negocio.longitud)), title = negocio.nombre,
-                    onClick = { negocioSeleccionado = negocio; true }) {
-                    com.example.rutautpnative.ui.screens.NegocioBubbleMarker(negocio, seleccionado)
-                }
-            }
-            if (!detalleBusVisible && !modoColocarMarcador) localesRuta.forEach { local ->
-                MarkerComposable(keys = arrayOf<Any>(local.nombre, local.lat, local.lon),
-                    state = MarkerState(LatLng(local.lat, local.lon)), title = local.nombre,
-                    onClick = { localSeleccionado = local; true }) {
-                    Box(Modifier.size(32.dp).clip(CircleShape).background(AppSurface).border(1.dp, OutlineVariant, CircleShape),
-                        contentAlignment = Alignment.Center) { Icon(Icons.Filled.Restaurant, null, tint = OnSurfaceVariant, modifier = Modifier.size(20.dp)) }
-                }
+            if (mostrarComercios) key(corredorPromociones) {
+                ComerciosEnMapa(vm.cameraPositionState, corredorPromociones, paradasGuia, consultarLocales,
+                    negocioSeleccionado?.id, localSeleccionado?.id, reducir,
+                    { negocioSeleccionado = it }, { localSeleccionado = it })
             }
             // Marcador de referencia: campus UTP (con punto rojo si el modo
             // Buses UTP está activo) o la sede de trabajo elegida.
@@ -529,52 +564,16 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                 }
             }
 
-            // El punto GPS ya no es un marcador del mapa: se dibuja como capa
-            // encima (MarcadorUsuarioProyectado, 1a3ada6 de iOS).
-
-            // Durante un viaje activo se muestra solo el recorrido elegido.
-            val visibles = if (!viajeActivo) {
-                com.example.rutautpnative.data.tracking.MapVehiclePreferences.visibles(
-                    vm.busesAnimados, vm.busSeleccionado?.id
-                ) { it.id }
-            } else emptyList()
-            visibles.forEach { bus ->
-                val seleccionado = vm.busSeleccionado?.id == bus.id
-                MarkerComposable(
-                    // IMPORTANTE (maps-compose): el contenido de un
-                    // MarkerComposable se dibuja a UN BITMAP que solo se
-                    // re-renderiza cuando cambia una de estas claves. La
-                    // POSICION actualiza aparte (via state), pero el giro del
-                    // bus y la flechita del rumbo viajan POR AQUI: sin el
-                    // fotograma como key, el bitmap queda congelado en el
-                    // rumbo del nacimiento del marcador. Con la key = frame,
-                    // en avenidas rectas no se re-renderiza nada (frame
-                    // constante) aunque el bus avance.
-                    keys = arrayOf<Any>(bus.id, indiceFotogramaBus(bus.heading), seleccionado),
-                    state = MarkerState(position = LatLng(bus.lat, bus.lon)),
-                    anchor = BusMarkerAncla,
-                    title = L.t("Línea", "Route") + " ${bus.linea}",
-                    onClick = {
-                        vm.seleccionarBus(bus)
-                        true
-                    }
-                ) {
-                    BusMarker3D(
-                        linea = bus.linea,
-                        color = bus.color,
-                        heading = bus.heading,
-                        seleccionado = seleccionado
-                    )
-                }
-            }
+            if (autorizadoGPS) PuntoUbicacion(vm)
+            if (!viajeActivo) FlotaEnMapa(vm)
 
             // Itinerario a pie + bus (+ transbordo): caminatas punteadas y
             // tramos en bus a DOBLE trazo (blanco grueso + color de la linea),
             // como el TransitMapCanvas de iOS.
             // Guía a pie hasta un destino a un paso: la misma caminata punteada.
-            vm.caminataDirecta?.let { directa ->
+            vm.caminataDirecta?.takeUnless { it.aproximada }?.let { directa ->
                 val dens = LocalDensity.current
-                Polyline(points = directa.coordenadas, color = Secondary, width = with(dens) { 4.dp.toPx() },
+                Polyline(points = directa.trazoPeatonal, color = Secondary, width = with(dens) { 4.dp.toPx() },
                     pattern = listOf(Dash(with(dens) { 3.dp.toPx() }), Gap(with(dens) { 7.dp.toPx() })))
             }
             val it = vm.itinerario
@@ -585,13 +584,13 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                     Dash(with(dens) { 3.dp.toPx() }),
                     Gap(with(dens) { 7.dp.toPx() })
                 )
-                Polyline(points = it.walkToBoard, color = Secondary, width = anchoPie, pattern = patron)
-                Polyline(points = it.walkToDestination, color = Secondary, width = anchoPie, pattern = patron)
+                it.trazosPeatonales.forEach { tramo ->
+                    Polyline(points = tramo, color = Secondary, width = anchoPie, pattern = patron)
+                }
                 Polyline(points = it.busDibujo, color = AppSurface, width = with(dens) { 8.dp.toPx() }, zIndex = 1f)
                 Polyline(points = it.busDibujo, color = it.ruta.color, width = with(dens) { 5.dp.toPx() }, zIndex = 2f)
                 it.transbordo?.let { t ->
                     // Caminata de conexion + segundo micro con SU color.
-                    Polyline(points = t.caminata, color = Secondary, width = anchoPie, pattern = patron)
                     Polyline(points = t.busDibujo, color = AppSurface, width = with(dens) { 8.dp.toPx() }, zIndex = 1f)
                     Polyline(points = t.busDibujo, color = t.ruta.color, width = with(dens) { 5.dp.toPx() }, zIndex = 2f)
                 }
@@ -642,7 +641,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                 val pinEsDestino = pin != null && pin.latitude == d.lat && pin.longitude == d.lon
                 if (d.label != "UTP" && !pinEsDestino) {
                     MarkerComposable(
-                        state = MarkerState(LatLng(d.lat, d.lon)),
+                        keys = arrayOf<Any>(d.label), state = MarkerState(LatLng(d.lat, d.lon)),
                         anchor = Offset(0.5f, 1f),
                         title = d.label
                     ) {
@@ -654,7 +653,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
             // Pin colocado por el usuario (MarcadorPin iOS): tocarlo lo quita.
             marcadorUsuario?.let { pin ->
                 MarkerComposable(
-                    state = MarkerState(pin),
+                    state = MarkerState(pin), zIndex = 13f,
                     anchor = Offset(0.5f, 1f),
                     title = L.t("Mi punto", "My point"),
                     onClick = {
@@ -670,65 +669,64 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
 
             // Viaje activo: el mapa dibuja el recorrido DECLARADO con doble
             // trazo (blanco grueso + primario), como el TransitMapCanvas iOS.
-            rutaViaje?.let { rv ->
-                val vigente = catalogoAvisos[rv.routeId]?.let { RecorridoVigente.aplicar(avisos, it).shape } ?: rv.shape
+            viajeVigente?.let { vigente ->
                 Polyline(points = vigente, color = AppSurface, width = 10f, zIndex = 3f)
                 Polyline(points = vigente, color = AppPrimary, width = 7f, zIndex = 4f)
             }
         }
 
-        // Punto GPS como capa sobre el mapa (1a3ada6 de iOS): buses y paraderos
-        // ya no lo tapan. No recibe toques, así que el marcador que dejó el
-        // usuario sigue respondiendo aunque el punto quede sobre su punta.
-        if (mapaConfigurado) ubicacionUsuario?.let { pos ->
-            MarcadorUsuarioProyectado(vm.cameraPositionState, pos, Modifier.fillMaxSize().padding(top = with(LocalDensity.current) {
-                WindowInsets.statusBars.getTop(this).toDp()
-            }))
+        if (mapaConfigurado && autorizadoGPS && !reducir) {
+            key(conDestino, margenGuia) {
+                HaloUbicacion(vm, Modifier.fillMaxSize().padding(top = with(densidadPantalla) {
+                    WindowInsets.statusBars.getTop(this).toDp()
+                }))
+            }
+        }
+
+        if (mapaConfigurado && mostrarComercios && !viajeActivo && !mostrarBusqueda) {
+            Text("© OpenStreetMap contributors", style = BodyXs, color = OnSurfaceVariant,
+                modifier = Modifier.align(Alignment.BottomStart).navigationBarsPadding()
+                    .padding(start = 8.dp, bottom = 56.dp)
+                    .background(AppSurface.copy(alpha = .94f), RoundedCornerShape(5.dp))
+                    .padding(horizontal = 5.dp, vertical = 2.dp))
         }
 
         // Ui Flotante
         if (!detalleBusVisible) Column(modifier = Modifier.fillMaxSize()) {
-            if (!mapaConfigurado) {
+            if (!conDestino && !mapaConfigurado) {
                 Text(L.t("Mapa sin configurar. Puedes consultar los buses en las tarjetas.", "Map not configured. You can still browse the bus cards."), modifier = Modifier.fillMaxWidth().statusBarsPadding().background(AppSurface).padding(12.dp), color = OnSurface)
             }
-            if (ConexionInstalacionStore.autorizacionRechazada) {
+            if (!conDestino && ConexionInstalacionStore.autorizacionRechazada) {
                 Text(L.t("La cuenta de transporte no fue autorizada. Revísala en Perfil.", "The transport account was not authorized. Review it in Profile."), modifier = Modifier.fillMaxWidth().background(AppSurface).padding(12.dp), color = AppError)
             }
             if (!viajeActivo && !modoColocarMarcador) {
-                // Header: "Mapa" o "Buses UTP" según el modo de transporte;
-                // con flota real, badge de frescura de las posiciones. Como el
-                // buscador, se aparta mientras hay una guía a la vista (iOS).
-                if (!vm.mostrandoGuia) MapaHeader(
-                    onMenuClick = { mostrarDrawer = true },
-                    // Enfocable también en modo táctil: el foco vuelve aquí al cerrar el menú.
-                    menuModifier = Modifier.ordenBotonMenu().focusRequester(focoMenu).focusable(),
-                    titulo = if (TransporteApp.busesUTPActivos) L.t("Buses UTP", "UTP buses") else null,
-                    fuenteReal = vm.fuenteFlota == FuenteFlota.REAL,
-                    datosRecientes = vm.hayPosicionesRealesRecientes
-                )
+                if (destinoActual == null) {
+                    MapaHeader(
+                        onMenuClick = { mostrarDrawer = true },
+                        // Enfocable también en modo táctil: el foco vuelve aquí al cerrar el menú.
+                        menuModifier = Modifier.ordenBotonMenu().focusRequester(focoMenu).focusable(),
+                        titulo = if (TransporteApp.busesUTPActivos) L.t("Buses UTP", "UTP buses") else null,
+                        fuenteReal = vm.fuenteFlota == FuenteFlota.REAL,
+                        datosRecientes = vm.hayPosicionesRealesRecientes
+                    )
 
-                // Cápsula de estado de la contribución (baliza del pasajero):
-                // visible solo si el usuario la activó en Ajustes (Fase 5).
-                val contribucionActiva by PassiveTrackingCoordinator.consentimiento.collectAsState()
-                if (contribucionActiva) {
-                    EstadoContribucion(modifier = Modifier.padding(horizontal = 16.dp))
-                }
+                    // Cápsula de estado de la contribución (baliza del pasajero):
+                    // visible solo si el usuario la activó en Ajustes (Fase 5).
+                    val contribucionActiva by PassiveTrackingCoordinator.consentimiento.collectAsState()
+                    if (contribucionActiva) {
+                        EstadoContribucion(modifier = Modifier.padding(horizontal = 16.dp))
+                    }
 
-                // Search panel: se aparta en cuanto hay un itinerario resuelto;
-                // vuelve al limpiar la ruta (la X de la guía), como en iOS.
-                if (!vm.mostrandoGuia) SearchPanel(
-                    vm = vm,
-                    onAbrirBusqueda = { mostrarBuscarDestino = true },
-                    onSearch = { focusManager.clearFocus() },
-                    modifier = Modifier.padding(horizontal = 16.dp).padding(top = 12.dp)
-                )
-
-                // Resumen del itinerario a pie + bus (Fase 3): pasos, precio y
-                // ETA, con la invitacion "¿Ya subiste?" al pie (Fase 9).
-                vm.destinoSeleccionado?.let { destino ->
+                    SearchPanel(
+                        vm = vm,
+                        onAbrirBusqueda = { mostrarBuscarDestino = true },
+                        onSearch = { focusManager.clearFocus() },
+                        modifier = Modifier.padding(horizontal = 16.dp).padding(top = 12.dp)
+                    )
+                } else {
                     ResumenItinerario(
-                        destino = destino.label,
-                        calculando = vm.calculandoItinerario,
+                        destino = destinoActual.label,
+                        calculando = mostrarBusqueda,
                         itinerario = vm.itinerario,
                         caminata = vm.caminataDirecta,
                         mensaje = vm.mensajeRuta,
@@ -747,8 +745,13 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                             mostrarConfirmacionAbordo = true
                         },
                         modifier = Modifier
-                            .padding(horizontal = 16.dp)
-                            .padding(top = 8.dp, bottom = 8.dp)
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                            // Medir el tamaño final por dentro de la animación.
+                            // El mapa recibe un solo cambio de margen.
+                            .then(if (reducir) Modifier else Modifier.animateContentSize(tween(290)))
+                            .onSizeChanged { altoGuia = with(densidadPantalla) { it.height.toDp() } }
+                            .heightIn(max = altoPantalla * .45f)
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
                     )
                 }
             } else {
@@ -817,9 +820,9 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                 } else {
                     Column(horizontalAlignment = Alignment.End) {
                         // Con una ruta solo quedan Reportar y la ubicación (iOS).
-                        if (!viajeActivo && !vm.mostrandoGuia) IconoControlMapa(Icons.Filled.QuestionMark,
+                        if (!viajeActivo && !conDestino) IconoControlMapa(Icons.Filled.QuestionMark,
                             L.t("Leyenda del mapa", "Map legend"), Modifier.padding(end = 20.dp, bottom = 10.dp)) { mostrarLeyenda = true }
-                        if (mapaConfigurado && !viajeActivo && !vm.mostrandoGuia) {
+                        if (mapaConfigurado && !viajeActivo && !conDestino) {
                             // Colocar marcador estilo Uber: retira la UI y fija
                             // el punto al parar la camara. Con TalkBack activo,
                             // abre el picker accesible en su lugar.
@@ -844,7 +847,7 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                                         val zoom350m = 16.2f
                                         val nuevoZoom = if (actual.zoom > zoom350m) actual.zoom else zoom350m
                                         scope.launch {
-                                            vm.cameraPositionState.animate(
+                                            vm.cameraPositionState.animarCamara(
                                                 com.google.android.gms.maps.CameraUpdateFactory.newLatLngZoom(
                                                     actual.target, nuevoZoom
                                                 )
@@ -874,15 +877,23 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
                                 .clickable {
                                     // El toque manda: no repetir después el acercamiento automático.
                                     enfoqueCancelado = vm.enfoqueItinerarioTick
-                                    if (!autorizadoGPS) permisosUbicacion.launchMultiplePermissionRequest()
-                                    else vm.recenterOnUser()
+                                    LocationService.refrescarEstadoAutorizacion()
+                                    if (LocationService.estaAutorizado) vm.recenterOnUser()
+                                    else permisosUbicacion.launchMultiplePermissionRequest()
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
+                            if (vm.buscandoUbicacion) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp).semantics {
+                                        contentDescription = L.t("Buscando tu ubicación…", "Finding your location…")
+                                    },
+                                    color = AcentoInterfaz, strokeWidth = 2.dp
+                                )
+                            } else Icon(
                                 if (autorizadoGPS) Icons.Filled.NearMe else Icons.Filled.LocationOff,
                                 contentDescription = L.t("Centrar en mi ubicación", "Center on my location"),
-                                tint = if (autorizadoGPS && vm.userRealCoordinate != null) AcentoInterfaz else OnSurfaceVariant,
+                                tint = if (autorizadoGPS && hayUbicacion) AcentoInterfaz else OnSurfaceVariant,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -892,25 +903,11 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
 
             // Bottom panel: colapsable a solo el icono de bus (Fase 5, iOS
             // idem); durante la colocación del marcador se retira.
-            if (!viajeActivo && !modoColocarMarcador && vm.mostrandoGuia) {
+            if (!viajeActivo && !modoColocarMarcador && conDestino) {
                 // Con la guía, los controles quedan sobre el borde inferior (iOS: 56 pt).
                 Spacer(Modifier.navigationBarsPadding().height(24.dp))
             } else if (!viajeActivo && !modoColocarMarcador) {
-                Box(Modifier.onSizeChanged { altoPanelInferior = with(densidadPantalla) { it.height.toDp() } }) {
-                BottomPanel(
-                    cargando = vm.cargandoCatalogo,
-                    fallo = vm.errorCatalogo,
-                    onReintentar = vm::reintentarCatalogo,
-                    buses = vm.busesDelPanel,
-                    hayLineas = vm.rutasCercanas.isNotEmpty(),
-                    fuenteReal = vm.fuenteFlota == FuenteFlota.REAL,
-                    problema = vm.problemaFlota,
-                    utpPendiente = TransporteApp.rutasUTPPendientes,
-                    colapsado = false,
-                    onAlternarColapso = {},
-                    onSeleccionarBus = { vm.seleccionarBus(it) }
-                )
-                }
+                PanelFlota(vm)
                 if (navVisible) Spacer(modifier = Modifier.height(altoBarraInferior))
                 else Spacer(Modifier.navigationBarsPadding())
             } else if (viajeActivo) {
@@ -1040,12 +1037,11 @@ fun MapaScreen(router: AppRouter, vm: MapaViewModel = viewModel()) {
     if (mostrarLeyenda) MapaLeyendaSheet(vm) { mostrarLeyenda = false }
     if (mostrarBuscarDestino) BuscarDestinoSheet(vm) { mostrarBuscarDestino = false }
     negocioSeleccionado?.let { negocio ->
-        com.example.rutautpnative.ui.screens.NegocioDetalleSheet(negocio,
-            ubicacionUsuario ?: LatLng(negocio.latitud, negocio.longitud)) { negocioSeleccionado = null }
+        com.example.rutautpnative.ui.screens.NegocioDetalleSheet(negocio) { negocioSeleccionado = null }
     }
-    localSeleccionado?.let { local -> AlertDialog(onDismissRequest = { localSeleccionado = null }, title = { Text(local.nombre) },
-        text = { Column { Text(local.direccion); Text(L.t("Lugar de Google Maps", "Google Maps place"), style = BodyXs, color = OnSurfaceVariant) } },
-        confirmButton = { TextButton(onClick = { localSeleccionado = null }) { Text(L.t("Cerrar", "Close")) } }) }
+    localSeleccionado?.let { local ->
+        FichaLocalRuta(local) { localSeleccionado = null }
+    }
 
     if (showReportarSheet) {
         com.example.rutautpnative.ui.components.ReportarIncidenteSheet(
@@ -1253,7 +1249,7 @@ private val MARGEN_CONTROLES_GUIA = 110.dp
 private fun Modifier.ordenBotonMenu(): Modifier = semantics(mergeDescendants = true) { traversalIndex = -1f }
 
 // Panel de busqueda (MapSearchPanel de iOS): barra que abre la hoja de
-// búsqueda y destinos rápidos. Sin red busca entre paraderos y guardados.
+// búsqueda y destinos rápidos. El índice local funciona también sin conexión.
 @Composable
 private fun SearchPanel(
     vm: MapaViewModel,
@@ -1262,8 +1258,7 @@ private fun SearchPanel(
     modifier: Modifier = Modifier
 ) {
     val offline = com.example.rutautpnative.data.ConectividadService.soloDatosLocales
-    val guia = if (offline) L.t("Paradero o lugar guardado", "Stop or saved place") else L.t("¿A dónde vas hoy?", "Where to today?")
-    val texto = vm.destinoSeleccionado?.label
+    val guia = L.t("¿A dónde vas hoy?", "Where to today?")
     Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = AppSurface.copy(alpha = .94f)),
         border = androidx.compose.foundation.BorderStroke(0.5.dp, OutlineVariant.copy(alpha = .30f)),
         elevation = CardDefaults.cardElevation(2.dp), modifier = modifier) {
@@ -1275,15 +1270,11 @@ private fun SearchPanel(
                     .semantics(mergeDescendants = true) {
                         role = Role.Button
                         contentDescription = guia
-                        texto?.let { stateDescription = it }
                     },
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(if (offline) Icons.Filled.WifiOff else Icons.Filled.Search, null, tint = OnSurfaceVariant, modifier = Modifier.size(20.dp))
-                    Text(texto ?: guia, style = BodyMd, color = if (texto == null) OnSurfaceVariant else OnSurface,
+                    Text(guia, style = BodyMd, color = OnSurfaceVariant,
                         maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                }
-                if (texto != null) IconButton(onClick = { vm.limpiar(); onSearch() }, modifier = Modifier.size(44.dp)) {
-                    Icon(Icons.Filled.Cancel, L.t("Borrar destino y ruta", "Clear destination and route"), tint = OnSurfaceVariant.copy(alpha = .5f))
                 }
             }
             // Destinos rápidos
@@ -1308,7 +1299,6 @@ private fun SearchPanel(
                         }
                         DestinoChipItem(
                             destino = destino.copy(label = etiqueta),
-                            isActive = vm.destinoSeleccionado?.let { it.id == destino.id && it.lat == destino.lat && it.lon == destino.lon } == true,
                             onClick = {
                                 // Chip señable (Fase 6): con el modo activo,
                                 // tarjeta 3 s y LUEGO selecciona el destino.
@@ -1327,24 +1317,21 @@ private fun SearchPanel(
         }
     }
 
-/** Destino rápido (chip de MapSearchPanel en iOS): cápsula con check si está elegido. */
+/** Acceso rápido visible hasta que se elige un destino. */
 @Composable
-private fun DestinoChipItem(destino: DestinoChip, isActive: Boolean, onClick: () -> Unit) {
+private fun DestinoChipItem(destino: DestinoChip, onClick: () -> Unit) {
     Box(Modifier.heightIn(min = 44.dp).clickable(onClick = onClick)
         .semantics(mergeDescendants = true) {
             role = Role.Button
-            selected = isActive
         }, contentAlignment = Alignment.Center) {
         Row(
             Modifier.heightIn(min = 34.dp).clip(CircleShape)
-                .background(if (isActive) AcentoInterfaz.copy(alpha = .12f) else SurfaceContainerLow)
-                .border(0.5.dp, if (isActive) AcentoInterfaz.copy(alpha = .45f) else Color.Transparent, CircleShape)
+                .background(SurfaceContainerLow)
                 .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Icon(destino.icon, null, tint = AcentoInterfaz, modifier = Modifier.size(16.dp))
             Text(destino.label, style = BodySmMedium, color = OnSurface, maxLines = 1)
-            if (isActive) Icon(Icons.Filled.Check, null, tint = AcentoInterfaz, modifier = Modifier.size(14.dp))
         }
     }
 }
@@ -1355,9 +1342,11 @@ internal fun BottomPanel(buses: List<BusAnimado>, fuenteReal: Boolean, utpPendie
     colapsado: Boolean, onAlternarColapso: () -> Unit, onSeleccionarBus: (BusAnimado) -> Unit,
     cargando: Boolean = false, fallo: Boolean = false, onReintentar: () -> Unit = {}, problema: ProblemaFlota? = null,
     hayLineas: Boolean = true) {
-    Column(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, AppBackground.copy(alpha = .92f), AppBackground))).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val estado = estadoPanelMapa(cargando, fallo, utpPendiente, buses.isNotEmpty(), fuenteReal)
+    val compacto = estado == EstadoPanelMapa.ESPERANDO && problema == null && hayLineas
+    Column(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, AppBackground.copy(alpha = .92f), AppBackground))).padding(bottom = if (compacto) 4.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (!colapsado) {
-            when (estadoPanelMapa(cargando, fallo, utpPendiente, buses.isNotEmpty(), fuenteReal)) {
+            when (estado) {
                 EstadoPanelMapa.CARGANDO -> androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(2) { Surface(Modifier.width(180.dp).height(84.dp), shape = RoundedCornerShape(16.dp), color = SurfaceContainerLow) {
                         Box(contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp), color = AcentoInterfaz) }
@@ -1366,7 +1355,18 @@ internal fun BottomPanel(buses: List<BusAnimado>, fuenteReal: Boolean, utpPendie
                 EstadoPanelMapa.CON_BUSES -> androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(buses.size, key = { buses[it].id }) { index -> BusCard(buses[index]) { onSeleccionarBus(buses[index]) } }
                 }
-                else -> Surface(Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 92.dp), shape = RoundedCornerShape(12.dp), color = SurfaceContainerLow) {
+                else -> if (compacto) {
+                    Surface(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        shape = RoundedCornerShape(12.dp), color = SurfaceContainerLow) {
+                        Row(Modifier.heightIn(min = 44.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Filled.DirectionsBus, null, Modifier.size(18.dp), tint = OnSurfaceVariant)
+                            Text(L.t("Aún no hay posiciones recientes para estas líneas", "There are no recent positions for these lines yet"),
+                                style = BodyXs, color = OnSurfaceVariant)
+                        }
+                    }
+                } else Surface(Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 92.dp), shape = RoundedCornerShape(12.dp), color = SurfaceContainerLow) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(when {
                             fallo -> L.t("No se pudo cargar el catálogo de rutas.", "Could not load the route catalog.")
@@ -1376,7 +1376,6 @@ internal fun BottomPanel(buses: List<BusAnimado>, fuenteReal: Boolean, utpPendie
                                 L.t("Revisa los permisos de tu cuenta en Perfil → Conexión de transporte.", "Check your account permissions in Profile → Transport connection.")
                             problema == ProblemaFlota.ALMACENAMIENTO -> L.t("No se pudo verificar la información de la flota.", "Could not verify fleet information.")
                             !hayLineas -> L.t("No encontramos líneas cerca de este punto", "No lines were found near this point")
-                            fuenteReal -> L.t("Aún no hay posiciones recientes para estas líneas", "There are no recent positions for these lines yet")
                             else -> L.t("No hay transportes para mostrar.", "No transport to show.")
                         }, style = BodySm, color = OnSurfaceVariant)
                         if (fallo) OutlinedButton(onClick = onReintentar) { Text(L.t("Reintentar", "Try again")) }
@@ -1451,7 +1450,8 @@ private fun ResumenItinerario(
     }.orEmpty()
     val indice = paginas.indexOfFirst { it.optionID == itinerario?.optionID }.coerceAtLeast(0)
     val visible = paginas.getOrNull(indice)
-    val mostrarAcciones = visible != null
+    val mostrarAcciones = visible != null && !calculando
+    val revelado by animateFloatAsState(if (calculando) 0f else 1f, tween(240), label = "guia")
     val puedeConfirmar = !calculando && !comprobando && onConfirmarAbordo != null && visible != null
 
     Card(
@@ -1461,11 +1461,12 @@ private fun ResumenItinerario(
         border = androidx.compose.foundation.BorderStroke(0.5.dp, OutlineVariant.copy(alpha = .35f)),
         modifier = modifier
             .fillMaxWidth()
-            .tambaleoCaminata(caminata != null)
+            .tambaleoCaminata(!calculando && caminata != null)
             .semantics { contentDescription = L.t("Guía de la ruta", "Route guide") }
     ) {
         Column(
             Modifier
+                .weight(1f, fill = false)
                 .heightIn(max = 300.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 8.dp),
@@ -1487,16 +1488,16 @@ private fun ResumenItinerario(
                     Icon(Icons.Filled.Close, L.t("Quitar ruta", "Clear route"), tint = OnSurfaceVariant)
                 }
             }
-            Column(Modifier.padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.padding(end = 10.dp).graphicsLayer {
+                alpha = if (calculando) 1f else revelado
+            }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (calculando) Column {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = AppPrimary)
                         Text(L.t("Buscando paradero y transporte…", "Finding stop and route…"), style = BodySm)
                     }
-                    // Si la búsqueda tarda, un micro recorre la ventana hasta que llega la ruta.
                     BusEsperaRuta()
-                }
-                if (caminata != null) {
+                } else if (caminata != null) {
                     // A un paso: ni micros ni acciones de viaje, solo los negocios por si
                     // algo queda de camino.
                     CaminataDirectaResumen(caminata)
@@ -1512,22 +1513,33 @@ private fun ResumenItinerario(
                         AvisoResumen(Icons.Filled.Warning, L.t("RECORRIDO CON CAMBIOS", "ROUTE WITH CHANGES"), AppError)
                     }
                     AvisoCaminataLarga(visible)
+                    if (visible.caminataAproximada) Text(
+                        L.t("Distancia estimada en los tramos a pie sin trazo.", "Walking distances are estimated for unmapped sections."),
+                        style = BodyXs, color = OnSurfaceVariant)
                 }
-                mensaje?.let { Text(it, style = BodySm, color = OnSurfaceVariant) }
-                if (visible == null && caminata == null && opciones.isNotEmpty() && onAlternativas != null) {
+                if (!calculando && (visible?.usaRedLocal == true || caminata?.usaRedLocal == true)) {
+                    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+                    Box(Modifier.heightIn(min = 44.dp).clickable(role = Role.Button) {
+                        uri.openUri("https://www.openstreetmap.org/copyright")
+                    }, contentAlignment = Alignment.CenterStart) {
+                        Text("© OpenStreetMap contributors", style = BodyXs, color = OnSurfaceVariant)
+                    }
+                }
+                if (!calculando) mensaje?.let { Text(it, style = BodySm, color = OnSurfaceVariant) }
+                if (!calculando && visible == null && caminata == null && opciones.isNotEmpty() && onAlternativas != null) {
                     TextButton(onClick = onAlternativas, modifier = Modifier.heightIn(min = 44.dp)) {
                         Icon(Icons.AutoMirrored.Filled.FormatListBulleted, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(L.t("Ver otras rutas", "See other routes"), color = AcentoInterfaz)
                     }
                 }
-                mensajeAlternativa?.let { AvisoResumen(Icons.Filled.Warning, it, OnSurfaceVariant) }
+                if (!calculando) mensajeAlternativa?.let { AvisoResumen(Icons.Filled.Warning, it, OnSurfaceVariant) }
             }
         }
         if (mostrarAcciones) {
             // Acción principal y secundarias en una sola fila, siempre a la vista.
             Row(
-                Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp).graphicsLayer { alpha = revelado },
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1579,7 +1591,7 @@ private fun ResumenCompacto(plan: TransitPlanner.Plan, categorias: List<TransitP
         Text(textoCategorias(categorias), style = BodyXsMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
             color = OnSurfaceVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.DirectionsWalk, null, tint = OnSurfaceVariant, modifier = Modifier.size(14.dp))
+            Icon(Icons.AutoMirrored.Filled.DirectionsWalk, null, tint = OnSurfaceVariant, modifier = Modifier.size(14.dp))
             Text(textoCaminataSubida(plan) + " · " + textoTransbordos(plan), style = BodyXs, color = OnSurfaceVariant)
         }
     }
@@ -1639,7 +1651,7 @@ private fun AvisoCaminataLarga(plan: TransitPlanner.Plan) {
             kotlin.math.ceil(plan.caminataBoardMetros).toInt().toString(), plan.board.nombre)
         else -> return
     }
-    AvisoResumen(Icons.Filled.DirectionsWalk, texto, OnSurfaceVariant)
+    AvisoResumen(Icons.AutoMirrored.Filled.DirectionsWalk, texto, OnSurfaceVariant)
 }
 
 @Composable
@@ -1661,7 +1673,7 @@ private fun FilaNegociosRuta(onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Icon(Icons.Filled.LocalOffer, null, tint = AcentoInterfaz, modifier = Modifier.size(18.dp))
-        Text(L.t("Buscar negocios en ruta", "Find businesses along the route"), style = BodySm, color = AcentoInterfaz,
+        Text(L.t("Buscar más en Google Maps", "Find more on Google Maps"), style = BodySm, color = AcentoInterfaz,
             modifier = Modifier.weight(1f))
         Icon(Icons.Filled.ChevronRight, null, tint = AcentoInterfaz, modifier = Modifier.size(16.dp))
     }
@@ -1745,12 +1757,12 @@ private fun GuiaRutaSheet(
                 Text("~" + L.f("{0} min en total", "{0} min total", minutos.toString()), style = HeadlineMd, color = OnSurface)
                 Text(textoTransbordos(plan), style = BodySm, color = OnSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.DirectionsWalk, null, tint = OnSurfaceVariant, modifier = Modifier.size(16.dp))
+                    Icon(Icons.AutoMirrored.Filled.DirectionsWalk, null, tint = OnSurfaceVariant, modifier = Modifier.size(16.dp))
                     Text(textoCaminataSubida(plan), style = BodySm, color = OnSurfaceVariant)
                 }
             }
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(SurfaceContainerLow)) {
-                PasoGuia(Icons.Filled.DirectionsWalk, plan.board.nombre)
+                PasoGuia(Icons.AutoMirrored.Filled.DirectionsWalk, plan.board.nombre)
                 DivisorGuia()
                 PasoGuia(Icons.Filled.DirectionsBus, L.t("Toma la línea ", "Take line ") + plan.ruta.lineaConLetra,
                     plan.ruta.empresa + " · " + plan.ruta.precioTexto, plan.ruta.color)
@@ -1758,7 +1770,7 @@ private fun GuiaRutaSheet(
                     DivisorGuia()
                     PasoGuia(Icons.Filled.Place, L.t("Baja en ", "Get off at ") + plan.firstAlight.nombre)
                     DivisorGuia()
-                    PasoGuia(Icons.Filled.DirectionsWalk, L.t("Camina ", "Walk ") + "${kotlin.math.ceil(t.caminataMetros).toInt()} m", t.board.nombre)
+                    PasoGuia(Icons.AutoMirrored.Filled.DirectionsWalk, L.t("Camina ", "Walk ") + "${kotlin.math.ceil(t.caminataMetros).toInt()} m", t.board.nombre)
                     DivisorGuia()
                     PasoGuia(Icons.Filled.DirectionsBus, L.t("Luego toma ", "Then take ") + t.ruta.lineaConLetra,
                         t.ruta.empresa + " · " + t.ruta.precioTexto, t.ruta.color)
@@ -2127,25 +2139,37 @@ internal fun BusCard(bus: BusAnimado, onClick: () -> Unit) {
 // Panel de reporte: unificado en ui/components/ReportarIncidenteSheet.kt (L10).
 // Etiqueta del tipo de reporte: unificada en TipoReporte.etiqueta (Models.kt).
 
-/// Dibuja el punto GPS encima de los marcadores. La posición se calcula en la
-/// fase de diseño, así que mover, acercar o alejar el mapa solo lo recoloca.
-/// Fuera del área visible se oculta.
+// La posición de los vehículos cambia con más frecuencia que la cabecera,
+// los controles y el mapa. Sus lecturas se limitan a este panel.
 @Composable
-private fun MarcadorUsuarioProyectado(camara: com.google.maps.android.compose.CameraPositionState, posicion: LatLng, modifier: Modifier) {
-    val etiqueta = L.t("Mi ubicación", "My location")
-    Box(modifier) {
-        Box(
-            Modifier
-                .semantics { contentDescription = etiqueta }
-                .layout { medible, restricciones ->
-                    val pieza = medible.measure(restricciones.copy(minWidth = 0, minHeight = 0))
-                    layout(0, 0) {
-                        camara.position // se vuelve a colocar con cada movimiento de la cámara
-                        val punto = camara.projection?.toScreenLocation(posicion)
-                        if (punto != null && punto.x in 0..restricciones.maxWidth && punto.y in 0..restricciones.maxHeight)
-                            pieza.place(punto.x - pieza.width / 2, punto.y - pieza.height / 2)
-                    }
-                }
-        ) { PulsingUserMarker() }
+private fun PanelFlota(vm: MapaViewModel) {
+    // Las coordenadas no se muestran en las tarjetas. Al tocar una se
+    // recupera el vehículo actual, incluso si acaba de cambiar de rumbo.
+    val tarjetas by produceState(remember(vm) { vm.busesDelPanel }, vm) {
+        snapshotFlow { vm.busesDelPanel }.distinctUntilChanged(::mismasTarjetas)
+            .collect { value = it }
     }
+    BottomPanel(
+        cargando = vm.cargandoCatalogo,
+        fallo = vm.errorCatalogo,
+        onReintentar = vm::reintentarCatalogo,
+        buses = tarjetas,
+        hayLineas = vm.rutasCercanas.isNotEmpty(),
+        fuenteReal = vm.fuenteFlota == FuenteFlota.REAL,
+        problema = vm.problemaFlota,
+        utpPendiente = TransporteApp.rutasUTPPendientes,
+        colapsado = false,
+        onAlternarColapso = {},
+        onSeleccionarBus = { bus -> vm.busesAnimados.firstOrNull { it.id == bus.id }?.let(vm::seleccionarBus) }
+    )
 }
+
+internal fun mismasTarjetas(a: List<BusAnimado>, b: List<BusAnimado>): Boolean =
+    a.size == b.size && a.indices.all { i ->
+        val uno = a[i]
+        val otro = b[i]
+        uno.id == otro.id && uno.linea == otro.linea && uno.rutaId == otro.rutaId &&
+            uno.empresa == otro.empresa && uno.tipo == otro.tipo && uno.variante == otro.variante &&
+            uno.color == otro.color && uno.minutosLlegada == otro.minutosLlegada &&
+            uno.fuente == otro.fuente && uno.ocupacionRecibida == otro.ocupacionRecibida
+    }

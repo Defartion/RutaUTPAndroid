@@ -1,9 +1,13 @@
 package com.example.rutautpnative.ui.screens
 
+import com.example.rutautpnative.ui.components.animarCamara
+import com.example.rutautpnative.ui.components.TemaMapa
 import com.example.rutautpnative.ui.components.mapaDespuesDeControles
 import com.example.rutautpnative.ui.components.ordenAccesiblePantalla
 
 import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,6 +17,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -33,15 +38,14 @@ import com.example.rutautpnative.data.gtfs.GTFSRepository
 import com.example.rutautpnative.data.gtfs.ParaderoGTFS
 import com.example.rutautpnative.data.gtfs.ParaderosIluminados
 import com.example.rutautpnative.data.gtfs.RutaGTFS
+import com.example.rutautpnative.data.gtfs.TransporteApp
 import com.example.rutautpnative.data.ubicacion.UbicacionUnaVez
 import com.example.rutautpnative.model.CategoriaLugar
 import com.example.rutautpnative.model.LugarGuardado
 import com.example.rutautpnative.ui.idioma.L
 import com.example.rutautpnative.ui.screens.mapa.MarcadorUTP
 import com.example.rutautpnative.ui.theme.*
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.isGranted
-import com.google.accompanist.permissions.rememberPermissionState
+import com.example.rutautpnative.data.ubicacion.LocationService
 import com.google.android.gms.maps.model.Dash
 import com.google.android.gms.maps.model.Gap
 import com.google.android.gms.maps.CameraUpdateFactory
@@ -49,9 +53,9 @@ import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
 import com.google.maps.android.compose.*
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -62,67 +66,54 @@ private val ColorCaminata = Secondary
 
 //----Paraderos iluminados (pantalla)----
 // Mapa + búsqueda/filtro de radio + "cerca de mí" + carrusel + distancia real a pie.
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun ParaderosIluminadosScreen(rutas: List<RutaGTFS>, router: com.example.rutautpnative.navigation.AppRouter? = null, onCerrar: () -> Unit) {
     val context = LocalContext.current
-    val paraderos = remember(rutas) { rutas.flatMap { it.paraderos }.distinctBy { it.id } }
 
     var ubicacionUsuario by remember { mutableStateOf<LatLng?>(null) }
     var locating by remember { mutableStateOf(false) }
     var locationMessage by remember { mutableStateOf<String?>(null) }
 
-    // La ancla (por defecto UTP, o la ubicación real del usuario si hay permiso+señal)
-    val anchor: LatLng = ubicacionUsuario ?: com.example.rutautpnative.data.gtfs.TransporteApp.referenciaInicio
-
-    val distancias = remember(paraderos, anchor) {
-        paraderos.associate { it.id to GTFSRepository.distanciaMetros(it.coordinate, anchor) }
-    }
-    val lineasPorParadero by produceState<Map<String, List<String>>>(emptyMap(), paraderos, rutas) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { paraderos.associate { p -> p.id to lineasDe(p, rutas) } }
-    }
+    val anchor = ubicacionUsuario ?: TransporteApp.referenciaInicio
 
     var query by remember { mutableStateOf("") }
-    var radioMetros by remember { mutableStateOf(0) }
-
-    val paraderosVisibles = remember(paraderos, query, radioMetros, anchor) {
-        paraderos.filter { p ->
-            (query.isEmpty() || p.nombre.contains(query, ignoreCase = true)) &&
-                (radioMetros == 0 || GTFSRepository.distanciaMetros(p.coordinate, anchor) <= radioMetros)
-        }.sortedWith { a, b ->
-            val da = GTFSRepository.distanciaMetros(a.coordinate, anchor)
-            val db = GTFSRepository.distanciaMetros(b.coordinate, anchor)
-            if (abs(da - db) < 0.1) a.id.compareTo(b.id) else da.compareTo(db)
+    var radioMetros by remember { mutableIntStateOf(0) }
+    var selectedId by remember { mutableStateOf<String?>(null) }
+    var seleccionarCercano by remember { mutableStateOf(false) }
+    val catalogo by produceState<ParaderosIluminados.Catalogo?>(null, rutas, anchor) {
+        value = withContext(Dispatchers.Default) { ParaderosIluminados.Catalogo(rutas, anchor) }
+    }
+    val resultados by produceState<List<ParaderoGTFS>?>(null, catalogo, query, radioMetros) {
+        val actual = catalogo ?: return@produceState
+        val texto = query
+        val radio = radioMetros
+        val filtrados = withContext(Dispatchers.Default) { actual.visibles(texto, radio) }
+        value = filtrados
+        if (seleccionarCercano) {
+            selectedId = filtrados.firstOrNull()?.id
+            seleccionarCercano = false
+        } else if (filtrados.none { it.id == selectedId }) {
+            selectedId = null
         }
     }
-
-    var selectedId by remember { mutableStateOf<String?>(null) }
+    val paraderosVisibles = resultados.orEmpty()
+    val elegido = paraderosVisibles.firstOrNull { it.id == selectedId }
     // Suscripcion REACTIVA a LugaresStore (antes: snapshot unico con cargar()
     // que podia pisar lugares guardados por el usuario en la pestaña Guardado
     // mientras esta pantalla estaba abierta).
-    val guardados by LugaresStore.observar().collectAsState(initial = emptyList())
+    val guardados by remember { LugaresStore.observar() }.collectAsState(initial = emptyList())
 
     // Caminata a pie (Directions API)
-    var walkingLoading by remember { mutableStateOf(false) }
     var walkingLine by remember { mutableStateOf<List<LatLng>?>(null) }
     var walkingDistance by remember { mutableStateOf<Int?>(null) }
     var walkingMessage by remember { mutableStateOf<String?>(null) }
-    var walkingJob by remember { mutableStateOf<Job?>(null) }
 
     val scope = rememberCoroutineScope()
     val cameraState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(anchor, 13f)
     }
-    var mapaListo by remember { mutableStateOf(false) }
-    val marcadoresVisibles = remember(paraderosVisibles, cameraState.position, selectedId, mapaListo) {
-        val limites = if (mapaListo) cameraState.projection?.visibleRegion?.latLngBounds else null
-        val cercanos = paraderosVisibles.filter { limites?.contains(it.coordinate) != false }.take(250)
-        val elegido = paraderosVisibles.firstOrNull { it.id == selectedId }
-        if (elegido != null && cercanos.none { it.id == elegido.id }) cercanos + elegido else cercanos
-    }
     val pagerState = rememberPagerState(pageCount = { maxOf(1, paraderosVisibles.size) })
-
-    val locationPermission = rememberPermissionState(Manifest.permission.ACCESS_FINE_LOCATION)
 
     fun limpiarFiltro() {
         query = ""
@@ -134,7 +125,11 @@ fun ParaderosIluminadosScreen(rutas: List<RutaGTFS>, router: com.example.rutautp
     fun localizar() {
         UbicacionUnaVez.solicitar(context, scope, timeoutMs = 12_000) { punto ->
             if (punto != null) {
-                ubicacionUsuario = punto
+                if (ubicacionUsuario == punto) selectedId = paraderosVisibles.firstOrNull()?.id
+                else {
+                    seleccionarCercano = true
+                    ubicacionUsuario = punto
+                }
             } else {
                 locationMessage = L.t("No recibimos señal GPS. Inténtalo de nuevo.", "We couldn't get a GPS signal. Try again.")
             }
@@ -165,60 +160,47 @@ fun ParaderosIluminadosScreen(rutas: List<RutaGTFS>, router: com.example.rutautp
         scope.launch { LugaresStore.guardar(nueva) }
     }
 
-    LaunchedEffect(locationPermission.status) {
-        if (!locating) return@LaunchedEffect
-        if (locationPermission.status.isGranted) {
-            localizar()
-        } else {
+    val permiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permisos ->
+        LocationService.refrescarEstadoAutorizacion()
+        if (permisos.values.any { it }) localizar()
+        else {
             locating = false
             locationMessage = L.t("Activa Ubicación en Ajustes para calcular distancias desde tu posición.", "Enable Location in Settings to calculate distances from your position.")
         }
     }
 
-    // Al seleccionar un paradero: mueve carrusel+ cámara y calcula la caminata.
-    LaunchedEffect(selectedId) {
-        val id = selectedId ?: return@LaunchedEffect
-        val paradero = paraderosVisibles.firstOrNull { p -> p.id == id } ?: return@LaunchedEffect
-
-        // Carrusel: selecciona la tarjeta
-        val idx = paraderosVisibles.indexOfFirst { it.id == id }
-        if (idx >= 0 && pagerState.currentPage != idx) {
-            pagerState.animateScrollToPage(idx)
-        }
-
-        // Caminata
-        val anchorActual = anchor
-        val destino = paradero.coordinate
-        walkingJob?.cancel()
-        walkingLoading = true
-        walkingMessage = null
-        walkingLine = null
-        walkingDistance = null
-        walkingJob = scope.launch {
-            val resultado = DirectionsService.rutaPeatonal(origen = anchorActual, destino = destino)
-            if (!isActive) return@launch
-            walkingLoading = false
-            when (resultado) {
-                is DirectionsService.Resultado.Exito -> {
-                    walkingLine = resultado.puntos
-                    walkingDistance = resultado.distanciaMetros
-                    val bounds = LatLngBounds.Builder().apply {
-                        resultado.puntos.forEach { include(it) }
-                        include(anchorActual)
-                    }.build()
-                    cameraState.animate(CameraUpdateFactory.newLatLngBounds(bounds, 120))
-                }
-                else -> {
-                    walkingMessage = L.t("No se pudo calcular la caminata. Revisa tu conexión.", "Couldn't calculate the walking route. Check your connection.")
-                }
-            }
+    LaunchedEffect(paraderosVisibles) {
+        if (paraderosVisibles.isNotEmpty()) {
+            pagerState.scrollToPage(paraderosVisibles.indexOfFirst { it.id == selectedId }.coerceAtLeast(0))
         }
     }
 
-    // Cuando la ubicación real llega, se reposiciona la ancla y se muestra el pin cerca.
-    LaunchedEffect(ubicacionUsuario) {
-        if (ubicacionUsuario != null && paraderosVisibles.isNotEmpty()) {
-            selectedId = paraderosVisibles.first().id
+    // Al cambiar de paradero o referencia se cancela la caminata anterior.
+    LaunchedEffect(elegido, anchor) {
+        walkingMessage = null
+        walkingLine = null
+        walkingDistance = null
+        val paradero = elegido ?: return@LaunchedEffect
+        val idx = paraderosVisibles.indexOfFirst { it.id == paradero.id }
+        if (idx >= 0 && pagerState.currentPage != idx) pagerState.animateScrollToPage(idx)
+        val destino = paradero.coordinate
+        when (val resultado = DirectionsService.rutaPeatonal(origen = anchor, destino = destino)) {
+            is DirectionsService.Resultado.Exito -> {
+                walkingLine = resultado.puntos
+                walkingDistance = resultado.distanciaMetros
+                val bounds = LatLngBounds.Builder().apply {
+                    resultado.puntos.forEach { include(it) }
+                    include(anchor)
+                }.build()
+                cameraState.animarCamara(CameraUpdateFactory.newLatLngBounds(bounds, 120))
+            }
+            else -> {
+                // La ubicación y la distancia directa siguen disponibles sin Directions.
+                if (resultado != DirectionsService.Resultado.SinConfiguracion) {
+                    walkingMessage = L.t("No se pudo calcular la caminata. Revisa tu conexión.", "Couldn't calculate the walking route. Check your connection.")
+                }
+                cameraState.animarCamara(CameraUpdateFactory.newLatLngZoom(destino, 16f))
+            }
         }
     }
 
@@ -237,7 +219,6 @@ fun ParaderosIluminadosScreen(rutas: List<RutaGTFS>, router: com.example.rutautp
             GoogleMap(
                 modifier = Modifier.fillMaxSize().mapaDespuesDeControles(),
                 cameraPositionState = cameraState,
-                onMapLoaded = { mapaListo = true },
                 uiSettings = MapUiSettings(
                     compassEnabled = false,
                     mapToolbarEnabled = false,
@@ -245,45 +226,56 @@ fun ParaderosIluminadosScreen(rutas: List<RutaGTFS>, router: com.example.rutautp
                     myLocationButtonEnabled = false
                 )
             ) {
+                TemaMapa()
                 MarkerComposable(
-                    state = MarkerState(position = anchor),
-                    title = if (ubicacionUsuario != null) "Mi ubicación" else "UTP Trujillo"
+                    keys = arrayOf<Any>(ubicacionUsuario != null),
+                    state = remember(anchor) { MarkerState(position = anchor) },
+                    title = when {
+                        ubicacionUsuario != null -> L.t("Mi ubicación", "My location")
+                        TransporteApp.utpComoReferencia -> "UTP Trujillo"
+                        else -> TransporteApp.sedeVisible?.nombre ?: "Trujillo"
+                    }
                 ) {
                     if (ubicacionUsuario != null) {
                         Box(modifier = Modifier.size(20.dp).clip(CircleShape).background(Color(0xFF1A73E8)))
-                    } else {
+                    } else if (TransporteApp.utpComoReferencia) {
                         MarcadorUTP()
+                    } else {
+                        Icon(Icons.Filled.Place, null, tint = AppPrimary, modifier = Modifier.size(32.dp))
                     }
                 }
-                marcadoresVisibles.forEach { paradero ->
-                    val seleccionado = paradero.id == selectedId
-                    val esGuardado = guardados.any { g ->
-                        g.coincideCon(paradero.nombre, paradero.lat, paradero.lon)
-                    }
-                    MarkerComposable(
-                        state = MarkerState(position = paradero.coordinate),
-                        title = paradero.nombre,
-                        onClick = { _ -> selectedId = paradero.id; true }
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(if (seleccionado) 40.dp else 30.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    when {
-                                        seleccionado -> AppPrimary
-                                        esGuardado -> Tertiary
-                                        else -> SecondaryContainer
-                                    }
-                                ),
-                            contentAlignment = Alignment.Center
+                paraderosVisibles.forEach { paradero ->
+                    key(paradero.id) {
+                        val seleccionado = paradero.id == selectedId
+                        val esGuardado = guardados.any { g ->
+                            g.coincideCon(paradero.nombre, paradero.lat, paradero.lon)
+                        }
+                        MarkerComposable(
+                            keys = arrayOf<Any>(seleccionado, esGuardado),
+                            state = remember(paradero) { MarkerState(position = paradero.coordinate) },
+                            title = paradero.nombre,
+                            onClick = { _ -> selectedId = paradero.id; true }
                         ) {
-                            Icon(
-                                if (esGuardado) Icons.Filled.Bookmark else Icons.Filled.DirectionsBus,
-                                null,
-                                tint = if (seleccionado || esGuardado) Color.White else OnSecondaryContainer,
-                                modifier = Modifier.size(if (seleccionado) 20.dp else 16.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(if (seleccionado) 40.dp else 30.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        when {
+                                            seleccionado -> AppPrimary
+                                            esGuardado -> Tertiary
+                                            else -> SecondaryContainer
+                                        }
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    if (esGuardado) Icons.Filled.Bookmark else Icons.Filled.DirectionsBus,
+                                    null,
+                                    tint = if (seleccionado || esGuardado) Color.White else OnSecondaryContainer,
+                                    modifier = Modifier.size(if (seleccionado) 20.dp else 16.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -313,7 +305,7 @@ fun ParaderosIluminadosScreen(rutas: List<RutaGTFS>, router: com.example.rutautp
                     modifier = Modifier.size(42.dp).clip(CircleShape).background(AppSurface.copy(alpha = 0.92f)).clickable { onCerrar() },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Filled.ArrowBack, null, tint = OnSurface, modifier = Modifier.size(20.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = OnSurface, modifier = Modifier.size(20.dp))
                 }
                 Spacer(Modifier.width(10.dp))
                 Column {
@@ -329,12 +321,10 @@ fun ParaderosIluminadosScreen(rutas: List<RutaGTFS>, router: com.example.rutautp
                         .clickable {
                             if (!locating) {
                                 locationMessage = null
-                                if (locationPermission.status.isGranted) {
-                                    locating = true
-                                    localizar()
-                                } else {
-                                    locationPermission.launchPermissionRequest()
-                                }
+                                locating = true
+                                LocationService.refrescarEstadoAutorizacion()
+                                if (LocationService.estaAutorizado) localizar()
+                                else permiso.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
                             }
                         },
                     contentAlignment = Alignment.Center
@@ -401,32 +391,30 @@ fun ParaderosIluminadosScreen(rutas: List<RutaGTFS>, router: com.example.rutautp
                             modifier = Modifier.clip(CircleShape).background(AcentoInterfaz.copy(alpha = .12f)).padding(horizontal = 8.dp, vertical = 4.dp))
                         Spacer(Modifier.width(8.dp))
                         // Referencia de las distancias, con las mismas frases de iOS.
-                        val transporte = com.example.rutautpnative.data.gtfs.TransporteApp
                         Text(
                             when {
                                 ubicacionUsuario != null -> L.t("Cerca de ti", "Near you")
-                                transporte.busesUTPActivos -> L.t("Desde el campus UTP", "From the UTP campus")
-                                transporte.sedeVisible == null -> L.t("Desde el centro", "From downtown")
+                                TransporteApp.utpComoReferencia -> L.t("Desde el campus UTP", "From the UTP campus")
+                                TransporteApp.sedeVisible == null -> L.t("Desde el centro", "From downtown")
                                 else -> L.t("Desde tu sede", "From your workplace")
                             },
                             style = BodyXs, color = OnSurfaceVariant, maxLines = 1
                         )
                         Spacer(Modifier.weight(1f))
                         // Botón de guardar el paradero actualmente seleccionado
-                        if (selectedId != null) {
+                        if (elegido != null) {
                             Box(
                                 modifier = Modifier
                                     .size(32.dp)
                                     .clip(CircleShape)
                                     .background(TertiaryContainer)
                                     .clickable {
-                                        paraderos.firstOrNull { it.id == selectedId }?.let { alternarGuardado(it) }
+                                        alternarGuardado(elegido)
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                val guardadoSel = paraderos.firstOrNull { it.id == selectedId }
-                                val yaGuardado = guardadoSel != null && guardados.any { g ->
-                                    g.coincideCon(guardadoSel.nombre, guardadoSel.lat, guardadoSel.lon)
+                                val yaGuardado = guardados.any { g ->
+                                    g.coincideCon(elegido.nombre, elegido.lat, elegido.lon)
                                 }
                                 Icon(
                                     if (yaGuardado) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
@@ -454,7 +442,9 @@ fun ParaderosIluminadosScreen(rutas: List<RutaGTFS>, router: com.example.rutautp
                         )
                     }
                     Spacer(Modifier.height(10.dp))
-                    if (paraderosVisibles.isEmpty()) {
+                    if (resultados == null) {
+                        Text(L.t("Cargando paraderos…", "Loading stops…"), style = BodyMdMedium, color = OnSurface, modifier = Modifier.padding(20.dp))
+                    } else if (paraderosVisibles.isEmpty()) {
                         Column(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
@@ -468,10 +458,19 @@ fun ParaderosIluminadosScreen(rutas: List<RutaGTFS>, router: com.example.rutautp
                     } else {
                         HorizontalPager(state = pagerState, modifier = Modifier.height(130.dp)) { page ->
                             paraderosVisibles.getOrNull(page)?.let { paradero ->
+                                // El carrusel solo resuelve líneas para las tarjetas que compone.
+                                val lineas by key(paradero.id) {
+                                    produceState<List<String>>(emptyList(), paradero, rutas) {
+                                        value = withContext(Dispatchers.Default) { lineasDe(paradero, rutas) }
+                                    }
+                                }
+                                val caminata = walkingDistance.takeIf { paradero.id == selectedId }
                                 ParaderoCard(
                                     paradero = paradero,
-                                    distancia = if (paradero.id == selectedId && walkingDistance != null) walkingDistance?.toDouble() ?: 0.0 else distancias[paradero.id] ?: 0.0,
-                                    lineas = lineasPorParadero[paradero.id] ?: emptyList(),
+                                    distancia = caminata ?: (catalogo?.distancias?.get(paradero.id)
+                                        ?: GTFSRepository.distanciaMetros(anchor, paradero.coordinate)).roundToInt(),
+                                    enLineaRecta = caminata == null,
+                                    lineas = lineas,
                                     seleccionado = paradero.id == selectedId,
                                     esGuardado = guardados.any { g -> g.coincideCon(paradero.nombre, paradero.lat, paradero.lon) },
                                     onClick = { selectedId = paradero.id },
@@ -499,18 +498,21 @@ fun ParaderosIluminadosScreen(rutas: List<RutaGTFS>, router: com.example.rutautp
     }
 }
 
-private fun lineasDe(paradero: ParaderoGTFS, rutas: List<RutaGTFS>): List<String> =
-    rutas.filter { ruta ->
+private fun lineasDe(paradero: ParaderoGTFS, rutas: List<RutaGTFS>): List<String> {
+    val punto = paradero.coordinate
+    return rutas.filter { ruta ->
         ruta.paraderos.any { p ->
             p.id == paradero.id ||
-                GTFSRepository.distanciaMetros(p.coordinate, paradero.coordinate) < 20.0
+                (abs(p.lat - paradero.lat) < 0.0002 && GTFSRepository.distanciaMetros(p.coordinate, punto) < 20.0)
         }
-    }.map { it.linea }
+    }.map { it.linea }.distinct()
+}
 
 @Composable
 private fun ParaderoCard(
     paradero: ParaderoGTFS,
-    distancia: Double,
+    distancia: Int,
+    enLineaRecta: Boolean,
     lineas: List<String>,
     seleccionado: Boolean,
     esGuardado: Boolean,
@@ -536,7 +538,8 @@ private fun ParaderoCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(paradero.nombre, style = BodyMdMedium, color = OnSurface, maxLines = 1)
                 Spacer(Modifier.height(2.dp))
-                Text("${distancia.roundToInt()} m", style = BodySm, color = OnSurfaceVariant)
+                Text(if (enLineaRecta) L.f("{0} m en línea recta", "{0} m straight-line distance", distancia.toString()) else "$distancia m",
+                    style = BodySm, color = OnSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
                 // Chips de lineas: estilo plano SIN monospace ni letterSpacing
                 // (LabelCapsSm con 2.4sp de spacing + JetBrainsMono desbordaba

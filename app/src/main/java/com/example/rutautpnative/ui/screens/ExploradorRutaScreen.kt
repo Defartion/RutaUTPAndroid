@@ -1,5 +1,7 @@
 package com.example.rutautpnative.ui.screens
 
+import com.example.rutautpnative.ui.components.animarCamara
+import com.example.rutautpnative.ui.components.TemaMapa
 import com.example.rutautpnative.ui.components.mapaDespuesDeControles
 import com.example.rutautpnative.ui.components.ordenAccesiblePantalla
 
@@ -81,7 +83,7 @@ fun ExploradorRutaScreen(ruta: RutaGTFS, onCerrar: () -> Unit) {
             try {
                 LocationService.refrescarEstadoAutorizacion()
                 val pos = withTimeout(10_000) { LocationService.currentLocation().first() }
-                camera.animate(CameraUpdateFactory.newLatLngZoom(LatLng(pos.latitude, pos.longitude), 16f))
+                camera.animarCamara(CameraUpdateFactory.newLatLngZoom(LatLng(pos.latitude, pos.longitude), 16f))
                 siguiendo = true
             } catch (e: TimeoutCancellationException) { error = true }
               catch (e: CancellationException) { throw e }
@@ -97,14 +99,14 @@ fun ExploradorRutaScreen(ruta: RutaGTFS, onCerrar: () -> Unit) {
         solicitud?.cancel(); siguiendo = false
         if (!mapaListo || puntos.isEmpty()) return
         scope.launch {
-            if (puntos.distinct().size == 1) camera.animate(CameraUpdateFactory.newLatLngZoom(puntos.first(), 15f))
-            else camera.animate(CameraUpdateFactory.newLatLngBounds(LatLngBounds.Builder().apply { puntos.forEach(::include) }.build(), 36))
+            if (puntos.distinct().size == 1) camera.animarCamara(CameraUpdateFactory.newLatLngZoom(puntos.first(), 15f))
+            else camera.animarCamara(CameraUpdateFactory.newLatLngBounds(LatLngBounds.Builder().apply { puntos.forEach(::include) }.build(), 36))
         }
     }
     LaunchedEffect(mapaListo, ruta.id) { if (mapaListo) encuadrar() }
     LaunchedEffect(siguiendo) {
         if (siguiendo) LocationService.currentLocation().collect { posicion ->
-            camera.animate(CameraUpdateFactory.newLatLng(LatLng(posicion.latitude, posicion.longitude)))
+            camera.animarCamara(CameraUpdateFactory.newLatLng(LatLng(posicion.latitude, posicion.longitude)))
         }
     }
     LaunchedEffect(camera) {
@@ -124,6 +126,7 @@ fun ExploradorRutaScreen(ruta: RutaGTFS, onCerrar: () -> Unit) {
                 contentPadding = PaddingValues(top = 100.dp, start = 24.dp, end = 24.dp, bottom = alturaPanel + 76.dp),
                 properties = MapProperties(isMyLocationEnabled = permiso),
                 uiSettings = MapUiSettings(compassEnabled = false, mapToolbarEnabled = false, zoomControlsEnabled = false, myLocationButtonEnabled = false)) {
+                TemaMapa()
                 if (trazado.size >= 2) Polyline(trazado, color = ruta.color, width = 9f)
                 paraderosVisibles.forEachIndexed { index, paradero ->
                     MarkerComposable(state = MarkerState(paradero.coordinate), title = if (index == 0) L.t("Inicio del recorrido", "Route start") else nombreParaderoVisible(paradero.nombre), snippet = if (index == 0) nombreParaderoVisible(paradero.nombre) else null) {

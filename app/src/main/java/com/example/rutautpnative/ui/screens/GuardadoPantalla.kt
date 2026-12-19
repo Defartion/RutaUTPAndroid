@@ -45,9 +45,7 @@ fun GuardadoScreen(router: AppRouter, viewModel: GuardadoViewModel = viewModel()
     var linea by remember { mutableStateOf<RutaGTFS?>(null) }
     var explorar by remember { mutableStateOf<RutaGTFS?>(null) }
     var paraderosMapa by remember { mutableStateOf(false) }
-    val paraderos = remember(catalogo) { catalogo.flatMap { it.paraderos }.distinctBy { it.id } }
-    val guardadosParadero = remember(lugares, paraderos) { lugares.filter { it.esParaderoGuardadoEn(paraderos) } }
-    val guardadosLugar = remember(lugares, guardadosParadero) { lugares.filter { lugar -> guardadosParadero.none { it.id == lugar.id } } }
+    val (guardadosParadero, guardadosLugar) = viewModel.gruposGuardados.collectAsState().value
     LaunchedEffect(router.lugarGuardadoPendiente, lugares) {
         lugares.firstOrNull { it.id == router.lugarGuardadoPendiente }?.let { seleccionado = it; tab = 0; router.lugarGuardadoPendiente = null }
     }
@@ -227,14 +225,14 @@ private fun AvisoRecuperacion(mensaje: String, modifier: Modifier = Modifier.fil
 /** Deslizar a la izquierda muestra «Eliminar», como en iOS; TalkBack lo ofrece como acción. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FilaQuitable(enabled: Boolean, onQuitar: () -> Unit, contenido: @Composable () -> Unit) {
+internal fun FilaQuitable(enabled: Boolean, onQuitar: () -> Unit, accion: String = L.t("Eliminar", "Delete"), contenido: @Composable () -> Unit) {
     if (!enabled) { contenido(); return }
     val estado = rememberSwipeToDismissBoxState(confirmValueChange = { valor ->
         if (valor == SwipeToDismissBoxValue.EndToStart) { AppHaptics.impacto(); onQuitar() }
         false
     })
     SwipeToDismissBox(estado, enableDismissFromStartToEnd = false,
-        modifier = Modifier.semantics { customActions = listOf(CustomAccessibilityAction(L.t("Eliminar", "Delete")) { onQuitar(); true }) },
+        modifier = Modifier.semantics { customActions = listOf(CustomAccessibilityAction(accion) { onQuitar(); true }) },
         backgroundContent = {
             Box(Modifier.fillMaxSize().background(AppError).padding(horizontal = 20.dp), contentAlignment = Alignment.CenterEnd) {
                 Text(L.t("Eliminar", "Delete"), style = BodyMdMedium, color = Color.White)

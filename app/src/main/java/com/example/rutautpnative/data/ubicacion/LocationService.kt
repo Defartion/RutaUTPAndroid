@@ -77,6 +77,11 @@ object LocationService {
     val estaAutorizado: Boolean
         get() = _authorizationStatus.value == EstadoAutorizacion.Autorizado
 
+    /** Una petición puntual también puede responder cuando el filtro de movimiento mantiene el flujo en silencio. */
+    suspend fun lecturaParaMapa(antiguedadMs: Long, soloCache: Boolean = false): Location? = appContext?.let {
+        UbicacionPuntual.lectura(it, antiguedadMs = antiguedadMs, precisionM = 5_000f, soloCache = soloCache)
+    }
+
     /// Refresca el estado del permiso (llamar en Activity.onResume: el usuario
     /// puede haber concedido/denegado desde Ajustes con la app en segundo plano).
     fun refrescarEstadoAutorizacion() {
@@ -154,6 +159,7 @@ object LocationService {
     /// de iOS (alli cierra los streams con finish; aqui los emisores quedan
     /// registrados pero sin fuente, y la UI reacciona al estado de autorizacion).
     private fun onPermissionRevoked() {
+        ultimaPosicion = null
         if (pidiendoUpdates) {
             appContext?.let { LocationServices.getFusedLocationProviderClient(it).removeLocationUpdates(callback) }
             pidiendoUpdates = false

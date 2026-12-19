@@ -1,5 +1,7 @@
 package com.example.rutautpnative.ui.screens
 
+import com.example.rutautpnative.ui.components.animarCamara
+import com.example.rutautpnative.ui.components.TemaMapa
 import com.example.rutautpnative.ui.components.mapaDespuesDeControles
 import com.example.rutautpnative.ui.components.ordenAccesiblePantalla
 import com.example.rutautpnative.ui.components.recordarFocoDeTitulo
@@ -310,7 +312,7 @@ internal fun NavegacionScreen(ruta: RutaGTFS, holder: NavegacionSessionViewModel
             val builder = LatLngBounds.builder()
             ruta.shape.forEach(builder::include)
             animandoCamara = true
-            camera.animate(CameraUpdateFactory.newLatLngBounds(builder.build(), 140))
+            camera.animarCamara(CameraUpdateFactory.newLatLngBounds(builder.build(), 140))
             animandoCamara = false
         }
     }
@@ -321,7 +323,7 @@ internal fun NavegacionScreen(ruta: RutaGTFS, holder: NavegacionSessionViewModel
         val pos = vm.posicion
         if (seguirUsuario && pos != null) {
             animandoCamara = true
-            camera.animate(CameraUpdateFactory.newLatLngZoom(pos, 17f))
+            camera.animarCamara(CameraUpdateFactory.newLatLngZoom(pos, 17f))
             animandoCamara = false
         }
     }
@@ -337,6 +339,7 @@ internal fun NavegacionScreen(ruta: RutaGTFS, holder: NavegacionSessionViewModel
             cameraPositionState = camera,
             uiSettings = MapUiSettings(zoomControlsEnabled = false, myLocationButtonEnabled = false)
         ) {
+            TemaMapa()
             // Recorrido oficial.
             Polyline(points = vm.shape, color = ruta.color, width = 12f, zIndex = 2f)
 
@@ -578,7 +581,7 @@ internal fun NavegacionScreen(ruta: RutaGTFS, holder: NavegacionSessionViewModel
                                 val builder = LatLngBounds.builder()
                                 ruta.shape.forEach(builder::include)
                                 animandoCamara = true
-                                camera.animate(CameraUpdateFactory.newLatLngBounds(builder.build(), 140))
+                                camera.animarCamara(CameraUpdateFactory.newLatLngBounds(builder.build(), 140))
                                 animandoCamara = false
                             }
                         } else {

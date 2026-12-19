@@ -1,5 +1,7 @@
 package com.example.rutautpnative.ui.screens
 
+import com.example.rutautpnative.ui.components.animarCamara
+import com.example.rutautpnative.ui.components.TemaMapa
 import android.annotation.SuppressLint
 import android.view.MotionEvent
 import androidx.compose.foundation.BorderStroke
@@ -320,7 +322,7 @@ private fun MapaElegirLugar(coordenada: LatLng?, icono: ImageVector, recentrar: 
     var buscandoUbicacion by remember { mutableStateOf(false) }
     val permiso = LocationService.estaAutorizado
 
-    fun mover(punto: LatLng, zoom: Float = 16f) = scope.launch { runCatching { camara.animate(CameraUpdateFactory.newLatLngZoom(punto, zoom)) } }
+    fun mover(punto: LatLng, zoom: Float = 16f) = scope.launch { runCatching { camara.animarCamara(CameraUpdateFactory.newLatLngZoom(punto, zoom)) } }
 
     fun ubicarme(automatico: Boolean) {
         if (automatico && huboInteraccion) return
@@ -358,6 +360,7 @@ private fun MapaElegirLugar(coordenada: LatLng?, icono: ImageVector, recentrar: 
             contentPadding = if (compacto) PaddingValues(0.dp) else PaddingValues(top = 72.dp, bottom = 110.dp),
             onMapClick = { huboInteraccion = true; onTocar(it) }
         ) {
+            TemaMapa()
             coordenada?.let { punto ->
                 MarkerComposable(punto, icono, state = rememberMarkerState(key = punto.toString(), position = punto), anchor = androidx.compose.ui.geometry.Offset(0.5f, 1f)) {
                     PinLugar(icono)
@@ -376,7 +379,7 @@ private fun MapaElegirLugar(coordenada: LatLng?, icono: ImageVector, recentrar: 
                 BotonMapa(Icons.Filled.LocationCity, L.t("Ver la ciudad", "Show city"),
                     pista = L.t("Muestra la mayor parte de Trujillo sin cambiar el lugar marcado", "Shows most of Trujillo without changing the marked place")) {
                     huboInteraccion = true; AppHaptics.impacto()
-                    scope.launch { runCatching { camara.animate(CameraUpdateFactory.newLatLngBounds(
+                    scope.launch { runCatching { camara.animarCamara(CameraUpdateFactory.newLatLngBounds(
                         LatLngBounds(LatLng(centroTrujillo.latitude - .054, centroTrujillo.longitude - .055),
                             LatLng(centroTrujillo.latitude + .054, centroTrujillo.longitude + .055)), 0)) } }
                 }

@@ -21,7 +21,7 @@ import kotlinx.serialization.json.longOrNull
 object DirectionsService {
 
     sealed class Resultado {
-        data class Exito(val puntos: List<LatLng>, val distanciaMetros: Int) : Resultado()
+        data class Exito(val puntos: List<LatLng>, val distanciaMetros: Int, val usaRedLocal: Boolean = false) : Resultado()
         object RespuestaVacia : Resultado()
         object Error : Resultado()
         object SinConfiguracion : Resultado()
@@ -29,7 +29,19 @@ object DirectionsService {
     }
 
 
+    @Volatile private var assets: android.content.res.AssetManager? = null
+    private val red by lazy {
+        runCatching { assets?.open("trujillo-peatonal.bin")?.use { RedPeatonal(it) } }.getOrNull()
+    }
+    private val recorridos = RouteCalculationCache<Pair<LatLng, LatLng>, Resultado.Exito?>({ it != null })
+
+    suspend fun rutaParaGuia(origen: LatLng, destino: LatLng): Resultado {
+        val local = recorridos.get(origen to destino) { red?.ruta(origen, destino) }
+        return local ?: rutaPeatonal(origen, destino)
+    }
+
     fun init(context: Context) {
+        assets = context.applicationContext.assets
         ServiciosGoogle.init(context)
     }
 

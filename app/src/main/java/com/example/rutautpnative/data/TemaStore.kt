@@ -36,6 +36,8 @@ object TemaStore {
         private set
 
     fun init(context: Context) {
+        // El observador y el valor persistido viven durante todo el proceso.
+        if (appContext != null) return
         appContext = context.applicationContext
         // HIDRATACION SINCRONA: el primer frame de setContent lee
         // oscuroActual y DEBE ver el valor persistido, no el default.

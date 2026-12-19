@@ -21,7 +21,7 @@ object L {
     data class Idioma(val codigo: String, val nombre: String)
     val idiomas = listOf(Idioma("es", "Español"), Idioma("en", "English"), Idioma("fr", "Français"),
         Idioma("pt-BR", "Português (Brasil)"), Idioma("de", "Deutsch"), Idioma("zh-Hans", "中文（简体）"))
-    private var catalogo: CatalogoIdiomas? = null
+    private var catalogo: Lazy<CatalogoIdiomas?>? = null
     private val seleccion = SeleccionIdioma("es")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val escrituras = kotlinx.coroutines.channels.Channel<String>(kotlinx.coroutines.channels.Channel.CONFLATED)
@@ -37,7 +37,7 @@ object L {
     fun t(es: String, en: String): String {
         if (codigo == "es") return es
         if (codigo == "en") return en
-        return catalogo?.texto(es, en, codigo) ?: en
+        return catalogo?.value?.texto(es, en, codigo) ?: en
     }
     fun f(es: String, en: String, vararg argumentos: String): String =
         CatalogoIdiomas.formatear(t(es, en), argumentos.toList())
@@ -57,11 +57,16 @@ object L {
         if (iniciado) return
         iniciado = true
         IdiomaStore.init(context)
-        catalogo = try {
-            CatalogoIdiomas(
-                context.assets.open("traducciones.json").bufferedReader().use { it.readText() },
-                context.assets.open("traducciones-android.json").bufferedReader().use { it.readText() })
-        } catch (_: Exception) { null }
+        // Español e inglés ya vienen en las llamadas a t(). Los demás
+        // idiomas comparten el catálogo, que se lee una única vez a demanda.
+        val assets = context.applicationContext.assets
+        catalogo = lazy {
+            try {
+                CatalogoIdiomas(
+                    assets.open("traducciones.json").bufferedReader().use { it.readText() },
+                    assets.open("traducciones-android.json").bufferedReader().use { it.readText() })
+            } catch (_: Exception) { null }
+        }
         val inicial = runCatching { kotlinx.coroutines.runBlocking { IdiomaStore.observarCodigo().first() } }.getOrDefault("es")
         seleccion.recibir(inicial.takeIf { c -> idiomas.any { it.codigo == c } } ?: "es")
         codigo = seleccion.codigo

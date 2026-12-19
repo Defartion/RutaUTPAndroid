@@ -102,8 +102,8 @@ private fun FilaCuponGuardado(negocio: Negocio, onAbrir: () -> Unit, onQuitar: (
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(negocio.categoria.color.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
-            Icon(iconoParaCategoria(negocio.categoria), null, tint = negocio.categoria.color, modifier = Modifier.size(20.dp))
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(SurfaceContainerLow), contentAlignment = Alignment.Center) {
+            Icon(iconoParaCategoria(negocio.categoria), null, tint = OnSurface, modifier = Modifier.size(20.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(cupon.detalle.texto(), style = BodySmMedium, color = OnSurface, maxLines = 2)

@@ -11,10 +11,13 @@ class IndiceBusquedaRuta(ruta: RutaGTFS) {
     fun coincide(consulta: ConsultaRuta): Boolean =
         (consulta.letra == null || consulta.letra == letra) && consulta.terminos.all { it in texto || compactar(it) in codigo }
     companion object {
+        private val codigoLinea = Regex("(?i)\\b(ct|m|c)[-\\s]+([0-9]+)\\b")
+        private val tildes = Regex("\\p{M}+")
+        private val separador = Regex("[^\\p{L}\\p{N}♥]+" )
         fun normalizar(texto: String): String = Normalizer.normalize(
-            texto.replace("<3", "♥").replace(Regex("(?i)\\b(ct|m|c)[-\\s]+([0-9]+)\\b"), "$1$2"), Normalizer.Form.NFD
-        ).replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT)
-            .split(Regex("[^\\p{L}\\p{N}♥]+" )).filter { it.isNotEmpty() }.joinToString(" ")
+            texto.replace("<3", "♥").replace(codigoLinea, "$1$2"), Normalizer.Form.NFD
+        ).replace(tildes, "").lowercase(Locale.ROOT)
+            .split(separador).filter { it.isNotEmpty() }.joinToString(" ")
         fun compactar(texto: String): String = normalizar(texto).replace(" ", "")
     }
 }

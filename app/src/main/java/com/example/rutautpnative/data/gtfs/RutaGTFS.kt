@@ -28,15 +28,14 @@ data class RutaGTFS(
     val distanciaUTPMetros: Double,     // distancia mínima del shape al campus UTP
     val recorridoConCambios: Boolean = false
 ) {
-    val precioTexto: String
-        get() = if (precio > 0) String.format(Locale.US, "S/ %.2f", precio) else "S/ —"
+    val precioTexto: String by lazy { if (precio > 0) String.format(Locale.US, "S/ %.2f", precio) else "S/ —" }
 
     val frecuenciaTexto: String
         get() = if (headwayMin > 0) L.f("cada {0} min", "every {0} min", headwayMin.toString()) else "—"
 
     // Letra del transporte (la variante entre comillas del short name GTFS).
     val codigoTransporte: String get() = if (variante.isBlank() && linea.startsWith("CT-")) linea.substringBefore(' ') else linea
-    val letraTransporte: String get() = (if (variante.isBlank() && linea.startsWith("CT-")) linea.substringAfter(' ', "") else variante).replace("<3", " ♥").trim().replace(Regex("\\s+"), " ")
+    val letraTransporte: String = (if (variante.isBlank() && linea.startsWith("CT-")) linea.substringAfter(' ', "") else variante).replace("<3", " ♥").trim().replace(espacios, " ")
     val paradaInicioVisible: String get() = nombreParaderoVisible(paraderos.firstOrNull()?.nombre, L.t("Paradero inicial sin nombre", "Unnamed first stop"))
     val paradaFinVisible: String get() = nombreParaderoVisible(paraderos.lastOrNull()?.nombre, L.t("Paradero final sin nombre", "Unnamed last stop"))
     val tiempoTexto: String get() = if (duracionMin > 0) "$duracionMin min" else "—"
@@ -46,8 +45,12 @@ data class RutaGTFS(
         get() = if (letraTransporte.isEmpty()) linea else codigoTransporte + L.t(" · Letra ", " · Letter ") + letraTransporte
 }
 
+private val espacios = Regex("\\s+")
+private val diacriticos = Regex("\\p{M}+")
+private val sinNombre = setOf("", "innominada", "innominado", "inominada", "inominado", "unnamed", "sin nombre", "s/n")
+
 fun nombreParaderoVisible(nombre: String?, defecto: String = L.t("Paradero sin nombre", "Unnamed stop")): String {
     val limpio = nombre?.trim().orEmpty()
-    val normalizado = java.text.Normalizer.normalize(limpio, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT)
-    return if (normalizado in setOf("", "innominada", "innominado", "inominada", "inominado", "unnamed", "sin nombre", "s/n")) defecto else limpio
+    val normalizado = java.text.Normalizer.normalize(limpio, java.text.Normalizer.Form.NFD).replace(diacriticos, "").lowercase(Locale.ROOT)
+    return if (normalizado in sinNombre) defecto else limpio
 }

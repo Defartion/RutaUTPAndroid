@@ -15,9 +15,17 @@ import kotlin.coroutines.resume
 /** La clave del SDK se resuelve del manifiesto; las llamadas web usan otra credencial local. */
 object ServiciosGoogle {
     private var application: Application? = null
-    fun init(value: Context) { application = value.applicationContext as Application }
-    val mapaConfigurado: Boolean get() = runCatching {
-        val ctx = application ?: return@runCatching false
+    fun init(value: Context) {
+        val ctx = value.applicationContext as Application
+        if (application === ctx) return
+        application = ctx
+        configurado = lazy { leerConfiguracion(ctx) }
+    }
+    // El manifiesto no cambia durante el proceso. Evitar una consulta al
+    // PackageManager por cada movimiento de cámara.
+    private var configurado: Lazy<Boolean>? = null
+    val mapaConfigurado: Boolean get() = configurado?.value == true
+    private fun leerConfiguracion(ctx: Application) = runCatching {
         val key = ctx.packageManager.getApplicationInfo(ctx.packageName, PackageManager.GET_META_DATA)
             .metaData?.getString("com.google.android.geo.API_KEY").orEmpty()
         key.isNotBlank() && !key.contains("${'$'}{")

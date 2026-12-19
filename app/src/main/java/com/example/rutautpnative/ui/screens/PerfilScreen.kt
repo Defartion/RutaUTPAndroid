@@ -16,10 +16,11 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import com.example.rutautpnative.data.notificaciones.resumen
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -53,9 +54,9 @@ fun PerfilScreen(router: AppRouter) {
     val empresa = TematicaEmpresaStore.seleccion
     val scope = rememberCoroutineScope()
     val nombre = com.example.rutautpnative.model.CuentaPerfil.muestra.nombre
-    val modoSenias by SeniasPrefs.observarActivo().collectAsState(initial = false)
-    val foto by produceState<Bitmap?>(null, ProfileImageStore.revision) { value = ProfileImageStore.cargar(contexto) }
-    val carnetGuardado by produceState(false, CarnetImageStore.revision, empresa.id) { value = CarnetImageStore.existe(contexto, empresa.id) }
+    val modoSenias by remember { SeniasPrefs.observarActivo() }.collectAsState(initial = false)
+    val foto by produceState<Bitmap?>(null, ProfileImageStore.revision) { value = withContext(Dispatchers.IO) { ProfileImageStore.cargar(contexto) } }
+    val carnetGuardado by produceState(false, CarnetImageStore.revision, empresa.id) { value = withContext(Dispatchers.IO) { CarnetImageStore.existe(contexto, empresa.id) } }
     val cupones by produceState<List<Negocio>>(emptyList()) {
         CuponesStore.observarIds().collect { ids -> value = NegociosService.todos().filter { it.cupon != null && it.id in ids }.sortedBy { it.nombre } }
     }
@@ -86,86 +87,102 @@ fun PerfilScreen(router: AppRouter) {
     val mostrarDigital = PreferenciasVisualesPerfilStore.visible(CarnetPerfil.DIGITAL, empresa)
 
     Scaffold(containerColor = AppBackground, contentWindowInsets = WindowInsets(0, 0, 0, 0), bottomBar = { BottomNavBar(router) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).statusBarsPadding().verticalScroll(rememberScrollState()).padding(top = 20.dp, bottom = 24.dp),
+        LazyColumn(Modifier.fillMaxSize().padding(padding).statusBarsPadding(),
+            contentPadding = PaddingValues(top = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(28.dp)) {
-            Box(Modifier.padding(horizontal = 20.dp)) {
-                PerfilIdentidad(nombre, rol, foto, carnetGuardado && mostrarFoto) { datos = true }
-            }
-
-            // Mi billetera
-            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    Text(L.t("Mi billetera", "My wallet"), style = HeadlineSm, color = OnSurface,
-                        modifier = Modifier.align(Alignment.CenterVertically).semantics { heading() })
-                    Row(Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp))
-                        .clickable(role = Role.Button, onClickLabel = L.t("Elige qué carnés aparecen en tu billetera", "Choose which cards appear in your wallet")) {
-                            com.example.rutautpnative.ui.components.AppHaptics.impacto(); credenciales = true
-                        }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Filled.Tune, null, tint = AcentoInterfaz, modifier = Modifier.size(18.dp))
-                        Text(L.t("Credenciales", "Credentials"), style = BodySmMedium, color = AcentoInterfaz)
-                    }
-                }
-                MonederoCard({ recargar = true }, { qr = true }, empresa)
-                GrupoPerfil {
-                    if (mostrarFoto) {
-                        FilaPerfil(Icons.Filled.Badge, tituloBreve(CarnetPerfil.FOTO, empresa), if (carnetGuardado) L.t("Ver foto", "View photo") else L.t("Añadir foto", "Add photo")) { fotoCarnet = true }
-                        SeparadorPerfil()
-                    }
-                    if (mostrarDigital) {
-                        FilaPerfil(Icons.Filled.AccountBox, tituloBreve(CarnetPerfil.DIGITAL, empresa), L.t("Muestra · sin validez", "Sample · not valid")) { digital = true }
-                        SeparadorPerfil()
-                    }
-                    FilaPerfil(Icons.Filled.CreditCard, L.t("Mis tarjetas", "My cards"), L.t("Referencias locales · sin pagos", "Local references · no payments"),
-                        pista = L.t("Organiza referencias guardadas en este dispositivo. No permite pagar", "Organize references saved on this device. Payments are not supported")) { tarjetas = true }
+            item(key = "identidad") {
+                Box(Modifier.padding(horizontal = 20.dp)) {
+                    PerfilIdentidad(nombre, rol, foto, carnetGuardado && mostrarFoto) { datos = true }
                 }
             }
-            MisCuponesSection(cupones, { router.navigate(AppScreen.TrackingDemo) }, { negocio -> scope.launch { CuponesStore.alternarCupon(negocio) } }, { detalleNegocio = it },
-                modifier = Modifier.padding(horizontal = 20.dp))
-
-            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
-                if (TransporteApp.busesUTPDisponibles) ModoBusesUTPSection()
-
-                SeccionPerfil(L.t("Preferencias", "Preferences")) {
-                    FilaPerfil(Icons.Filled.Language, L.t("Idioma", "Language"), L.nombreIdioma) { idiomas = true }
-                    SeparadorPerfil()
-                    FilaPerfil(Icons.Filled.Notifications, L.t("Notificaciones", "Notifications"),
-                        NotificacionesService.resumen(contexto, java.time.Instant.ofEpochMilli(ahora))) { notificaciones = true }
-                    SeparadorPerfil()
-                    FilaPerfil(Icons.Filled.CloudSync, L.t("Conexión de transporte", "Transport connection"),
-                        com.example.rutautpnative.data.conexion.ConexionInstalacionStore.revision.let {
-                            if (com.example.rutautpnative.data.conexion.ConexionInstalacionStore.receptor() == null) L.t("Sin cuenta en este teléfono", "No account on this phone") else L.t("Cuenta guardada", "Account saved")
-                        }) { conexionTransporte = true }
-                    SeparadorPerfil()
-                    FilaPerfil(Icons.Filled.WifiOff, L.t("Modo offline", "Offline mode"), when {
-                        offlineManual -> L.t("Activado", "On")
-                        red == ConectividadService.Estado.SIN_CONEXION -> L.t("Sin conexión · automático", "No connection · automatic")
-                        else -> L.t("Automático", "Automatic")
-                    }, colorIcono = Secondary,
-                        pista = L.t("Muestra la conexión, activa el modo y qué funciona sin internet", "Shows the connection, turns the mode on and what works without internet")) { offline = true }
-                }
-                SeccionPerfil(L.t("Accesibilidad", "Accessibility")) {
-                    SwitchPerfil(Icons.Filled.SignLanguage, L.t("Modo Señas", "Sign Language Mode"), modoSenias, colorIcono = Tertiary) { activo ->
-                        scope.launch { SeniasPrefs.establecerActivo(activo); if (activo) SeniasOverlay.mostrarActivacionDelModo() else SeniasOverlay.cancelarPorNavegacion() }
-                    }
-                    SeparadorPerfil()
-                    FilaPerfil(if (talkback) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff, "TalkBack",
-                        if (talkback) L.t("Activado", "On") else L.t("Desactivado", "Off"),
-                        pista = L.t("Muestra instrucciones de activación y gestos de navegación", "Shows activation instructions and navigation gestures")) { accesibilidad = true }
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SeccionPerfil(L.t("Privacidad y datos", "Privacy and data")) {
-                        FilaPerfil(Icons.Filled.AccountCircle, L.t("Datos personales", "Personal details")) { datos = true }
-                        SeparadorPerfil()
-                        FilaPerfil(Icons.Filled.Archive, L.t("Respaldos guardados", "Saved backups")) { respaldos = true }
-                        SeparadorPerfil()
-                        SwitchPerfil(Icons.Filled.LocationOn, L.t("Preferencia de ubicación", "Location preference"), PreferenciasPerfilStore.compartirUbicacion, colorIcono = Secondary) {
-                            PreferenciasPerfilStore.establecerCompartirUbicacion(it); ubicacionInfo = true
+            item(key = "billetera") {
+                // Mi billetera
+                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Text(L.t("Mi billetera", "My wallet"), style = HeadlineSm, color = OnSurface,
+                            modifier = Modifier.align(Alignment.CenterVertically).semantics { heading() })
+                        Row(Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp))
+                            .clickable(role = Role.Button, onClickLabel = L.t("Elige qué carnés aparecen en tu billetera", "Choose which cards appear in your wallet")) {
+                                com.example.rutautpnative.ui.components.AppHaptics.impacto(); credenciales = true
+                            }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(Icons.Filled.Tune, null, tint = AcentoInterfaz, modifier = Modifier.size(18.dp))
+                            Text(L.t("Credenciales", "Credentials"), style = BodySmMedium, color = AcentoInterfaz)
                         }
                     }
-                    MasInformacion(L.t("Sobre la ubicación", "About location"), ampliarUbicacion, { ampliarUbicacion = it }) {
-                        Text(L.t("La preferencia de compartir ubicación se guarda en este dispositivo. No comparte tu ubicación con otros usuarios ni desactiva el GPS del mapa.",
-                            "The location sharing preference is saved on this device. It does not share your location with other users or turn off map GPS."),
-                            style = BodySm, color = OnSurfaceVariant)
+                    MonederoCard({ recargar = true }, { qr = true }, empresa)
+                    GrupoPerfil {
+                        if (mostrarFoto) {
+                            FilaPerfil(Icons.Filled.Badge, tituloBreve(CarnetPerfil.FOTO, empresa), if (carnetGuardado) L.t("Ver foto", "View photo") else L.t("Añadir foto", "Add photo")) { fotoCarnet = true }
+                            SeparadorPerfil()
+                        }
+                        if (mostrarDigital) {
+                            FilaPerfil(Icons.Filled.AccountBox, tituloBreve(CarnetPerfil.DIGITAL, empresa), L.t("Muestra · sin validez", "Sample · not valid")) { digital = true }
+                            SeparadorPerfil()
+                        }
+                        FilaPerfil(Icons.Filled.CreditCard, L.t("Mis tarjetas", "My cards"), L.t("Referencias locales · sin pagos", "Local references · no payments"),
+                            pista = L.t("Organiza referencias guardadas en este dispositivo. No permite pagar", "Organize references saved on this device. Payments are not supported")) { tarjetas = true }
+                    }
+                }
+            }
+            item(key = "cupones") {
+                MisCuponesSection(cupones, { router.navigate(AppScreen.TrackingDemo) }, { negocio -> scope.launch { CuponesStore.alternarCupon(negocio) } }, { detalleNegocio = it },
+                    modifier = Modifier.padding(horizontal = 20.dp))
+            }
+            if (TransporteApp.busesUTPDisponibles) {
+                item(key = "utp") { Box(Modifier.padding(horizontal = 20.dp)) { ModoBusesUTPSection() } }
+            }
+            item(key = "preferencias") {
+                Column(Modifier.padding(horizontal = 20.dp)) {
+                    SeccionPerfil(L.t("Preferencias", "Preferences")) {
+                        FilaPerfil(Icons.Filled.Language, L.t("Idioma", "Language"), L.nombreIdioma) { idiomas = true }
+                        SeparadorPerfil()
+                        FilaPerfil(Icons.Filled.Notifications, L.t("Notificaciones", "Notifications"),
+                            NotificacionesService.resumen(contexto, java.time.Instant.ofEpochMilli(ahora))) { notificaciones = true }
+                        SeparadorPerfil()
+                        FilaPerfil(Icons.Filled.CloudSync, L.t("Conexión de transporte", "Transport connection"),
+                            com.example.rutautpnative.data.conexion.ConexionInstalacionStore.revision.let {
+                                if (com.example.rutautpnative.data.conexion.ConexionInstalacionStore.receptor() == null) L.t("Sin cuenta en este teléfono", "No account on this phone") else L.t("Cuenta guardada", "Account saved")
+                            }) { conexionTransporte = true }
+                        SeparadorPerfil()
+                        FilaPerfil(Icons.Filled.WifiOff, L.t("Modo offline", "Offline mode"), when {
+                            offlineManual -> L.t("Activado", "On")
+                            red == ConectividadService.Estado.SIN_CONEXION -> L.t("Sin conexión · automático", "No connection · automatic")
+                            else -> L.t("Automático", "Automatic")
+                        }, colorIcono = Secondary,
+                            pista = L.t("Muestra la conexión, activa el modo y qué funciona sin internet", "Shows the connection, turns the mode on and what works without internet")) { offline = true }
+                    }
+                }
+            }
+            item(key = "accesibilidad") {
+                Column(Modifier.padding(horizontal = 20.dp)) {
+                    SeccionPerfil(L.t("Accesibilidad", "Accessibility")) {
+                        SwitchPerfil(Icons.Filled.SignLanguage, L.t("Modo Señas", "Sign Language Mode"), modoSenias, colorIcono = Tertiary) { activo ->
+                            scope.launch { SeniasPrefs.establecerActivo(activo); if (activo) SeniasOverlay.mostrarActivacionDelModo() else SeniasOverlay.cancelarPorNavegacion() }
+                        }
+                        SeparadorPerfil()
+                        FilaPerfil(if (talkback) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff, "TalkBack",
+                            if (talkback) L.t("Activado", "On") else L.t("Desactivado", "Off"),
+                            pista = L.t("Muestra instrucciones de activación y gestos de navegación", "Shows activation instructions and navigation gestures")) { accesibilidad = true }
+                    }
+                }
+            }
+            item(key = "privacidad") {
+                Column(Modifier.padding(horizontal = 20.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SeccionPerfil(L.t("Privacidad y datos", "Privacy and data")) {
+                            FilaPerfil(Icons.Filled.AccountCircle, L.t("Datos personales", "Personal details")) { datos = true }
+                            SeparadorPerfil()
+                            FilaPerfil(Icons.Filled.Archive, L.t("Respaldos guardados", "Saved backups")) { respaldos = true }
+                            SeparadorPerfil()
+                            SwitchPerfil(Icons.Filled.LocationOn, L.t("Preferencia de ubicación", "Location preference"), PreferenciasPerfilStore.compartirUbicacion, colorIcono = Secondary) {
+                                PreferenciasPerfilStore.establecerCompartirUbicacion(it); ubicacionInfo = true
+                            }
+                        }
+                        MasInformacion(L.t("Sobre la ubicación", "About location"), ampliarUbicacion, { ampliarUbicacion = it }) {
+                            Text(L.t("La preferencia de compartir ubicación se guarda en este dispositivo. No comparte tu ubicación con otros usuarios ni desactiva el GPS del mapa.",
+                                "The location sharing preference is saved on this device. It does not share your location with other users or turn off map GPS."),
+                                style = BodySm, color = OnSurfaceVariant)
+                        }
                     }
                 }
             }
@@ -185,7 +202,7 @@ fun PerfilScreen(router: AppRouter) {
     if (tarjetas) MetodosPagoSheet { tarjetas = false }
     if (digital) CarneDigitalScreen(nombre, empresa) { digital = false }
     if (fotoCarnet) VisorFotoCarnet(empresa) { fotoCarnet = false }
-    detalleNegocio?.let { NegocioDetalleSheet(it, com.google.android.gms.maps.model.LatLng(it.latitud, it.longitud), onCerrar = { detalleNegocio = null }) }
+    detalleNegocio?.let { NegocioDetalleSheet(it, onCerrar = { detalleNegocio = null }) }
     if (ubicacionInfo) {
         val activa = PreferenciasPerfilStore.compartirUbicacion
         AlertDialog(onDismissRequest = { ubicacionInfo = false },

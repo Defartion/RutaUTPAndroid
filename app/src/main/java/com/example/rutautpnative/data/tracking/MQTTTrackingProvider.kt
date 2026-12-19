@@ -1,6 +1,7 @@
 package com.example.rutautpnative.data.tracking
 
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import com.example.rutautpnative.data.conexion.ConexionInstalacionStore
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +22,6 @@ enum class ProblemaFlota { RECONECTANDO, SIN_POSICIONES, SIN_CONTROL, ALMACENAMI
 
 /** Receptor del contrato actual: MQTT no implica que un dato sea observado. */
 class MQTTTrackingProvider(private val config: MQTTConfiguration, context: android.content.Context? = null) {
-    private val handler = Handler(Looper.getMainLooper())
     private val _posiciones = MutableStateFlow<List<VehiclePosition>>(emptyList())
     val posiciones: StateFlow<List<VehiclePosition>> = _posiciones.asStateFlow()
     private val _problema = MutableStateFlow<ProblemaFlota?>(null)
@@ -36,18 +36,28 @@ class MQTTTrackingProvider(private val config: MQTTConfiguration, context: andro
     private val reintento = Runnable { activarRecepcion() }
     private var gate = SimulationControlGate()
     private var checkpointDisponible = true
-    private val checkpointFile = context?.let { ctx ->
+    private val appContext = context?.applicationContext
+    private val checkpointFile by lazy {
+        val ctx = appContext ?: return@lazy null
         val identity = "v1|${config.host.lowercase(java.util.Locale.ROOT).removeSuffix(".")}|${config.port}|${config.useTLS}"
         val key = java.security.MessageDigest.getInstance("SHA-256").digest(identity.toByteArray()).joinToString("") { "%02x".format(it) }
         android.util.AtomicFile(java.io.File(ctx.noBackupFilesDir, "tracking-control/$key.json"))
     }
-    private val appContext = context?.applicationContext
     val topic = "rutautp/vehiculos/+/posicion"
     private val sweep = object : Runnable {
-        override fun run() { if (corriendo) { refrescar(); handler.postDelayed(this, 1_000) } }
+        override fun run() { if (corriendo) { refrescar(); handler.postDelayed(this, INTERVALO_BARRIDO_MS) } }
     }
     private val expiration = Runnable { refrescar(reprogramarVencimiento = true) }
+    private var publicacionPendiente = false
+    private val publicar = Runnable {
+        publicacionPendiente = false
+        if (corriendo) refrescar()
+    }
     init {
+        handler.post { restaurarControl() }
+    }
+
+    private fun restaurarControl() {
         try {
             val saved = leerCheckpoint()
             require(saved?.valid() != false)
@@ -92,7 +102,12 @@ class MQTTTrackingProvider(private val config: MQTTConfiguration, context: andro
         // Importar las revocaciones guardadas por otra instancia, sin restaurar una autorización.
         if (runs != next.retiredRuns) { gate = SimulationControlGate(merged); gate.invalidate(true) }
     }
-    fun start() {
+    fun start() { handler.post { iniciarRecepcion() } }
+    fun stop() { handler.post { detenerRecepcion() } }
+    fun pausar() { handler.post { pausarRecepcion() } }
+    fun reanudar() { handler.post { reanudarRecepcion() } }
+
+    private fun iniciarRecepcion() {
         if (corriendo) return
         corriendo = true
         generacion++
@@ -100,11 +115,12 @@ class MQTTTrackingProvider(private val config: MQTTConfiguration, context: andro
         handler.post(sweep)
         conectar()
     }
-    fun stop() {
+    private fun detenerRecepcion() {
         conectando = false
         corriendo = false
         generacion++
         handler.removeCallbacks(sweep)
+        cancelarPublicacion()
         handler.removeCallbacks(reintento)
         handler.removeCallbacks(expiration)
         gate.invalidate()
@@ -112,14 +128,14 @@ class MQTTTrackingProvider(private val config: MQTTConfiguration, context: andro
         val old = cliente; cliente = null
         try { old?.disconnectForcibly(500); old?.close() } catch (_: Exception) { }
     }
-    fun pausar() {
+    private fun pausarRecepcion() {
         foreground = false
         handler.removeCallbacks(reintento)
         handler.removeCallbacks(expiration)
         gate.invalidate()
         refrescar()
     }
-    fun reanudar() {
+    private fun reanudarRecepcion() {
         foreground = true
         gate.invalidate()
         activarRecepcion()
@@ -170,11 +186,20 @@ class MQTTTrackingProvider(private val config: MQTTConfiguration, context: andro
         } catch (_: Exception) { reintentar() }
     }
     /** Revalidar caducidad y control antes de reutilizar una posición al cambiar de destino. */
-    fun posicionesParaPresentar(): List<VehiclePosition> {
-        refrescar()
-        return posiciones.value
+    fun posicionesParaPresentar(entregar: (List<VehiclePosition>) -> Unit) {
+        handler.post {
+            if (!corriendo || !foreground) return@post
+            refrescar()
+            entregar(posiciones.value)
+        }
+    }
+    private fun cancelarPublicacion() {
+        if (!publicacionPendiente) return
+        handler.removeCallbacks(publicar)
+        publicacionPendiente = false
     }
     private fun refrescar(reprogramarVencimiento: Boolean = false) {
+        cancelarPublicacion()
         val wall = System.currentTimeMillis() / 1000.0
         val uptime = android.os.SystemClock.elapsedRealtime() / 1000.0
         gate.checkTime(wall, uptime)
@@ -212,7 +237,12 @@ class MQTTTrackingProvider(private val config: MQTTConfiguration, context: andro
         val old = porId[p.id]
         if (old != null && p.timestamp <= old.timestamp) return
         porId[p.id] = p
-        refrescar()
+        // Una ráfaga de vehículos comparte el filtrado, la ordenación y el
+        // envío a la UI. Los cambios de autorización se aplican de inmediato.
+        if (!publicacionPendiente) {
+            publicacionPendiente = true
+            handler.postDelayed(publicar, 32L)
+        }
     }
     private fun conectar() {
         if (!corriendo || conectando || cliente?.isConnected == true) return
@@ -255,12 +285,29 @@ class MQTTTrackingProvider(private val config: MQTTConfiguration, context: andro
                     handler.post {
                         if (!vigente()) return@post
                         conectando = false
-                        config.informarFallo(exception)
-                        reintentar()
+                        informarFallo(token = generacion, error = exception)
                     }
                 }
             })
-        } catch (e: Exception) { conectando = false; config.informarFallo(e); reintentar() }
+        } catch (e: Exception) { conectando = false; informarFallo(token, e) }
     }
-    companion object { const val INTERVALO_BARRIDO_MS = 1_000L; private val checkpointLock = Any() }
+
+    private fun informarFallo(token: Long, error: Throwable?) {
+        // La cuenta y su revisión se gestionan en la interfaz.
+        principal.post {
+            config.informarFallo(error)
+            handler.post { if (corriendo && token == generacion) reintentar() }
+        }
+    }
+
+    companion object {
+        const val INTERVALO_BARRIDO_MS = 1_000L
+        private val checkpointLock = Any()
+        private val principal by lazy { Handler(Looper.getMainLooper()) }
+        // Un hilo compartido por proceso. El estado del receptor, las órdenes
+        // de ciclo de vida, TLS y los checkpoints pasan por la misma cola.
+        private val handler by lazy {
+            Handler(HandlerThread("RutaUTP-Flota").apply { start() }.looper)
+        }
+    }
 }

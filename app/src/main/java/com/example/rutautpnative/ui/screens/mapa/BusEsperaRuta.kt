@@ -1,11 +1,5 @@
 package com.example.rutautpnative.ui.screens.mapa
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,35 +31,12 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.rutautpnative.ui.components.reducirMovimiento
 import com.example.rutautpnative.ui.theme.OnSurfaceVariant
-import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-//----Espera de la ruta (BusEsperaRuta de iOS a27ac4e)----
-// Si la búsqueda tarda más de 1 s, la ventana «Buscando paradero y
-// transporte…» se alarga y muestra un micro pixelado que avanza por su camino
-// hasta que llega la ruta. Las búsquedas rápidas no llegan a verlo, y TalkBack
-// sigue leyendo solo el aviso.
-
-/** Por debajo de esta espera la búsqueda se considera rápida. */
-private const val ESPERA_MS = 1_000L
-
+// El cálculo se ejecuta en paralelo con la presentación inicial de la guía.
 @Composable
 internal fun BusEsperaRuta(modifier: Modifier = Modifier) {
-    val reducir = reducirMovimiento()
-    var visible by remember { mutableStateOf(false) }
-    // La espera empieza con la ventana: se compone junto al aviso.
-    LaunchedEffect(Unit) {
-        delay(ESPERA_MS)
-        visible = true
-    }
-    AnimatedVisibility(
-        visible = visible,
-        modifier = modifier.clearAndSetSemantics { },
-        enter = if (reducir) EnterTransition.None else fadeIn(tween(400)) + expandVertically(tween(400)),
-        exit = ExitTransition.None
-    ) {
-        BusPixelado(Modifier.padding(top = 4.dp))
-    }
+    BusPixelado(modifier.padding(top = 4.dp).clearAndSetSemantics { })
 }
 
 /// Micro de píxeles en la tinta gris del aviso: carrocería con ventanas y

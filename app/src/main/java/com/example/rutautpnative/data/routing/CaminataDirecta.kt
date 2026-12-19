@@ -14,11 +14,14 @@ data class CaminataDirecta(
     val coordenadas: List<LatLng>,
     val metros: Double,
     val segundos: Double,
-    /** Directions no dio indicaciones: trazo recto y distancia estimada. */
+    /** Sin recorrido disponible, los extremos solo sirven para encuadrar y estimar. */
     val aproximada: Boolean,
     /** Las calles dan un rodeo largo y ningún micro acerca más al destino. */
-    val ningunMicroSirve: Boolean = false
+    val ningunMicroSirve: Boolean = false,
+    val usaRedLocal: Boolean = false
 ) {
+    val trazoPeatonal: List<LatLng> get() =
+        if (aproximada || coordenadas.size < 4) emptyList() else coordenadas.subList(1, coordenadas.lastIndex)
     val minutos: Int get() = max(1, ceil(segundos / 60).toInt())
 
     /** En decenas y nunca «0 m», aunque el destino quede a unos pasos. */
@@ -39,7 +42,7 @@ data class CaminataDirecta(
             val puntos = ruta?.puntos.orEmpty()
             if (ruta != null && !ruta.aproximada && puntos.size >= 2 && ruta.metros > 0) {
                 return CaminataDirecta(listOf(origen) + puntos + listOf(destino), ruta.metros,
-                    ruta.metros / VELOCIDAD_PIE_MS, aproximada = false)
+                    ruta.metros / VELOCIDAD_PIE_MS, aproximada = false, usaRedLocal = ruta.usaRedLocal)
             }
             // Sin Directions: la línea recta y un margen por las esquinas.
             val metros = GTFSRepository.distanciaMetros(origen, destino) * 1.25

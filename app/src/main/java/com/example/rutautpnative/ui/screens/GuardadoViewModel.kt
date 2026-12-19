@@ -8,6 +8,10 @@ import com.example.rutautpnative.data.gtfs.GTFSRepository
 import com.example.rutautpnative.data.gtfs.RutaGTFS
 import com.example.rutautpnative.model.LineaGuardadaRef
 import com.example.rutautpnative.model.LugarGuardado
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +40,17 @@ class GuardadoViewModel : ViewModel() {
     // Catálogo completo, para el selector y la resolución en vivo.
     private val _catalogo = MutableStateFlow<List<RutaGTFS>>(emptyList())
     val catalogo: StateFlow<List<RutaGTFS>> = _catalogo.asStateFlow()
+    // El catálogo contiene miles de paraderos. Preparar el índice una vez
+    // por catálogo y separar los favoritos fuera del hilo de interfaz.
+    private val paraderos = catalogo.map { rutas ->
+        rutas.asSequence().flatMap { it.paraderos }.distinctBy { it.id }.toList()
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val gruposGuardados = combine(lugares, paraderos) { favoritos, paradas ->
+        favoritos.partition { it.esParaderoGuardadoEn(paradas) }
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000),
+        emptyList<LugarGuardado>() to emptyList<LugarGuardado>())
+
     private val _cargandoCatalogo = MutableStateFlow(true)
     val cargandoCatalogo = _cargandoCatalogo.asStateFlow()
     val errorCatalogo = GTFSRepository.errorCarga

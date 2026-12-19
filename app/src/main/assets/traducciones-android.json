@@ -959,6 +959,13 @@
       "de": "Einstieg bei {0} · {1} m entfernt",
       "zh-Hans": "在 {0} 上车 · 距离 {1} 米"
     },
+    "Distancia estimada en los tramos a pie sin trazo.": {
+      "en": "Walking distances are estimated for unmapped sections.",
+      "fr": "La distance à pied est estimée pour les tronçons sans tracé.",
+      "pt-BR": "A distância a pé é estimada nos trechos sem traçado.",
+      "de": "Die Entfernung für Fußwege ohne Routenverlauf ist geschätzt.",
+      "zh-Hans": "未绘制路线的步行路段显示的是估算距离。"
+    },
     "Distancias aproximadas": {
       "en": "Approximate distances",
       "fr": "Distances approximatives",
@@ -3947,6 +3954,13 @@
       "pt-BR": "Não foi possível verificar as informações da frota.",
       "de": "Die Flottendaten konnten nicht überprüft werden.",
       "zh-Hans": "无法核实车队信息。"
+    },
+    "Directorio de Trujillo · Ubicaciones referenciales": {
+      "en": "Trujillo directory · Approximate locations",
+      "fr": "Annuaire de Trujillo · Emplacements approximatifs",
+      "pt-BR": "Diretório de Trujillo · Localizações aproximadas",
+      "de": "Verzeichnis für Trujillo · Ungefähre Standorte",
+      "zh-Hans": "特鲁希略名录 · 位置仅供参考"
     }
   }
 }

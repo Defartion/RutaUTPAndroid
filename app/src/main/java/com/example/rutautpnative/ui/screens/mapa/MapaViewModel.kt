@@ -5,6 +5,7 @@ import androidx.compose.material.icons.filled.Place
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
@@ -16,6 +17,10 @@ import com.example.rutautpnative.data.gtfs.GTFSRepository
 import com.example.rutautpnative.data.gtfs.RutaGTFS
 import com.example.rutautpnative.data.gtfs.TransporteApp
 import com.example.rutautpnative.data.places.PlacesService
+import com.example.rutautpnative.data.places.DestinoReciente
+import com.example.rutautpnative.data.LugaresStore
+import com.example.rutautpnative.model.LugarGuardado
+import com.example.rutautpnative.model.CategoriaLugar
 import com.example.rutautpnative.data.places.BusquedaLocalDestinos
 import com.example.rutautpnative.data.ConectividadService
 import com.example.rutautpnative.data.routing.TransitPlanner
@@ -35,11 +40,15 @@ import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.CameraPositionState
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -140,6 +149,7 @@ class MapaViewModel(
     var cargandoCatalogo by mutableStateOf(false); private set
     var errorCatalogo by mutableStateOf(false); private set
     private var camaraJob: Job? = null
+    private var objetivoCamara: Pair<LatLng, Float>? = null
 
     //----Flota animada sobre shapes GTFS (Fase 2)----
     // flotaBuses: estado vivo NO publicado (muta a 20 Hz).
@@ -168,7 +178,10 @@ class MapaViewModel(
     private var providerReal: MQTTTrackingProvider? = null
     private var flotaRealJob: Job? = null
     private var catalogoPorId: Map<String, RutaGTFS> = emptyMap()
-    private val etaCache = VehicleETACache()
+    // Una sola cola para las proyecciones GPS. Cada catálogo tiene su propia
+    // caché para poder reemplazarlo sin mutar la que aún está en uso.
+    private val colaLlegadas = Channel<List<VehiclePosition>>(Channel.CONFLATED)
+    private var etaCache = VehicleETACache()
     private var avisos: List<RouteChangesService.AlertaCambio> = emptyList()
     private var firmaAvisos = emptyList<String>()
     private var radioBusqueda = TransitPlanner.RADIO_PIE_METROS
@@ -194,7 +207,8 @@ class MapaViewModel(
             val base = servicios.rutas()
             val vigentes = RecorridoVigente.catalogo(avisos, base)
             catalogoPorId = vigentes.associateBy { it.id }
-            etaCache.instalar(catalogoPorId)
+            etaCache = VehicleETACache().apply { instalar(catalogoPorId) }
+            refrescarLlegadas()
         }
         recargarCercanas(destinoSeleccionado?.let { LatLng(it.lat, it.lon) } ?: coordenadaInicio)
         destinoSeleccionado?.let { calcularRutaHacia(LatLng(it.lat, it.lon)) }
@@ -207,6 +221,7 @@ class MapaViewModel(
     fun seleccionarBus(bus: BusAnimado?) { busSeleccionado = bus }
 
     fun centrarBus(bus: BusAnimado) {
+        cancelarCentrado()
         val actual = busesAnimados.firstOrNull { it.id == bus.id } ?: bus
         seleccionarBus(null)
         enfocarPunto(LatLng(actual.lat, actual.lon), 17f)
@@ -247,7 +262,7 @@ class MapaViewModel(
         buscandoSugerencias = true
         sugerenciasJob = viewModelScope.launch {
             val local = ConectividadService.soloDatosLocales
-            if (!local) delay(400)
+            if (!local) delay(200)
             val r = if (local) PlacesService.ResultadoSugerencias.Exito(
                 BusquedaLocalDestinos.buscar(t, userRealCoordinate ?: coordenadaInicio)
             ) else servicios.sugerir(t)
@@ -288,6 +303,7 @@ class MapaViewModel(
     val destinoSeleccionado: DestinoChip? get() = seleccion.seleccion
 
     private fun invalidarTrabajos(): Long {
+        cancelarCentrado()
         cargaPanel.invalidar()
         cargandoCatalogo = false
         val token = seleccion.invalidar()
@@ -403,6 +419,8 @@ class MapaViewModel(
     fun seleccionarAlternativa(plan: TransitPlanner.Plan) {
         if (plan.optionID == itinerario?.optionID) return
         val candidato = alternativas.firstOrNull { it.optionID == plan.optionID } ?: return
+        camaraManual = false
+        cancelarCentrado()
         alternativaJob?.cancel()
         // Elegir una tarjeta corta la búsqueda y la comprobación en segundo plano.
         if (itinerarioJob?.isActive == true) {
@@ -466,7 +484,7 @@ class MapaViewModel(
         reemplazarOpcion(plan)
         mensajeRuta = null
         mensajeAlternativa = null
-        enfocarItinerario(plan)
+        solicitarEncuadre()
     }
 
     /// Instala la opción comprobada como recomendada si todavía no hay otra.
@@ -515,51 +533,94 @@ class MapaViewModel(
         private set
 
     private var gpsJob: Job? = null
-    private var ultimoFixElapsed = 0L
-    private var recentrarAlRecibir = false
+    private var ultimoFixMs = 0L
+    private var lecturaJob: Job? = null
+    private var priorizarUsuario = false
+    var buscandoUbicacion by mutableStateOf(false)
+        private set
+    var falloAlCentrar by mutableStateOf(false)
+        private set
 
-    // Enciende el GPS si hay permiso (idempotente). El conteo de consumidores
-    // del LocationService apaga el hardware cuando nadie escucha.
     fun iniciarGPS() {
-        if (gpsJob?.isActive == true) return
-        if (!LocationService.estaAutorizado) return
+        if (gpsJob?.isActive == true || !LocationService.estaAutorizado) return
         gpsJob = viewModelScope.launch {
-            var primerFixPendiente = userRealCoordinate == null
-            LocationService.currentLocation().collect { loc ->
-                val edad = android.os.SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos
-                if (edad !in 0..20_000_000_000L) return@collect
-                ultimoFixElapsed = loc.elapsedRealtimeNanos
-                userRealCoordinate = LatLng(loc.latitude, loc.longitude)
-                if (recentrarAlRecibir) {
-                    recentrarAlRecibir = false
-                    enfocarPunto(LatLng(loc.latitude, loc.longitude), ZOOM_PERSONA)
-                }
-                // El destino pudo elegirse antes del primer fix (con el mensaje
-                // de "necesitamos tu ubicacion"): al llegar el GPS se recalcula.
-                if (primerFixPendiente) {
-                    primerFixPendiente = false
-                    destinoSeleccionado?.let { calcularRutaHacia(LatLng(it.lat, it.lon)) }
+            // Aprovechar una lectura reciente del sistema mientras llega el
+            // primer evento del GPS, sin lanzar una segunda petición activa.
+            launch cache@{
+                val loc = LocationService.lecturaParaMapa(VIGENCIA_GPS_MS, soloCache = true) ?: return@cache
+                if (userRealCoordinate == null && LocationService.estaAutorizado) {
+                    val lectura = PosicionMapa(LatLng(loc.latitude, loc.longitude), loc.elapsedRealtimeNanos / 1_000_000L)
+                    if (recibirPosicion(lectura)) lecturaJob?.cancel()
                 }
             }
+            LocationService.currentLocation().collect { loc ->
+                val lectura = PosicionMapa(LatLng(loc.latitude, loc.longitude), loc.elapsedRealtimeNanos / 1_000_000L)
+                if (recibirPosicion(lectura)) lecturaJob?.cancel()
+            }
         }
+    }
+
+    private fun recibirPosicion(lectura: PosicionMapa): Boolean {
+        if (lectura.instanteMs < ultimoFixMs || servicios.reloj() - lectura.instanteMs !in 0..VIGENCIA_GPS_MS) return false
+        val primerPunto = userRealCoordinate == null
+        ultimoFixMs = lectura.instanteMs
+        userRealCoordinate = lectura.punto
+        if (buscandoUbicacion) {
+            buscandoUbicacion = false
+            if (priorizarUsuario) enfocarPunto(lectura.punto, ZOOM_PERSONA)
+        }
+        if (primerPunto) destinoSeleccionado?.let { calcularRutaHacia(LatLng(it.lat, it.lon)) }
+        return true
     }
 
     fun detenerGPS() {
         gpsJob?.cancel()
         gpsJob = null
-        recentrarAlRecibir = false
+        userRealCoordinate = null
+        ultimoFixMs = 0L
+        cancelarCentrado()
     }
 
-    // Boton "Mi Ubicacion": recentra la camara sobre el usuario (o relanza el
-    // GPS si aun no hay fix). Equivale a recenterOnUser() en iOS.
+    private fun cancelarCentrado() {
+        lecturaJob?.cancel()
+        lecturaJob = null
+        buscandoUbicacion = false
+        priorizarUsuario = false
+        falloAlCentrar = false
+    }
+
+    // El flujo continuo exige 5 m de desplazamiento. Si la persona está quieta,
+    // pedir una lectura independiente y aceptar la primera respuesta reciente.
+    private fun solicitarPosicion() {
+        if (buscandoUbicacion) return
+        buscandoUbicacion = true
+        lecturaJob = viewModelScope.launch {
+            val lectura = withTimeoutOrNull(8_000L) { servicios.localizar(VIGENCIA_GPS_MS) }
+            if (!isActive || !buscandoUbicacion) return@launch
+            if (lectura != null && recibirPosicion(lectura)) return@launch
+            buscandoUbicacion = false
+            falloAlCentrar = priorizarUsuario
+            priorizarUsuario = false
+            if (userRealCoordinate == null && destinoSeleccionado != null) {
+                calculandoItinerario = false
+                if (!falloAlCentrar && !camaraManual) destinoSeleccionado?.let {
+                    enfocarPunto(LatLng(it.lat, it.lon), 15f)
+                }
+                mensajeRuta = L.t("No pudimos obtener tu ubicación. Vuelve a tocar la flecha.",
+                    "We couldn't get your location. Tap the arrow again.")
+            }
+        }
+    }
+
     fun recenterOnUser() {
+        priorizarUsuario = true
+        falloAlCentrar = false
+        iniciarGPS()
         val pos = userRealCoordinate
-        val fresco = android.os.SystemClock.elapsedRealtimeNanos() - ultimoFixElapsed in 0..20_000_000_000L
-        if (pos != null && fresco) {
+        if (pos != null && servicios.reloj() - ultimoFixMs in 0..VIGENCIA_GPS_MS) {
             enfocarPunto(pos, ZOOM_PERSONA)
         } else {
-            recentrarAlRecibir = true
-            iniciarGPS()
+            solicitarPosicion()
         }
     }
 
@@ -572,6 +633,14 @@ class MapaViewModel(
             // no debe pisarla.
             if (!servicios.utpPendiente()) iniciarFlotaRealSiConfigurada()
             recargarCercanas(coordenadaInicio)
+            if (!servicios.utpPendiente()) {
+                val catalogo = servicios.rutas()
+                // No competir con las primeras teselas y los marcadores.
+                // Una búsqueda explícita puede preparar sus datos de inmediato.
+                delay(900L)
+                BusquedaLocalDestinos.preparar(catalogo)
+                TransitPlanner.prepararGeometrias(catalogo)
+            }
         }
     }
 
@@ -591,61 +660,79 @@ class MapaViewModel(
             val catalogo = servicios.rutas()
             kotlin.coroutines.coroutineContext.ensureActive()
             catalogoPorId = RecorridoVigente.catalogo(avisos, catalogo).associateBy { it.id }
-            etaCache.instalar(catalogoPorId)
+            etaCache = VehicleETACache().apply { instalar(catalogoPorId) }
             fuenteFlota = FuenteFlota.REAL
             detenerAnimacion()
             provider.start()
             if (!visible) provider.pausar()
             flotaRealJob = viewModelScope.launch {
                 launch { provider.problema.collect { problemaFlota = it } }
+                launch {
+                    // Procesar un lote a la vez. Si el simulador publica más
+                    // rápido, conservar solo el último lote pendiente.
+                    for (lote in colaLlegadas) if (visible) aplicarFlotaReal(lote)
+                }
                 provider.posiciones.collect { nuevas ->
-                    if (visible) aplicarFlotaReal(nuevas)
+                    if (visible) colaLlegadas.trySend(nuevas)
                 }
             }
         }
     }
 
-    private fun aplicarFlotaReal(posiciones: List<VehiclePosition>) {
+    private suspend fun aplicarFlotaReal(posiciones: List<VehiclePosition>) {
         // El ETA se refiere al destino o al inicio vigente (campus/sede/ubicación).
         val ancla = destinoSeleccionado?.let { LatLng(it.lat, it.lon) }
             ?: coordenadaInicio
 
-        val visibles = if (servicios.institucional()) posiciones.filter { it.routeId in catalogoPorId } else posiciones
-        flotaBuses = visibles.map { p ->
-            val ruta = catalogoPorId[p.routeId]
-            // "No inventa": sin ruta cercana o sin datos fiables, SIN ETA.
-            val eta = etaCache.minutos(p, ancla)
-            BusAnimado(
-                id = "real-${p.id}",
-                linea = p.linea.ifEmpty { ruta?.linea ?: "" },
-                rutaId = p.routeId.ifEmpty { p.linea },
-                empresa = ruta?.empresa ?: L.t("Empresa no disponible", "Carrier unavailable"),
-                tipo = "Bus",
-                variante = ruta?.variante ?: "",
-                minutosLlegada = eta,
-                color = ruta?.color ?: AppPrimary,
-                lat = p.lat,
-                lon = p.lon,
-                heading = p.heading,
-                // Geometria VACIA: la posicion la fija cada mensaje del broker
-                // (el tick de animacion ignora los buses sin shape).
-                rutaCoordenadas = emptyList(),
-                acumulados = doubleArrayOf(0.0),
-                rumbosSegmento = doubleArrayOf(0.0),
-                longitudTotalM = 0.0,
-                distanciaM = 0.0,
-                velocidadMS = p.speed.coerceAtLeast(0.0),
-                isMovingForward = true,
-                tramoActual = 0,
-                fuente = FuenteFlota.REAL,
-                dataOrigin = p.dataOrigin,
-                simulationRunId = p.simulationRunId,
-                controlRevision = p.controlRevision,
-                scenarioOccupancy = p.scenarioOccupancy
-            )
+        val catalogo = catalogoPorId
+        val cache = etaCache
+        val institucional = servicios.institucional()
+        val sinEmpresa = L.t("Empresa no disponible", "Carrier unavailable")
+        val colorBase = AppPrimary
+        val flota = withContext(Dispatchers.Default) {
+            posiciones.mapNotNull { p ->
+                ensureActive()
+                val ruta = catalogo[p.routeId]
+                if (institucional && ruta == null) return@mapNotNull null
+                val eta = cache.minutos(p, ancla)
+                BusAnimado(
+                    id = "real-${p.id}",
+                    linea = p.linea.ifEmpty { ruta?.linea ?: "" },
+                    rutaId = p.routeId.ifEmpty { p.linea },
+                    empresa = ruta?.empresa ?: sinEmpresa,
+                    tipo = "Bus",
+                    variante = ruta?.variante ?: "",
+                    minutosLlegada = eta,
+                    color = ruta?.color ?: colorBase,
+                    lat = p.lat,
+                    lon = p.lon,
+                    heading = p.heading,
+                    // Geometria VACIA: la posicion la fija cada mensaje del broker
+                    // (el tick de animacion ignora los buses sin shape).
+                    rutaCoordenadas = emptyList(),
+                    acumulados = doubleArrayOf(0.0),
+                    rumbosSegmento = doubleArrayOf(0.0),
+                    longitudTotalM = 0.0,
+                    distanciaM = 0.0,
+                    velocidadMS = p.speed.coerceAtLeast(0.0),
+                    isMovingForward = true,
+                    tramoActual = 0,
+                    fuente = FuenteFlota.REAL,
+                    dataOrigin = p.dataOrigin,
+                    simulationRunId = p.simulationRunId,
+                    controlRevision = p.controlRevision,
+                    scenarioOccupancy = p.scenarioOccupancy
+                )
+            }
         }
+        val objetivoActual = destinoSeleccionado?.let { LatLng(it.lat, it.lon) } ?: coordenadaInicio
+        if (cache === etaCache && visible && objetivoActual == ancla) publicarFlotaReal(flota)
+    }
+
+    private fun publicarFlotaReal(flota: List<BusAnimado>) {
+        flotaBuses = flota
         // Flota viva = posiciones recientes; vacio = "ESPERANDO DATOS".
-        val hayDatos = visibles.isNotEmpty()
+        val hayDatos = flota.isNotEmpty()
         if (hayDatos != hayPosicionesRealesRecientes) hayPosicionesRealesRecientes = hayDatos
         busesAnimados = flotaBuses
         busSeleccionado = busSeleccionado?.let { selected -> flotaBuses.firstOrNull {
@@ -654,7 +741,7 @@ class MapaViewModel(
         } }
     }
     private fun refrescarLlegadas() {
-        providerReal?.let { aplicarFlotaReal(it.posicionesParaPresentar()) }
+        providerReal?.posicionesParaPresentar { colaLlegadas.trySend(it) }
     }
     fun pausarFlota() { providerReal?.pausar() }
     fun reanudarFlota() { providerReal?.reanudar() }
@@ -666,17 +753,43 @@ class MapaViewModel(
         aplicarDestino(destino)
     }
 
+    var inicioBusquedaMs by mutableLongStateOf(0L)
+        private set
+    private var camaraManual = false
+
+    fun interrumpirRecorridoAutomatico() {
+        // El gesto ya interrumpe la animación nativa. Una lectura tardía del
+        // GPS no debe quitarle el control ni bloquear la siguiente pulsación.
+        objetivoCamara = null
+        if (priorizarUsuario) {
+            // El cálculo de un viaje puede estar esperando la misma lectura.
+            if (calculandoItinerario) priorizarUsuario = false else cancelarCentrado()
+        }
+        if (destinoSeleccionado != null) camaraManual = true
+    }
+
+    fun esperaPresentacionMs(): Long =
+        esperaRestanteGuia(servicios.reloj() - inicioBusquedaMs)
+
     private fun aplicarDestino(destino: DestinoChip) {
+        inicioBusquedaMs = servicios.reloj()
+        camaraManual = false
         mensajeBusqueda = null
         textoBusqueda = destino.label
+        val punto = LatLng(destino.lat, destino.lon)
+        calcularRutaHacia(punto)
+        // Si habrá una guía, encuadrarla una sola vez tras medir la tarjeta.
+        // Sin ubicación ni guía aún se puede ver el lugar elegido.
+        if (!calculandoItinerario && !mostrandoGuia) enfocarPunto(punto, 15f)
+        recargarCercanas(punto)
         refrescarLlegadas()
-        enfocarPunto(LatLng(destino.lat, destino.lon), 15f)
-        recargarCercanas(LatLng(destino.lat, destino.lon))
-        calcularRutaHacia(LatLng(destino.lat, destino.lon))
     }
 
     private fun enfocarPunto(punto: LatLng, zoom: Float) {
+        val objetivo = punto to zoom
+        if (camaraJob?.isActive == true && objetivoCamara == objetivo) return
         camaraJob?.cancel()
+        objetivoCamara = objetivo
         val token = seleccion.revision
         camaraJob = viewModelScope.launch {
             if (seleccion.vigente(token)) controlCamara.centrar(punto, zoom)
@@ -702,6 +815,12 @@ class MapaViewModel(
         }
         if (origen == null) {
             itinerario = null
+            if (LocationService.estaAutorizado) {
+                calculandoItinerario = true
+                mensajeRuta = null
+                solicitarPosicion()
+                return
+            }
             mensajeRuta = L.t(
                 "Necesitamos tu ubicación para calcular la ruta. Activa la ubicación con el botón de la derecha.",
                 "We need your location to calculate the route. Enable it with the button on the right."
@@ -802,6 +921,7 @@ class MapaViewModel(
                     return@launch
                 }
                 itinerario = null
+                if (!priorizarUsuario && !camaraManual) enfocarPunto(destino, 15f)
                 if (alternativas.isNotEmpty()) {
                     mensajeRuta = L.t("No pudimos confirmar la ruta recomendada. Revisa Otras rutas para elegir otra línea.",
                         "We couldn't confirm the recommended route. Check Other routes to choose another line.")
@@ -827,27 +947,27 @@ class MapaViewModel(
         itinerario = null
         mensajeRuta = null
         caminataDirecta = caminata
-        camaraJob?.cancel()
-        val token = seleccion.revision
-        camaraJob = viewModelScope.launch {
-            if (seleccion.vigente(token)) controlCamara.encuadrar(caminata.coordenadas)
-        }
+        solicitarEncuadre()
     }
 
-    /// Sube cada vez que se encuadra un itinerario (itinerarioFocusTick de
-    /// iOS): el mapa programa después el acercamiento a la caminata de subida.
     var enfoqueItinerarioTick by mutableIntStateOf(0)
         private set
+    private var ultimoEncuadre = 0
 
-    // Encuadra la camara en el plan completo (equivalente al
-    // itinerarioFocusTick de iOS, que ajusta el boundingRect del itinerario).
-    private fun enfocarItinerario(plan: TransitPlanner.Plan) {
-        enfoqueItinerarioTick++
+    private fun solicitarEncuadre() {
+        if (priorizarUsuario || camaraManual) return
         camaraJob?.cancel()
-        val token = seleccion.revision
-        camaraJob = viewModelScope.launch {
-            if (seleccion.vigente(token)) controlCamara.encuadrar(TransitPlanner.puntosCombinados(plan))
-        }
+        enfoqueItinerarioTick++
+    }
+
+    // La vista ya aplicó los márgenes de la tarjeta. Esperar a que Google
+    // Maps termine el encuadre antes de contar la pausa de lectura.
+    suspend fun encuadrarGuia(tick: Int, animar: Boolean): Boolean {
+        if (tick != enfoqueItinerarioTick || tick == ultimoEncuadre || priorizarUsuario || camaraManual) return false
+        val puntos = itinerario?.let(TransitPlanner::puntosCombinados) ?: caminataDirecta?.coordenadas ?: return false
+        ultimoEncuadre = tick
+        if (animar) controlCamara.encuadrar(puntos) else controlCamara.encuadrarSinAnimacion(puntos)
+        return animar && !camaraManual && !priorizarUsuario && tick == enfoqueItinerarioTick && itinerario != null
     }
 
     /// Tras ver el recorrido completo, acerca la cámara a la persona y a su
@@ -855,14 +975,16 @@ class MapaViewModel(
     /// aa4462d). `anchoDp` y `altoLibreDp` miden la franja libre del mapa,
     /// entre la cabecera y la tarjeta de la ruta.
     fun enfocarCaminataSubida(anchoDp: Float, altoLibreDp: Float) {
+        if (priorizarUsuario || camaraManual) return
         val plan = itinerario ?: return
         val usuario = userRealCoordinate ?: return
         val (centro, zoom) = encuadreCaminataSubida(listOf(usuario) + plan.walkToBoard + plan.board.coordinate,
             anchoDp, altoLibreDp)
         camaraJob?.cancel()
+        objetivoCamara = null
         val token = seleccion.revision
         camaraJob = viewModelScope.launch {
-            if (seleccion.vigente(token)) controlCamara.acercar(centro, zoom, 800)
+            if (seleccion.vigente(token)) controlCamara.acercar(centro, zoom, 950)
         }
     }
 
@@ -879,6 +1001,34 @@ class MapaViewModel(
                 lon = lon
             )
         )
+    }
+
+    fun guardarDestino(destino: DestinoReciente, resultado: (Boolean) -> Unit) {
+        modificarDestinos(resultado) { actuales ->
+            if (actuales.any { destino.coincide(it) }) actuales
+            else actuales + LugarGuardado(nombre = destino.nombre, direccion = destino.detalle,
+                categoria = CategoriaLugar.OTRO, lat = destino.lat, lon = destino.lon)
+        }
+    }
+
+    fun quitarDestino(lugar: LugarGuardado, resultado: (Boolean) -> Unit) {
+        modificarDestinos(resultado) { actuales -> actuales.filterNot { it.id == lugar.id && !it.esFijo } }
+    }
+
+    // La escritura pertenece al mapa y puede terminar aunque la hoja ya se haya cerrado.
+    private fun modificarDestinos(resultado: (Boolean) -> Unit,
+                                  cambiar: (List<LugarGuardado>) -> List<LugarGuardado>) {
+        viewModelScope.launch {
+            val correcto = try {
+                LugaresStore.modificar(cambiar)
+                !LugaresStore.datosInvalidos.value
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                false
+            }
+            resultado(correcto)
+        }
     }
 
     fun buscarTexto(texto: String) {
@@ -992,10 +1142,12 @@ class MapaViewModel(
 
     /// Reconstruye la flota a partir de las lineas que pasan cerca del ancla:
     /// un bus por linea, nacido repartido por el corredor alrededor del punto.
-    private fun reconstruirFlota(rutas: List<RutaGTFS>, ancla: LatLng) {
+    private suspend fun reconstruirFlota(rutas: List<RutaGTFS>, ancla: LatLng) {
         detenerAnimacion()
         busSeleccionado = null
-        flotaBuses = busesDesde(rutas, ancla)
+        flotaBuses = if (rutas.sumOf { it.shape.size } > 500)
+            withContext(Dispatchers.Default) { busesDesde(rutas, ancla) }
+        else busesDesde(rutas, ancla)
         ultimasPublicadas = emptyList()
         publicarSiCambio(forzar = true)
         if (visible && flotaBuses.isNotEmpty()) iniciarAnimacion()
@@ -1149,7 +1301,9 @@ class MapaViewModel(
     /// sentido: sin esto, el mapa recompondria 20 veces por segundo.
     private fun publicarSiCambio(forzar: Boolean = false) {
         if (!forzar && flotaBuses.size == ultimasPublicadas.size) {
-            val movio = flotaBuses.zip(ultimasPublicadas).any { (nueva, vieja) ->
+            val movio = flotaBuses.indices.any { i ->
+                val nueva = flotaBuses[i]
+                val vieja = ultimasPublicadas[i]
                 nueva.isMovingForward != vieja.isMovingForward ||
                         GTFSRepository.distanciaMetros(LatLng(nueva.lat, nueva.lon), LatLng(vieja.lat, vieja.lon)) >= 1.5
             }
@@ -1193,7 +1347,6 @@ class MapaViewModel(
         busquedaJob?.cancel(); cercanasJob?.cancel(); camaraJob?.cancel()
         itinerarioJob?.cancel(); alternativaJob?.cancel(); limpiarSugerencias()
         calculandoItinerario = false; seleccionandoAlternativa = false
-        userRealCoordinate = null
         detenerAnimacion()
         detenerGPS()
         pausarFlota()
@@ -1203,11 +1356,14 @@ class MapaViewModel(
         visible = true
         reanudarFlota()
         refrescarLlegadas()
-        if (rutasCercanas.isEmpty()) recargarCercanas(destinoSeleccionado?.let { LatLng(it.lat, it.lon) } ?: coordenadaInicio)
+        if (rutasCercanas.isEmpty() && cercanasJob?.isActive != true) recargarCercanas(destinoSeleccionado?.let { LatLng(it.lat, it.lon) } ?: coordenadaInicio)
         if (fuenteFlota == FuenteFlota.SIMULADA && flotaBuses.isNotEmpty() && animacionJob?.isActive != true) {
             iniciarAnimacion()
         }
         iniciarGPS()
+        if (!mostrandoGuia && !calculandoItinerario && userRealCoordinate == null) {
+            destinoSeleccionado?.let { calcularRutaHacia(LatLng(it.lat, it.lon)) }
+        }
     }
 
     override fun onCleared() {
@@ -1217,9 +1373,16 @@ class MapaViewModel(
         // La suscripcion a la flota real se corta con la pantalla (bateria/red).
         flotaRealJob?.cancel()
         providerReal?.stop()
-        etaCache.instalar(emptyMap())
+        colaLlegadas.close()
     }
 }
+
+// El cálculo y la animación del bus avanzan a la vez. Una búsqueda lenta
+// nunca recibe una segunda espera al entregar el resultado.
+internal fun esperaRestanteGuia(transcurridoMs: Long): Long =
+    (1_900L - transcurridoMs.coerceAtLeast(0L)).coerceAtLeast(0L)
+
+private const val VIGENCIA_GPS_MS = 20_000L
 
 /** Acercamiento del botón de ubicación: el acercamiento automático nunca pasa de él. */
 internal const val ZOOM_PERSONA = 16f

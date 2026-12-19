@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import com.example.rutautpnative.data.gtfs.ParaderoGTFS
 import com.example.rutautpnative.data.gtfs.ParaderosIluminados
 import com.example.rutautpnative.data.gtfs.RutaGTFS
+import com.google.android.gms.maps.model.LatLng
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,11 +17,33 @@ class ParaderosIluminadosTest {
     private fun ruta(id: String, stops: List<ParaderoGTFS>): RutaGTFS = RutaGTFS(
         id = id, linea = "C-01", variante = "", recorrido = "—", empresa = "—",
         colorHex = "00CC00", color = Color(0xFF00CC00),
-        shape = stops.map { com.google.android.gms.maps.model.LatLng(it.lat, it.lon) },
+        shape = stops.map { LatLng(it.lat, it.lon) },
         paraderos = stops,
         duracionMin = 10, headwayMin = 5, precio = 2.5,
         distanciaKm = 1.0, distanciaUTPMetros = 100.0
     )
+
+    @Test
+    fun explorarLimitaLosMarcadoresSinPerderLaBusquedaDelCatalogoCompleto() {
+        val stops = List(4_067) { i ->
+            ParaderoGTFS("id$i", "Paradero $i.", -8.1 + i * 0.00001, -79.04)
+        }
+        val indice = ParaderosIluminados.Catalogo(listOf(ruta("R1", stops)), stops.last().coordinate)
+        val iniciales = indice.visibles("", 0)
+        assertEquals(24, iniciales.size)
+        assertEquals(stops.takeLast(8).reversed(), iniciales.take(8))
+        val otro = stops.first { it !in iniciales }
+        assertEquals(listOf(otro), indice.visibles("  ${otro.nombre.lowercase()}  ", 0))
+        assertTrue(indice.visibles(otro.nombre, 1000).isEmpty())
+        assertEquals(stops.takeLast(24).reversed(), indice.visibles("Paradero", 1000))
+    }
+
+    @Test
+    fun dosLineasEnLaMismaCoordenadaCompartenMarcador() {
+        val p = ParaderoGTFS("A", "Avenida", -8.1, -79.04)
+        val feed = listOf(ruta("R1", listOf(p.copy(id = "B"))), ruta("R2", listOf(p)))
+        assertEquals(listOf(p), ParaderosIluminados.Catalogo(feed, p.coordinate).visibles("", 0))
+    }
 
     @Test
     fun seleccionNoDuplicaParaderos() {

@@ -1,5 +1,7 @@
 package com.example.rutautpnative.ui.screens
 
+import com.example.rutautpnative.ui.components.animarCamara
+import com.example.rutautpnative.ui.components.TemaMapa
 import com.example.rutautpnative.ui.components.mapaDespuesDeControles
 import com.example.rutautpnative.ui.components.ordenAccesiblePantalla
 
@@ -118,7 +120,7 @@ internal fun LugarDetailSheet(lugar: LugarGuardado, router: AppRouter, onEditar:
     fun mover(destino: LatLng) {
         scope.launch {
             val update = com.google.android.gms.maps.CameraUpdateFactory.newLatLngZoom(destino, 16.5f)
-            if (reducir) camara.move(update) else runCatching { camara.animate(update, 300) }
+            if (reducir) camara.move(update) else runCatching { camara.animarCamara(update, 300) }
         }
     }
 
@@ -161,6 +163,7 @@ internal fun LugarDetailSheet(lugar: LugarGuardado, router: AppRouter, onEditar:
                     ),
                     contentPadding = PaddingValues(top = 64.dp, bottom = 220.dp)
                 ) {
+                    TemaMapa()
                     com.google.maps.android.compose.Marker(
                         state = com.google.maps.android.compose.rememberMarkerState(key = lugar.id, position = c),
                         title = lugar.nombre

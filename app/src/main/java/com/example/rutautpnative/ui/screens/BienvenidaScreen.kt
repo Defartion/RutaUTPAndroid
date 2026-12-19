@@ -29,9 +29,15 @@ import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import com.example.rutautpnative.data.google.ServiciosGoogle
+import com.example.rutautpnative.data.gtfs.GTFSRepository
+import com.google.android.gms.maps.MapsInitializer
+import kotlinx.coroutines.Dispatchers
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -68,6 +74,19 @@ import kotlinx.coroutines.launch
 @Composable
 fun BienvenidaScreen(router: AppRouter) {
     val pagerState = rememberPagerState(pageCount = { 3 })
+    val app = LocalContext.current.applicationContext
+    // Mostrar primero la bienvenida. El mapa y el catálogo se preparan
+    // sin crear vistas ocultas ni abrir el GPS o la conexión de flota.
+    LaunchedEffect(app) {
+        withFrameNanos { }
+        launch(Dispatchers.IO) {
+            if (ServiciosGoogle.mapaConfigurado) {
+                // MapView puede volver a inicializar el SDK si Play Services aún no está listo.
+                try { MapsInitializer.initialize(app) } catch (_: RuntimeException) { }
+            }
+        }
+        launch { GTFSRepository.rutas() }
+    }
     val scope = rememberCoroutineScope()
     val reducirMovimiento = com.example.rutautpnative.ui.components.reducirMovimiento()
     var mostrarLegal by remember { mutableStateOf(false) }
@@ -123,6 +142,7 @@ fun BienvenidaScreen(router: AppRouter) {
             // Carrusel de páginas
             HorizontalPager(
                 state = pagerState,
+                beyondViewportPageCount = 1,
                 modifier = Modifier.weight(1f)
             ) { pagina ->
                 when (pagina) {
@@ -193,8 +213,9 @@ fun BienvenidaScreen(router: AppRouter) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     repeat(3) { indice ->
                         val activa = pagerState.currentPage == indice
+                        val colorPunto = if (activa) PrimaryFill else Color.Gray.copy(alpha = 0.3f)
                         val ancho by animateDpAsState(
-                            if (activa) 36.dp else 8.dp, tween(250), label = "dot$indice"
+                            if (activa) 36.dp else 8.dp, tween(if (reducirMovimiento) 0 else 250), label = "dot$indice"
                         )
                         Box(
                             modifier = Modifier
@@ -213,10 +234,17 @@ fun BienvenidaScreen(router: AppRouter) {
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .width(ancho)
-                                    .height(8.dp)
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(if (activa) PrimaryFill else Color.Gray.copy(alpha = 0.3f))
+                                    .size(36.dp, 8.dp)
+                                    .drawBehind {
+                                        val radio = size.height / 2f
+                                        val anchoPx = ancho.toPx()
+                                        drawRoundRect(
+                                            color = colorPunto,
+                                            topLeft = androidx.compose.ui.geometry.Offset((size.width - anchoPx) / 2f, 0f),
+                                            size = androidx.compose.ui.geometry.Size(anchoPx, size.height),
+                                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(radio)
+                                        )
+                                    }
                             )
                         }
                     }

@@ -1,10 +1,12 @@
 package com.example.rutautpnative.ui.screens
 
+import com.example.rutautpnative.ui.components.TemaMapa
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -49,6 +51,7 @@ import com.google.maps.android.compose.*
 import java.util.Locale
 import kotlinx.coroutines.delay
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun RutasScreen(router: AppRouter, viewModel: RutasViewModel = viewModel()) {
     val rutas by viewModel.rutas.collectAsState()
@@ -58,7 +61,8 @@ fun RutasScreen(router: AppRouter, viewModel: RutasViewModel = viewModel()) {
     val filtro by viewModel.rutasFiltradas.collectAsState()
     val cerca by viewModel.lugarCercano.collectAsState()
     var seleccionada by viewModel::seleccionada
-    val lista = rememberLazyListState()
+    val ventana = remember { LazyLayoutCacheWindow(aheadFraction = .75f, behindFraction = .5f) }
+    val lista = rememberLazyListState(cacheWindow = ventana)
     var galeria by viewModel::galeria
     var modelo by viewModel::modelo
     var navegando by viewModel::navegando
@@ -72,9 +76,6 @@ fun RutasScreen(router: AppRouter, viewModel: RutasViewModel = viewModel()) {
         router.lugarCercanoPendiente?.let { viewModel.limpiarBusqueda(); viewModel.filtrarCercaDe(it); router.lugarCercanoPendiente = null }
     }
     BackHandler(seleccionada != null) { seleccionada = null }
-    // Los modelos 3D quedan listos antes de abrir una línea (1106f27 de iOS).
-    val contextoModelos = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(Unit) { PrecargaTransportes3D.preparar(contextoModelos) }
     Scaffold(containerColor = AppBackground, contentWindowInsets = WindowInsets(0, 0, 0, 0), bottomBar = { BottomNavBar(router) }) { padding ->
         AnimatedContent(seleccionada, modifier = Modifier.fillMaxSize().padding(padding).statusBarsPadding(), label = "ruta_detalle") { ruta ->
             if (ruta == null) RutasCatalogo(filtro.rutas, filtro.distancias, cerca, cargando, error, busqueda,
@@ -153,7 +154,7 @@ fun RutasCatalogo(rutas: List<RutaGTFS>, distancias: Map<String, Int>, cerca: De
                     L.f("No hay líneas con paradero a menos de {0} m de este lugar.", "No routes have a stop within {0} m of this place.",
                         RutasViewModel.RADIO_CERCANIA_METROS.toInt().toString())
                     else L.t("No encontramos rutas para ", "No routes found for ") + "“$texto”") }
-                else -> items(rutas, key = { it.id }) { ruta -> RutaOpcionCard(ruta, distancias[ruta.id]?.let { L.f("A {0} m del lugar", "{0} m from this place", it.toString()) }) { foco.clearFocus(); onRuta(ruta) } }
+                else -> items(rutas, key = { it.id }, contentType = { "ruta" }) { ruta -> RutaOpcionCard(ruta, distancias[ruta.id]?.let { L.f("A {0} m del lugar", "{0} m from this place", it.toString()) }) { foco.clearFocus(); onRuta(ruta) } }
             }
         }
     }
@@ -318,6 +319,7 @@ private fun MapaVistaPreviaRuta(ruta: RutaGTFS, modifier: Modifier, onAbrir: () 
         }
     }
     GoogleMap(modifier = modifier, cameraPositionState = camara, onMapLoaded = { listo = true }, onMapClick = { onAbrir() }, uiSettings = MapUiSettings(scrollGesturesEnabled = false, zoomGesturesEnabled = false, tiltGesturesEnabled = false, rotationGesturesEnabled = false, zoomControlsEnabled = false, mapToolbarEnabled = false)) {
+        TemaMapa()
         if (ruta.shape.size > 1) Polyline(ruta.shape, color = ruta.color, width = 8f)
         ruta.paraderos.firstOrNull()?.let { Marker(state = MarkerState(it.coordinate), title = ruta.paradaInicioVisible, onClick = { onAbrir(); true }) }
         ruta.paraderos.lastOrNull()?.let { Marker(state = MarkerState(it.coordinate), title = ruta.paradaFinVisible, onClick = { onAbrir(); true }) }

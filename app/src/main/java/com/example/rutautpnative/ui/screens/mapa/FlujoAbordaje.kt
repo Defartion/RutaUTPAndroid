@@ -1,5 +1,7 @@
 package com.example.rutautpnative.ui.screens.mapa
 
+import com.example.rutautpnative.ui.components.animarCamara
+import com.example.rutautpnative.ui.components.TemaMapa
 import com.example.rutautpnative.ui.components.mapaDespuesDeControles
 import com.example.rutautpnative.ui.components.ordenAccesiblePantalla
 
@@ -889,7 +891,7 @@ fun MapaPuntoSubida(
             }
             if (coordenada != null && (punto == null || reemplazar)) {
                 punto = PuntoSubida(coordenada.latitude, coordenada.longitude)
-                scope.launch { camara.animate(CameraUpdateFactory.newLatLngZoom(coordenada, 16f)) }
+                scope.launch { camara.animarCamara(CameraUpdateFactory.newLatLngZoom(coordenada, 16f)) }
             }
         }
     }
@@ -904,7 +906,7 @@ fun MapaPuntoSubida(
                 buscandoUbicacion = false
                 if (resultado != null && revisionPunto == revisionAlAbrir) {
                     if (punto == null) punto = PuntoSubida(resultado.latitude, resultado.longitude)
-                    scope.launch { camara.animate(CameraUpdateFactory.newLatLngZoom(resultado, 16f)) }
+                    scope.launch { camara.animarCamara(CameraUpdateFactory.newLatLngZoom(resultado, 16f)) }
                 }
             }
         } else {
@@ -917,7 +919,7 @@ fun MapaPuntoSubida(
         scope.launch {
             val builder = LatLngBounds.builder()
             ruta.shape.forEach(builder::include)
-            camara.animate(CameraUpdateFactory.newLatLngBounds(builder.build(), 96))
+            camara.animarCamara(CameraUpdateFactory.newLatLngBounds(builder.build(), 96))
         }
     }
 
@@ -932,6 +934,7 @@ fun MapaPuntoSubida(
                     punto = PuntoSubida(coordenada.latitude, coordenada.longitude)
                 }
             ) {
+                TemaMapa()
                 Polyline(points = ruta.shape, color = ruta.color, width = 10f)
                 punto?.let { p ->
                     MarkerComposable(

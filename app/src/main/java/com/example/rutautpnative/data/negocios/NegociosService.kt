@@ -8,7 +8,7 @@ import com.google.android.gms.maps.model.LatLng
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import com.example.rutautpnative.data.geo.PolylineMatching
+import com.example.rutautpnative.data.places.LugaresTrujillo
 import com.example.rutautpnative.ui.components.cuponVigente
 
 //----Servicio de negocios promocionados----
@@ -47,23 +47,31 @@ object NegociosService {
     //----Todo el catálogo----
     suspend fun todos(): List<Negocio> = cargar()
 
-    suspend fun enRuta(recorrido: List<LatLng>, limite: Int = 12): List<Negocio> = withContext(Dispatchers.Default) {
-        if (recorrido.size < 2) return@withContext emptyList()
+    internal suspend fun promociones(recorrido: List<LatLng>) = withContext(Dispatchers.Default) {
+        cercanosAlTrazo(recorrido, cargar().filter { it.cupon?.let { c -> cuponVigente(c.vence) } == true },
+            180.0) { LatLng(it.latitud, it.longitud) }
+    }
+
+    internal suspend fun locales(recorrido: List<LatLng>): List<EnRuta<LocalRuta>> {
+        val ctx = appContext ?: return emptyList()
+        val indice = try { LugaresTrujillo.cargar(ctx) } catch (_: java.io.IOException) { return emptyList() }
+        return withContext(Dispatchers.Default) {
+            cercanosAlTrazo(recorrido, indice.comercios, 120.0) { (lugar, _) -> LatLng(lugar.lat, lugar.lon) }
+                .map { (datos, punto, distancia, avance) ->
+                    EnRuta(LocalRuta(datos.first, datos.second), punto, distancia, avance)
+                }
+        }
+    }
+
+    suspend fun enRuta(recorrido: List<LatLng>, limite: Int = 12): List<Negocio> {
         val seleccionados = mutableListOf<Negocio>()
-        val candidatos = cargar().mapNotNull { negocio ->
-            val cupon = negocio.cupon ?: return@mapNotNull null
-            if (!cuponVigente(cupon.vence)) return@mapNotNull null
-            val punto = LatLng(negocio.latitud, negocio.longitud)
-            val proy = PolylineMatching.proyectarEnShape(punto, recorrido) ?: return@mapNotNull null
-            if (proy.distanciaM > 180) null else Triple(negocio, proy.distanciaM, proy.fraccion)
-        }.sortedWith(compareBy({ it.second }, { it.third }))
-        for ((negocio, _, _) in candidatos) {
+        for ((negocio, punto) in promociones(recorrido)) {
             if (seleccionados.size >= limite) break
-            if (seleccionados.none { GTFSRepository.distanciaMetros(LatLng(it.latitud, it.longitud), LatLng(negocio.latitud, negocio.longitud)) < 80 }) {
+            if (seleccionados.none { GTFSRepository.distanciaMetros(LatLng(it.latitud, it.longitud), punto) < 80 }) {
                 seleccionados.add(negocio)
             }
         }
-        seleccionados
+        return seleccionados
     }
 
     //----Los más cercanos a un origen, dentro de un radio----

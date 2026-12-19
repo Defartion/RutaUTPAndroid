@@ -1,9 +1,14 @@
 package com.example.rutautpnative.data.places
 
 import android.content.Context
+import com.example.rutautpnative.data.ConectividadService
 import com.example.rutautpnative.data.google.GoogleHTTP
 import com.example.rutautpnative.data.google.ServiciosGoogle
+import com.example.rutautpnative.data.gtfs.GTFSRepository
+import com.example.rutautpnative.data.negocios.EnRuta
+import com.example.rutautpnative.data.negocios.LocalRuta
 import com.example.rutautpnative.model.CatalogoSedesTrabajo
+import com.google.android.gms.maps.model.LatLng
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
@@ -58,15 +63,18 @@ object PlacesService {
     }
 
     /** Locales de comida del proveedor, sin cupones ni promociones inventadas. */
-    suspend fun localesEnRuta(recorrido: List<com.google.android.gms.maps.model.LatLng>): List<Sugerencia> = withContext(Dispatchers.IO) {
-        if (recorrido.size < 2 || com.example.rutautpnative.data.ConectividadService.soloDatosLocales) return@withContext emptyList()
-        val key = ServiciosGoogle.claveWeb() ?: return@withContext emptyList()
-        val identidad = ServiciosGoogle.identidad() ?: return@withContext emptyList()
+    internal suspend fun localesEnRuta(
+        recorrido: List<com.google.android.gms.maps.model.LatLng>,
+        alAvanzar: (List<EnRuta<LocalRuta>>) -> Unit
+    ): Unit = withContext(Dispatchers.IO) {
+        if (recorrido.size < 2 || com.example.rutautpnative.data.ConectividadService.soloDatosLocales) return@withContext
+        val key = ServiciosGoogle.claveWeb() ?: return@withContext
+        val identidad = ServiciosGoogle.identidad() ?: return@withContext
         val acumuladas = com.example.rutautpnative.data.geo.PolylineMatching.distanciasAcumuladas(recorrido)
-        val total = acumuladas.lastOrNull() ?: return@withContext emptyList()
-        if (total <= 0) return@withContext emptyList()
+        val total = acumuladas.lastOrNull() ?: return@withContext
+        if (total <= 0) return@withContext
         val cantidad = (kotlin.math.ceil(total / 450).toInt() + 1).coerceIn(2, 24)
-        val encontrados = linkedMapOf<String, Sugerencia>()
+        val encontrados = linkedMapOf<String, EnRuta<LocalRuta>>()
         for (i in 0 until cantidad) {
             kotlinx.coroutines.currentCoroutineContext().ensureActive()
             val centro = com.example.rutautpnative.data.geo.PolylineMatching.puntoEnFraccion(recorrido, acumuladas, i.toDouble() / (cantidad - 1), total)
@@ -85,13 +93,17 @@ object PlacesService {
             if (respuesta.codigo in listOf(401, 403, 429)) break
             if (respuesta.codigo !in 200..299) continue
             val locales = runCatching { leerLugares(respuesta.cuerpo, cobertura(), 20) }.getOrDefault(emptyList())
+            val anteriores = encontrados.size
             for (lugar in locales) {
                 val punto = com.google.android.gms.maps.model.LatLng(lugar.lat, lugar.lon)
                 val proy = com.example.rutautpnative.data.geo.PolylineMatching.proyectarEnShape(punto, recorrido)
-                if (proy != null && proy.distanciaM <= 120) encontrados["${lugar.nombre}|${lugar.lat}|${lugar.lon}"] = lugar
+                if (proy != null && proy.distanciaM <= 120) {
+                    val local = LocalRuta(lugar, google = true)
+                    encontrados[local.id] = EnRuta(local, punto, proy.distanciaM, proy.fraccion)
+                }
             }
+            if (encontrados.size > anteriores) alAvanzar(encontrados.values.sortedBy { it.desvio })
         }
-        encontrados.values.toList().take(30)
     }
     /** Ayuda cercana de Seguridad (SeguridadZonas de iOS, 206cc2d). */
     enum class CategoriaAyuda(val tipos: List<String>, val textos: List<String>, val radioMetros: Double) {
@@ -109,18 +121,38 @@ object PlacesService {
             return "extint" !in texto && "bomber" in texto
         }
     }
-    data class LugarAyuda(val nombre: String, val direccion: String, val lat: Double, val lon: Double, val telefono: String?, val web: String?)
-    sealed class ResultadoAyuda {
-        data class Exito(val lugares: List<LugarAyuda>) : ResultadoAyuda()
-        object SinConfiguracion : ResultadoAyuda()
-        object NoAutorizado : ResultadoAyuda()
-        object Error : ResultadoAyuda()
+    @kotlinx.serialization.Serializable
+    data class LugarAyuda(val nombre: String, val direccion: String, val lat: Double, val lon: Double,
+                          val telefono: String? = null, val web: String? = null)
+    data class ResultadoAyuda(val lugares: List<LugarAyuda>, val directorioLocal: Boolean)
+
+    internal fun leerDirectorioAyuda(texto: String): Map<CategoriaAyuda, List<LugarAyuda>> {
+        val datos = Json.parseToJsonElement(texto).jsonObject
+        return CategoriaAyuda.entries.associateWith { categoria ->
+            Json.decodeFromJsonElement<List<LugarAyuda>>(datos.getValue(categoria.name))
+        }
     }
 
-    /** Lugares de la categoría alrededor de `centro`, del más cercano al más lejano. */
-    suspend fun ayudaCercana(categoria: CategoriaAyuda, centro: com.google.android.gms.maps.model.LatLng): ResultadoAyuda = withContext(Dispatchers.IO) {
-        val key = ServiciosGoogle.claveWeb() ?: return@withContext ResultadoAyuda.SinConfiguracion
-        val identidad = ServiciosGoogle.identidad() ?: return@withContext ResultadoAyuda.SinConfiguracion
+    private val directorioAyuda by lazy {
+        requireNotNull(appContext).assets.open("ayuda-trujillo.json").bufferedReader().use {
+            leerDirectorioAyuda(it.readText())
+        }
+    }
+
+    /** Sin clave de Places, sin red o sin resultados se consulta el directorio en el teléfono. */
+    suspend fun ayudaCercana(categoria: CategoriaAyuda, centro: LatLng): ResultadoAyuda = withContext(Dispatchers.IO) {
+        if (!ConectividadService.soloDatosLocales) {
+            val remotos = buscarAyudaGoogle(categoria, centro)
+            if (remotos.isNotEmpty()) return@withContext ResultadoAyuda(remotos, directorioLocal = false)
+        }
+        ensureActive()
+        val locales = filtrarAyuda(directorioAyuda.getValue(categoria), categoria, centro)
+        ResultadoAyuda(locales, directorioLocal = true)
+    }
+
+    private suspend fun buscarAyudaGoogle(categoria: CategoriaAyuda, centro: LatLng): List<LugarAyuda> {
+        val key = ServiciosGoogle.claveWeb() ?: return emptyList()
+        val identidad = ServiciosGoogle.identidad() ?: return emptyList()
         val cabeceras = mapOf("X-Goog-Api-Key" to key,
             "X-Goog-FieldMask" to "places.displayName,places.formattedAddress,places.location,places.nationalPhoneNumber,places.websiteUri")
         fun circulo(o: kotlinx.serialization.json.JsonObjectBuilder) = o.putJsonObject("circle") {
@@ -143,25 +175,33 @@ object PlacesService {
             }
         }
         val encontrados = mutableListOf<LugarAyuda>()
-        var fallo = false
         for ((url, cuerpo) in solicitudes) {
             val r = try { GoogleHTTP.ejecutar(url, identidad, "POST", cuerpo, cabeceras) }
-                catch (e: CancellationException) { throw e } catch (_: Exception) { fallo = true; continue }
-            if (r.codigo == 401 || r.codigo == 403) return@withContext ResultadoAyuda.NoAutorizado
-            if (r.codigo !in 200..299) { fallo = true; continue }
+                catch (e: CancellationException) { throw e } catch (_: Exception) { continue }
+            if (r.codigo == 401 || r.codigo == 403) break
+            if (r.codigo !in 200..299) continue
             encontrados += runCatching { leerLugaresAyuda(r.cuerpo) }.getOrDefault(emptyList())
         }
-        fun metros(l: LugarAyuda) = com.example.rutautpnative.data.gtfs.GTFSRepository.distanciaMetros(centro, com.google.android.gms.maps.model.LatLng(l.lat, l.lon))
+        return filtrarAyuda(encontrados, categoria, centro)
+    }
+
+    internal fun filtrarAyuda(lugares: List<LugarAyuda>, categoria: CategoriaAyuda, centro: LatLng): List<LugarAyuda> {
+        val cercanos = lugares.mapNotNull { lugar ->
+            if (lugar.nombre.isBlank() || !categoria.admite(lugar.nombre) ||
+                lugar.lat !in -90.0..90.0 || lugar.lon !in -180.0..180.0) return@mapNotNull null
+            val metros = GTFSRepository.distanciaMetros(centro, LatLng(lugar.lat, lugar.lon))
+            if (metros <= categoria.radioMetros) lugar to metros else null
+        }.sortedBy { it.second }
         val unicos = mutableListOf<LugarAyuda>()
-        for (l in encontrados) {
-            if (!categoria.admite(l.nombre) || metros(l) > categoria.radioMetros) continue
+        for ((l, _) in cercanos) {
             // Las consultas de tipo y de texto repiten lugares.
-            val repetido = unicos.any { o -> o.nombre == l.nombre ||
-                com.example.rutautpnative.data.gtfs.GTFSRepository.distanciaMetros(
-                    com.google.android.gms.maps.model.LatLng(o.lat, o.lon), com.google.android.gms.maps.model.LatLng(l.lat, l.lon)) < 60 }
+            val repetido = unicos.any { o ->
+                GTFSRepository.distanciaMetros(LatLng(o.lat, o.lon), LatLng(l.lat, l.lon)) < 60
+            }
             if (!repetido) unicos += l
+            if (unicos.size == 20) break
         }
-        if (unicos.isEmpty() && fallo) ResultadoAyuda.Error else ResultadoAyuda.Exito(unicos.sortedBy(::metros))
+        return unicos
     }
 
     internal fun leerLugaresAyuda(texto: String): List<LugarAyuda> =
@@ -188,6 +228,17 @@ object PlacesService {
             Sugerencia(nombre,obj["formattedAddress"]?.jsonPrimitive?.content.orEmpty(),lat,lon)
         }.take(limite)
     }
+    /** Último recurso al enviar una dirección sin coincidencias. El geocodificador
+     * del teléfono puede devolver homónimos de otras ciudades. */
+    suspend fun resolverDireccion(texto: String): Sugerencia? = withContext(Dispatchers.IO) {
+        if (ConectividadService.soloDatosLocales) return@withContext null
+        val ctx = appContext ?: return@withContext null
+        val punto = com.example.rutautpnative.data.geo.Geocodificacion.coordenadaDe("$texto, Trujillo, Perú", ctx)
+            ?: return@withContext null
+        if (!cobertura().contiene(punto.latitude, punto.longitude)) return@withContext null
+        Sugerencia(texto, "Trujillo, Perú", punto.latitude, punto.longitude)
+    }
+
     suspend fun buscarTexto(consulta: String): Resultado = withContext(Dispatchers.IO) {
         try { when (val r=consultar(consulta)) {
             is Consulta.Lugares -> r.lista.firstOrNull()?.let { Resultado.Exito(it.nombre,it.lat,it.lon) } ?: Resultado.SinResultados

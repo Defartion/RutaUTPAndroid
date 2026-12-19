@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -43,7 +45,7 @@ fun SeguridadScreen(router: AppRouter, viewModel: SeguridadViewModel = viewModel
     val errorParaderos by viewModel.errorParaderos.collectAsState()
     val context = LocalContext.current
     var seccion by rememberSaveable { mutableIntStateOf(0) }
-    val scrollAyuda = rememberScrollState()
+    val scrollAyuda = rememberLazyListState()
     val scrollComunidad = rememberScrollState()
     val borderColor = OutlineVariant.copy(alpha = 0.25f)
     var showReportarSheet by remember { mutableStateOf(false) }
@@ -77,14 +79,23 @@ fun SeguridadScreen(router: AppRouter, viewModel: SeguridadViewModel = viewModel
             com.example.rutautpnative.ui.components.SelectorSeccion(listOf(
                 com.example.rutautpnative.ui.components.OpcionSeccion(L.t("Ayuda", "Help"), Icons.Filled.HealthAndSafety),
                 com.example.rutautpnative.ui.components.OpcionSeccion(L.t("Comunidad", "Community"), Icons.Filled.People)), seccion) { seccion = it }
-            Column(Modifier.weight(1f).verticalScroll(if (seccion == 0) scrollAyuda else scrollComunidad).padding(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                if (seccion == 0) {
-                    AyudaRapidaSeguridad(onEmergencia = { showLlamarDialog = true }, onEditarContacto = { mostrarContacto = true }, onReportar = { showReportarSheet = true })
-                    // Orden de iOS: accesos rápidos, «Cerca de ti», Paraderos y avisos.
-                    AyudaCercanaCategorias(router)
-                    RutasSegurasSection(cargandoParaderos, errorParaderos, { viewModel.cargarRutas(reintentar = true) }, { mostrarParaderos = true })
-                    AvisosLineasSeguridad(router, rutas)
-                } else {
+            if (seccion == 0) {
+                LazyColumn(Modifier.weight(1f), state = scrollAyuda, contentPadding = PaddingValues(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                    item(key = "rapida") {
+                        AyudaRapidaSeguridad(onEmergencia = { showLlamarDialog = true },
+                            onEditarContacto = { mostrarContacto = true }, onReportar = { showReportarSheet = true })
+                    }
+                    item(key = "cercana") { AyudaCercanaCategorias(router) }
+                    item(key = "paraderos") {
+                        RutasSegurasSection(cargandoParaderos, errorParaderos,
+                            { viewModel.cargarRutas(reintentar = true) }, { mostrarParaderos = true })
+                    }
+                    item(key = "avisos") { AvisosLineasSeguridad(router, rutas) }
+                }
+            } else {
+                Column(Modifier.weight(1f).verticalScroll(scrollComunidad).padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(24.dp)) {
                     ComunidadSection(viewModel, onAnadir = { showPublicarComunidad = true })
                 }
             }

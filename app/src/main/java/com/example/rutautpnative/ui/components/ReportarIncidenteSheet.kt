@@ -438,6 +438,7 @@ private fun UbicacionMarcada(coordenada: LatLng, direccion: String?, buscando: B
                     googleMapOptionsFactory = { GoogleMapOptions().liteMode(true) },
                     uiSettings = MapUiSettings(zoomControlsEnabled = false, scrollGesturesEnabled = false, zoomGesturesEnabled = false,
                         rotationGesturesEnabled = false, tiltGesturesEnabled = false, mapToolbarEnabled = false)) {
+                    TemaMapa()
                     Marker(state = rememberMarkerState(position = coordenada), title = L.t("Lugar del incidente", "Incident location"))
                 }
                 Box(Modifier.matchParentSize().clickable(onClickLabel = L.t("Editar ubicación en el mapa", "Edit location on map"), onClick = onEditar))

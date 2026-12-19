@@ -341,12 +341,14 @@ class TransitPlannerTest {
         }
         val resuelto = TransitPlanner.conCaminatasReales(plan, caminatas)
         assertEquals(3, maximo.get())
+        assertEquals(3, resuelto.trazosPeatonales.size)
         assertFalse(resuelto.caminataAproximada)
 
         // Directions caido: respaldo en linea recta identificado como aproximado.
         val fallidas = TransitPlanner.CaminatasReales { _, _ -> null }
         val aproximado = TransitPlanner.conCaminatasReales(plan, fallidas)
         assertTrue(aproximado.caminataAproximada)
+        assertTrue(aproximado.trazosPeatonales.isEmpty())
         assertEquals(plan.ruta.id, aproximado.ruta.id)
         assertEquals(plan.transbordo?.ruta?.id, aproximado.transbordo?.ruta?.id)
     }

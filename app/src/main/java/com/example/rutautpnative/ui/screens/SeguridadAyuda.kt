@@ -1,5 +1,6 @@
 package com.example.rutautpnative.ui.screens
 
+import com.example.rutautpnative.ui.components.TemaMapa
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -308,6 +309,7 @@ private fun AvisoLineaMapa(inicial: RouteChangesService.AlertaCambio, linea: Str
             GoogleMap(modifier = Modifier.fillMaxWidth().height(360.dp).clip(RoundedCornerShape(20.dp)),
                 cameraPositionState = camara,
                 uiSettings = MapUiSettings(zoomControlsEnabled = false, mapToolbarEnabled = false, compassEnabled = true)) {
+                TemaMapa()
                 if (tramo.size >= 2 && motivo != null) Polyline(points = tramo, color = colorMotivo(motivo), width = 14f,
                     pattern = listOf(Dot(), Gap(24f)), jointType = JointType.ROUND)
                 Marker(state = MarkerState(position = aviso.coordenada), title = motivo?.let { etiquetaMotivo(it) })

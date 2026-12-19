@@ -45,10 +45,13 @@ fun InsigniaLinea(ruta: RutaGTFS, modifier: Modifier = Modifier, grande: Boolean
 
 @Composable
 fun RutaOpcionCard(ruta: RutaGTFS, distancia: String? = null, accion: AccionTarjetaRuta = AccionTarjetaRuta.DETALLE, onClick: () -> Unit) {
+    val inicio = ruta.paradaInicioVisible
+    val fin = ruta.paradaFinVisible
+    val paraderos = L.f("{0} paraderos", "{0} stops", ruta.paraderos.size.toString())
+    val frecuencia = ruta.frecuenciaTexto.takeIf { ruta.headwayMin > 0 }
     val descripcion = listOfNotNull(L.t("Línea ", "Line ") + ruta.lineaConLetra, ruta.empresa,
-        ruta.paradaInicioVisible + " → " + ruta.paradaFinVisible, L.t("Pasaje", "Fare") + " " + ruta.precioTexto,
-        L.f("{0} paraderos", "{0} stops", ruta.paraderos.size.toString()),
-        ruta.frecuenciaTexto.takeIf { ruta.headwayMin > 0 }, distancia,
+        inicio + " → " + fin, L.t("Pasaje", "Fare") + " " + ruta.precioTexto,
+        paraderos, frecuencia, distancia,
         L.t("Guardada", "Saved").takeIf { accion == AccionTarjetaRuta.GUARDADA }).joinToString(". ")
     OutlinedCard(onClick = onClick, modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
         contentDescription = descripcion
@@ -73,13 +76,13 @@ fun RutaOpcionCard(ruta: RutaGTFS, distancia: String? = null, accion: AccionTarj
                 }
             }
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(SurfaceContainerLow).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ExtremoRecorrido(ruta.paradaInicioVisible, false)
-                ExtremoRecorrido(ruta.paradaFinVisible, true)
+                ExtremoRecorrido(inicio, false)
+                ExtremoRecorrido(fin, true)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 DatoBreveRuta(Icons.Filled.Payments, ruta.precioTexto, destacado = true)
-                DatoBreveRuta(Icons.Filled.Place, L.f("{0} paraderos", "{0} stops", ruta.paraderos.size.toString()))
-                if (ruta.headwayMin > 0) DatoBreveRuta(Icons.Filled.Schedule, ruta.frecuenciaTexto)
+                DatoBreveRuta(Icons.Filled.Place, paraderos)
+                if (frecuencia != null) DatoBreveRuta(Icons.Filled.Schedule, frecuencia)
             }
             distancia?.let { DatoBreveRuta(Icons.Filled.DirectionsWalk, it) }
             if (accion == AccionTarjetaRuta.GUARDADA) Surface(color = SurfaceContainerLow,

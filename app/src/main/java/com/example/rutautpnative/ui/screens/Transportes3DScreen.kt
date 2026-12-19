@@ -33,8 +33,6 @@ import com.example.rutautpnative.ui.idioma.L
 import com.example.rutautpnative.ui.theme.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.io.DataInputStream
@@ -42,6 +40,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import javax.microedition.khronos.egl.EGLConfig
+import javax.microedition.khronos.egl.EGL10
 import javax.microedition.khronos.opengles.GL10
 
 /** Los seis modelos del repositorio iOS, convertidos sin sustituir su geometría. */
@@ -169,31 +168,6 @@ internal object CatalogoModelos3D {
         }
     }
 
-    fun cargado(nombre: String): Boolean = bases.containsKey(nombre)
-}
-
-/// Rutas deja los modelos listos antes de abrir una línea: «Reconoce tu
-/// transporte» aparece sin esperar (PrecargaTransportes3D de iOS). Empieza por
-/// la variante que eligió la persona.
-internal object PrecargaTransportes3D {
-    // Propio de la sesión: la precarga sigue aunque se salga de Rutas.
-    private val alcance = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
-    private var tarea: kotlinx.coroutines.Job? = null
-
-    fun preparar(ctx: Context) {
-        if (tarea?.isActive == true) return
-        val app = ctx.applicationContext
-        val detallado = app.getSharedPreferences("transportes3d", Context.MODE_PRIVATE).getBoolean("detallado", false)
-        val variantes = if (detallado) listOf("detallado_", "original_") else listOf("original_", "detallado_")
-        val nombres = variantes.flatMap { v -> listOf("micro", "combi", "colectivo").map { v + it } }
-        tarea = alcance.launch {
-            for (nombre in nombres) {
-                if (!kotlinx.coroutines.currentCoroutineContext().isActive) return@launch
-                // Un modelo que falta o no se puede leer se reintenta al abrir su visor.
-                runCatching { CatalogoModelos3D.base(app, nombre) }
-            }
-        }
-    }
 }
 
 internal data class MeshTransporte(val vertices: FloatBuffer, val cantidad: Int, val cartel: CartelModelo3D? = null) {
@@ -234,6 +208,21 @@ internal class TransporteSurface(ctx: Context, data: MeshTransporte, private val
     })
     init {
         setEGLContextClientVersion(2)
+        // Priorizar 24 bits de profundidad y suavizado si el dispositivo los
+        // ofrece. Mantener compatibilidad con GPU que solo ofrecen 16 bits.
+        setEGLConfigChooser { egl, display ->
+            fun elegir(bits: Int, muestras: Int): EGLConfig? {
+                val atributos = intArrayOf(
+                    EGL10.EGL_SURFACE_TYPE, EGL10.EGL_WINDOW_BIT, EGL10.EGL_RENDERABLE_TYPE, 4, // ES 2
+                    EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8,
+                    EGL10.EGL_DEPTH_SIZE, bits, EGL10.EGL_SAMPLES, muestras, EGL10.EGL_NONE
+                )
+                val config = arrayOfNulls<EGLConfig>(1)
+                val total = IntArray(1)
+                return if (egl.eglChooseConfig(display, atributos, config, 1, total) && total[0] > 0) config[0] else null
+            }
+            elegir(24, 4) ?: elegir(24, 0) ?: elegir(16, 0)
+        }
         preserveEGLContextOnPause = true
         setRenderer(renderer)
         renderMode = RENDERMODE_WHEN_DIRTY
@@ -349,7 +338,10 @@ private class TransporteRenderer(private val mesh: MeshTransporte, private val c
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         if (program == 0) return
         val toma = camara.vista()
-        Matrix.perspectiveM(projection, 0, camara.campoVisual, aspecto, .01f, maxOf(100f, toma.distancia + mesh.radio * 4))
+        // Evitar que carrocería, cristales y contornos cercanos reciban el
+        // mismo valor de profundidad y se alternen en franjas al girar.
+        val planos = toma.planos(mesh.radio)
+        Matrix.perspectiveM(projection, 0, camara.campoVisual, aspecto, planos.cerca, planos.lejos)
         Matrix.setLookAtM(view, 0, toma.ojo[0], toma.ojo[1], toma.ojo[2], toma.objetivo[0], toma.objetivo[1], toma.objetivo[2], 0f, 1f, 0f)
         Matrix.setIdentityM(model, 0)
         Matrix.multiplyMM(pv, 0, projection, 0, view, 0); Matrix.multiplyMM(mvp, 0, pv, 0, model, 0)

@@ -1,5 +1,6 @@
 package com.example.rutautpnative.ui.screens.mapa
 
+import com.example.rutautpnative.ui.components.TemaMapa
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -149,6 +150,7 @@ private fun CompartirUbicacionSheet(onCerrar: () -> Unit) {
                         GoogleMap(modifier = Modifier.fillMaxWidth().height(175.dp).clearAndSetSemantics { }, cameraPositionState = camara,
                             googleMapOptionsFactory = { GoogleMapOptions().liteMode(true) },
                             uiSettings = MapUiSettings(zoomControlsEnabled = false, mapToolbarEnabled = false)) {
+                            TemaMapa()
                             Marker(state = rememberMarkerState(position = coordenada))
                         }
                     }

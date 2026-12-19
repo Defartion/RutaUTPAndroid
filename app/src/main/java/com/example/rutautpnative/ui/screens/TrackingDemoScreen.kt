@@ -1,5 +1,7 @@
 package com.example.rutautpnative.ui.screens
 
+import com.example.rutautpnative.ui.components.animarCamara
+import com.example.rutautpnative.ui.components.TemaMapa
 import com.example.rutautpnative.ui.components.mapaDespuesDeControles
 import com.example.rutautpnative.ui.components.ordenAccesiblePantalla
 import com.example.rutautpnative.ui.components.recordarFocoDeTitulo
@@ -636,9 +638,9 @@ internal fun TrackingDemoScreen(router: AppRouter, holder: TrackingSessionViewMo
                     if ((vm.fase == TransitPlanner.TramoViaje.EN_BUS ||
                         vm.fase == TransitPlanner.TramoViaje.EN_SEGUNDO_BUS) && vm.demoActivo
                     ) {
-                        camera.animate(CameraUpdateFactory.newCameraPosition(CameraPosition(pos, 17f, 55f, 0f)))
+                        camera.animarCamara(CameraUpdateFactory.newCameraPosition(CameraPosition(pos, 17f, 55f, 0f)))
                     } else {
-                        camera.animate(CameraUpdateFactory.newLatLngZoom(pos, 17f))
+                        camera.animarCamara(CameraUpdateFactory.newLatLngZoom(pos, 17f))
                     }
                     animando = false
                 }
@@ -656,6 +658,7 @@ internal fun TrackingDemoScreen(router: AppRouter, holder: TrackingSessionViewMo
             uiSettings = MapUiSettings(zoomControlsEnabled = false, myLocationButtonEnabled = false),
             onMapLoaded = { vm.refrescarNegocios(camera.position.target) }
         ) {
+            TemaMapa()
             val plan = vm.planActual
             if (plan != null) {
                 // Ruta combinada dividida: tramo recorrido (tenue) + restante (vivo),
@@ -821,7 +824,7 @@ internal fun TrackingDemoScreen(router: AppRouter, holder: TrackingSessionViewMo
 
         //----Tarjeta de negocio seleccionado----
         vm.negocioSeleccionado?.let { negocio ->
-            NegocioDetalleSheet(negocio, vm.posicion ?: LatLng(negocio.latitud, negocio.longitud)) { vm.negocioSeleccionado = null }
+            NegocioDetalleSheet(negocio) { vm.negocioSeleccionado = null }
         }
 
         //----Botones flotantes de camara----
@@ -841,7 +844,7 @@ internal fun TrackingDemoScreen(router: AppRouter, holder: TrackingSessionViewMo
                         val builder = LatLngBounds.builder()
                         puntos.forEach(builder::include)
                         animando = true
-                        camera.animate(CameraUpdateFactory.newLatLngBounds(builder.build(), 140))
+                        camera.animarCamara(CameraUpdateFactory.newLatLngBounds(builder.build(), 140))
                         animando = false
                     }
                 }

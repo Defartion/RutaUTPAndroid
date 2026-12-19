@@ -18,6 +18,20 @@ class Phase6VisorTest {
         assertEquals(0x52555433,it.readInt());val n=it.readInt()
         FloatBuffer.wrap(FloatArray(n*10) { _ -> it.readFloat() })
     }
+    @Test fun laProfundidadSeAjustaAlRadioDuranteElZoom() {
+        val camara = CamaraTransporte3D()
+        val radio = 2.25f
+        camara.configurarRadio(radio)
+        for (zoom in listOf(1f, .01f, 100f)) {
+            camara.ampliar(zoom)
+            val vista = camara.vista()
+            val planos = vista.planos(radio)
+            assertTrue(planos.cerca > 0 && planos.cerca < vista.distancia - radio)
+            assertTrue(planos.lejos > vista.distancia + radio)
+            assertTrue(planos.lejos / planos.cerca < 12f)
+        }
+    }
+
     @Test fun laCamaraInicialMiraAlParabrisasDesdeElLadoDelAcompanante() {
         val c=CamaraTransporte3D();val v=c.vista()
         assertEquals(36f,c.campoVisual,0f);assertTrue(v.ojo[0]<0);assertTrue(v.ojo[1]>0);assertTrue(v.ojo[2]>0)

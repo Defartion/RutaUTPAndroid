@@ -3,7 +3,19 @@ package com.example.rutautpnative.ui.screens
 import java.nio.FloatBuffer
 import kotlin.math.*
 
-internal data class VistaCamara3D(val ojo: FloatArray, val objetivo: FloatArray, val distancia: Float)
+internal data class VistaCamara3D(val ojo: FloatArray, val objetivo: FloatArray, val distancia: Float) {
+    // Profundidad del origen en el eje de la cámara. Al mover el modelo el
+    // centro deja de coincidir con el objetivo, incluso conservando el zoom.
+    fun planos(radio: Float): PlanosCamara3D {
+        var centro = 0f
+        for (i in 0..2) centro += ojo[i] * (ojo[i] - objetivo[i]) / distancia
+        val margen = radio * 1.05f
+        val cerca = max(radio * .02f, centro - margen)
+        return PlanosCamara3D(cerca, max(cerca + radio, centro + margen))
+    }
+}
+
+internal data class PlanosCamara3D(val cerca: Float, val lejos: Float)
 
 /** Órbita de main iOS: 36°, encuadre por radio/aspecto y límites relativos al modelo. */
 internal class CamaraTransporte3D {

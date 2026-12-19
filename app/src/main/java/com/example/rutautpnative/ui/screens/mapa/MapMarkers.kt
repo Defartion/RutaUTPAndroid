@@ -20,7 +20,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -73,7 +72,8 @@ fun indiceFotogramaBus(rumbo: Double): Int =
 fun BusEn3D(
     rumbo: Double,
     lado: Dp = 56.dp,
-    seleccionado: Boolean = false
+    seleccionado: Boolean = false,
+    fotogramas: ImageBitmap? = null
 ) {
     // Fotograma correspondiente al rumbo (misma formula que usa MapaScreen
     // para las keys del MarkerComposable).
@@ -87,7 +87,7 @@ fun BusEn3D(
     )
 
     // La tira completa, decodificada una sola vez (6048×168 px, nodpi).
-    val tira: ImageBitmap = ImageBitmap.imageResource(R.drawable.bus_giros)
+    val tira = fotogramas ?: ImageBitmap.imageResource(R.drawable.bus_giros)
 
     // Canvas + drawImage con región fuente EXPLÍCITA en píxeles: recorta el
     // fotograma `indice` de la tira y lo pinta escalado al cuadro de `lado`.
@@ -203,36 +203,27 @@ fun BusMarker3D(
     linea: String,
     color: Color,
     heading: Double,
-    seleccionado: Boolean = false
+    seleccionado: Boolean = false,
+    fotogramas: ImageBitmap? = null
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         EtiquetaBus(linea = linea, color = color, heading = heading, seleccionado = seleccionado)
-        BusEn3D(rumbo = heading, lado = AltoModeloBus, seleccionado = seleccionado)
+        BusEn3D(rumbo = heading, lado = AltoModeloBus, seleccionado = seleccionado, fotogramas = fotogramas)
     }
 }
 
 // Marcador del usuario
 @Composable
-fun PulsingUserMarker() {
-    val infiniteTransition = rememberInfiniteTransition(label = "user_pulse")
-    val scale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.6f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1200, easing = EaseInOut),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse"
-    )
-
+fun PulsingUserMarker(animado: Boolean = true) {
+    val pulso = if (animado) escalaPulso() else null
     Box(contentAlignment = Alignment.Center) {
         Box(
             modifier = Modifier
                 .size(32.dp)
-                .scale(scale)
+                .graphicsLayer { scaleX = pulso?.value ?: 1f; scaleY = scaleX }
                 .clip(CircleShape)
                 .background(SecondaryContainer.copy(alpha = 0.35f))
         )
@@ -251,6 +242,20 @@ fun PulsingUserMarker() {
             )
         }
     }
+}
+
+@Composable
+internal fun escalaPulso(): State<Float> {
+    val infiniteTransition = rememberInfiniteTransition(label = "user_pulse")
+    return infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.6f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1200, easing = EaseInOut),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulse"
+    )
 }
 
 // Marcador de la referencia: campus UTP (punto rojo con el modo Buses UTP
