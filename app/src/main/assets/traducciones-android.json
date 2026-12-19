@@ -3961,6 +3961,83 @@
       "pt-BR": "Diretório de Trujillo · Localizações aproximadas",
       "de": "Verzeichnis für Trujillo · Ungefähre Standorte",
       "zh-Hans": "特鲁希略名录 · 位置仅供参考"
+    },
+    "Supermercado": {
+      "en": "Supermarket",
+      "fr": "Supermarché",
+      "pt-BR": "Supermercado",
+      "de": "Supermarkt",
+      "zh-Hans": "超市"
+    },
+    "Patio de comidas": {
+      "en": "Food court",
+      "fr": "Espace de restauration",
+      "pt-BR": "Praça de alimentação",
+      "de": "Foodcourt",
+      "zh-Hans": "美食广场"
+    },
+    "No se pudo abrir el mapa": {
+      "en": "Could not open the map",
+      "fr": "Impossible d’ouvrir la carte",
+      "pt-BR": "Não foi possível abrir o mapa",
+      "de": "Die Karte konnte nicht geöffnet werden",
+      "zh-Hans": "无法打开地图"
+    },
+    "Abrir en Google Maps": {
+      "en": "Open in Google Maps",
+      "fr": "Ouvrir dans Google Maps",
+      "pt-BR": "Abrir no Google Maps",
+      "de": "In Google Maps öffnen",
+      "zh-Hans": "在 Google 地图中打开"
+    },
+    "Buscar más en Google Maps": {
+      "en": "Find more on Google Maps",
+      "fr": "Voir plus de résultats sur Google Maps",
+      "pt-BR": "Ver mais resultados no Google Maps",
+      "de": "Weitere Ergebnisse in Google Maps anzeigen",
+      "zh-Hans": "在 Google 地图中查看更多结果"
+    },
+    "Patrocinado · Demo": {
+      "en": "Sponsored · Demo",
+      "fr": "Sponsorisé · Démo",
+      "pt-BR": "Patrocinado · Demonstração",
+      "de": "Gesponsert · Demo",
+      "zh-Hans": "赞助推广 · 演示"
+    },
+    "Válido hasta el {0}": {
+      "en": "Valid until {0}",
+      "fr": "Valable jusqu’au {0}",
+      "pt-BR": "Válido até {0}",
+      "de": "Gültig bis {0}",
+      "zh-Hans": "有效期至 {0}"
+    },
+    "Vencido el {0}": {
+      "en": "Expired on {0}",
+      "fr": "Expiré le {0}",
+      "pt-BR": "Expirou em {0}",
+      "de": "Abgelaufen am {0}",
+      "zh-Hans": "已于 {0} 过期"
+    },
+    "No se pudo actualizar el cupón": {
+      "en": "Could not update coupon",
+      "fr": "Impossible de mettre à jour le coupon",
+      "pt-BR": "Não foi possível atualizar o cupom",
+      "de": "Der Gutschein konnte nicht aktualisiert werden",
+      "zh-Hans": "无法更新优惠券"
+    },
+    "Código de demostración": {
+      "en": "Demo code",
+      "fr": "Code de démonstration",
+      "pt-BR": "Código de demonstração",
+      "de": "Democode",
+      "zh-Hans": "演示代码"
+    },
+    "Raspa para revelar": {
+      "en": "Scratch to reveal",
+      "fr": "Grattez pour révéler le code",
+      "pt-BR": "Raspe para revelar o código",
+      "de": "Code freirubbeln",
+      "zh-Hans": "刮开查看优惠码"
     }
   }
 }
