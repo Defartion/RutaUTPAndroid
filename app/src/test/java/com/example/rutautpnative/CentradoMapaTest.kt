@@ -1,6 +1,7 @@
 package com.example.rutautpnative
 
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewModelScope
 import com.example.rutautpnative.ui.screens.mapa.ControlCamaraMapa
 import com.example.rutautpnative.ui.screens.mapa.esperaRestanteGuia
 import com.example.rutautpnative.data.routing.TransitPlanner
@@ -11,6 +12,7 @@ import com.google.android.gms.maps.model.LatLng
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
@@ -33,8 +35,15 @@ class CentradoMapaTest {
 
     @Before fun preparar() = Dispatchers.setMain(dispatcher)
     @After fun cerrar() {
-        store.clear()
-        Dispatchers.resetMain()
+        try {
+            val trabajo = store["mapa"]?.viewModelScope?.coroutineContext?.job
+            store.clear()
+            // La preparación del catálogo en Default puede volver a Main
+            // tras la cancelación. Esperar su cierre antes de retirar Main.
+            if (trabajo != null) runTest(dispatcher) { trabajo.join() }
+        } finally {
+            Dispatchers.resetMain()
+        }
     }
 
     private fun mapa(duracionMs: Long = 0L, localizar: suspend (Long) -> PosicionMapa?): MapaViewModel {
